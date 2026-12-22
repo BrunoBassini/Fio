@@ -887,7 +887,8 @@ function vVaral(cena, t, o) {
   const iN = o.dormindo ? -1 : o.agId && ps.some((x) => x.id === o.agId) ? ps.findIndex((x) => x.id === o.agId) : ps.reduce((r, x, k) => (x.ms <= tm ? k : r), -1);
   const j = o.per, dentro = j ? ps.map((x, k) => [x, k]).filter(([x]) => !x.vazio ? x.id === j.id || x.pai === j.id || (x.ms >= j.ini && x.ms < j.fim) : t >= j.inicioReal && t < j.fim && !o.ref).map(([, k]) => k) : [];
   const dados = { c, t: tm, n: ps.map((x) => [Math.round(x.ms / 1000), Math.round(x.fim / 1000)]), a: iN, per: dentro.length ? [Math.round(j.inicioReal / 1000), Math.min(...dentro), Math.max(...dentro), j.comToque || j.periodo ? 1 : 0] : 0, reta: o.reta ? 1 : 0, leve: ps[c].vazio ? 1 : 0, pior: o.agId && ps[c].id === o.agId ? 1 : 0 };
-  V.noveloNoFio = iN >= 0 && Math.abs(iN - c) <= 1; V.vrDeck = ps.filter((x) => !x.vazio).map((x) => x.id);
+  { const e = vrEl(), W = (e && e.clientWidth) || document.documentElement.clientWidth || 412; V.noveloNoFio = iN >= 0 && vrVe(vrXHora(dados, W, 0, Math.round(tm / 1000), iN), W); } // o novelo já diz a hora: o "agora" escrito só entra quando ele saiu da tela
+  V.vrDeck = ps.filter((x) => !x.vazio).map((x) => x.id);
   return `<div class="varal ${o.reta ? 'is-reta' : ''} ${dentro.includes(c) ? 'no-pano' : ''}" id="varal" data-centro="${esc(ps[c].id)}" data-ms="${ps[c].ms}" data-varal='${JSON.stringify(dados)}'>
     <svg class="vr-svg" aria-hidden="true"><path class="vr-pano"/><g class="vr-dobras"></g>${['vem', 'foi', 'dentro'].map((e) => Novelo.la(e, '', { attrs: `data-l="${e}"` })).join('')}</svg>
     <div class="vr-fotos">${ps.map((x, i) => (x.vazio || Math.abs(i - c) > 3 ? '' : vrMini(x, i))).join('')}</div>
@@ -3094,7 +3095,8 @@ function pdVao(it, de, dur) { for (let m = de; m < 22 * 60; m += 5) if (!it.some
 function pdP(q) {
   q = q || capLer(); const t = agora(), hoje = M.inicioDoDia(t), nowM = Math.round((t - hoje) / MIN), d = V.pd = V.pd || {}, ctx = V.capCtx || {}, pre = q.pre, lido = q.lido, c = d.campos || {}, dur = +c['ed-dur'] || 15;
   const doPrazo = (p) => (p === null ? 'mira' : p === hoje ? 'hoje' : p === hoje + DIA ? 'amanha' : 'data');
-  let quando = d.quando || (V.capTipo === 'hoje' ? 'hoje' : V.capTipo === 'data' ? 'data' : V.capTipo === 'fila' ? 'mira' : pre.dias ? 'semana' : lido !== null ? doPrazo(lido) : ctx.quando || (S.aba === 'radar' ? 'mira' : nowM >= 23 * 60 ? 'amanha' : 'hoje'));
+  const dita = pre.hora || q.hora || '', acaba = pre.fim || dita, jaFoi = !!dita && M.hm(acaba) < nowM - 30; // "curso 10h" escrito às 17h é pra amanhã; até meia hora atrás ainda vale hoje
+  let quando = d.quando || (V.capTipo === 'hoje' ? 'hoje' : V.capTipo === 'data' ? 'data' : V.capTipo === 'fila' ? 'mira' : pre.dias ? 'semana' : lido !== null ? doPrazo(lido) : ctx.quando || (S.aba === 'radar' ? 'mira' : nowM >= 23 * 60 || jaFoi ? 'amanha' : 'hoje'));
   const data = d.data || V.capData || (lido !== null && lido > hoje ? lido : hoje + 2 * DIA), dias = d.dias || pre.dias || ctx.dias || [V.dia === null ? M.diaSemana(t) : V.dia], formato = quando === 'mira' ? 'simples' : d.formato || (pre.fim ? 'periodo' : 'simples');
   const diaMs = quando === 'amanha' ? hoje + DIA : quando === 'data' ? data : hoje, itens = quando === 'mira' ? [] : pdItens(quando, diaMs, dias.length ? dias[0] : M.diaSemana(t), t);
   let hora = quando === 'mira' ? '' : d.hora !== undefined ? d.hora : pre.hora || q.hora || (quando === ctx.quando || ctx.prazo === diaMs ? ctx.hora : '') || '';
@@ -3949,6 +3951,11 @@ const VR = { f: 0, vf: 0, ang: 0, vang: 0, raf: 0, ult: 0, soltaEm: 0, feitoAte:
 const vrLim = (v, a, b) => Math.max(a, Math.min(b, v)), vrMix = (a, b, k) => a + (b - a) * k, vrSuave = (k) => { k = vrLim(k, 0, 1); return k * k * (3 - 2 * k); };
 const vrQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), vrEl = () => document.getElementById('varal');
 const vrDados = (el) => { if (el._txt !== el.dataset.varal) { el._txt = el.dataset.varal; try { el._d = JSON.parse(el._txt); } catch (e) { el._d = null; } } return el._d; };
+const vrX = (W, d) => W / 2 + Math.sign(d) * (W / 2 - 27) * Math.min(1, Math.abs(d)) + Math.sign(d) * Math.max(0, Math.abs(d) - 1) * 66;
+// A hora vira lugar no fio: dentro da foto, de prendedor a prendedor; depois dela, até a próxima.
+function vrXHora(D, W, f, h, i) { const it = D.n[i]; if (!it) return -40; const pe = Math.min(360, W - 76) * 0.36, pr = D.n[i + 1], fim = pr && pr[0] > it[0] ? Math.min(it[1], pr[0]) : it[1], d = i - D.c - f, e = 1 - vrSuave(Math.abs(d) * 1.15), m = vrMix(14, pe, e), c = vrX(W, d), p = (h - it[0]) / Math.max(60, fim - it[0]);
+  if (p <= 1 || (i === D.a && D.pior) || !pr) return c + vrMix(-m, m, vrLim(p, 0, 1)); return vrMix(c + m, vrX(W, d + 1) - 12, vrLim((h - fim) / Math.max(60, pr[0] - fim), 0, 1)); }
+const vrVe = (x, W) => x >= -24 && x <= W + 24; // o novelo tá na tela?
 function vrPinta() {
   const el = vrEl(), D = el && vrDados(el); if (!D) return; const W = el.clientWidth; if (!W) return;
   const peca = el.querySelector('.vr-peca'), cena = el.querySelector('.vr-cena'), cw = Math.min(360, W - 76), lado = W / 2 - 27, f = VR.f, pe = cw * 0.36, k0 = Math.abs(f);
@@ -3956,14 +3963,12 @@ function vrPinta() {
   let peso = 1 - 0.45 * vrSuave(Math.min(k0, 1 - Math.min(1, k0)) * 2); if (D.leve) peso = vrMix(0.42, peso, vrSuave(k0)); if (D.reta) peso = vrMix(0.08, peso, vrSuave(k0)); // foto pesa; fio vazio quase não; hora de sair, esticado
   const Y = (x) => { const k = Math.abs(x - W / 2); return 44 + (28 * (1 - vrSuave((k - pe) / (W / 2 - pe + 14))) + (k < pe ? 5 * (1 - (k / pe) ** 2) : 0)) * peso; };
   const linha = (a, b) => { let q = ''; const n = 40; for (let i = 0; i <= n; i++) { const x = vrMix(a, b, i / n); q += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + Y(x).toFixed(1); } return q; };
-  // a hora vira lugar no fio: dentro da foto, de prendedor a prendedor; depois dela, até a próxima
-  const xHora = (h, i) => { const it = D.n[i]; if (!it) return -40; const pr = D.n[i + 1], fim = pr && pr[0] > it[0] ? Math.min(it[1], pr[0]) : it[1], d = i - D.c - f, e = 1 - vrSuave(Math.abs(d) * 1.15), m = vrMix(14, pe, e), c = X(d), p = (h - it[0]) / Math.max(60, fim - it[0]);
-    if (p <= 1 || (i === D.a && D.pior) || !pr) return c + vrMix(-m, m, vrLim(p, 0, 1)); return vrMix(c + m, X(d + 1) - 12, vrLim((h - fim) / Math.max(60, pr[0] - fim), 0, 1)); };
+  const xHora = (h, i) => vrXHora(D, W, f, h, i);
   const xn = D.a >= 0 ? xHora(Math.round(D.t / 1000), D.a) : -40, fim = Math.min(xn, W + 12);
   const xs = D.per && D.a >= 0 ? xHora(D.per[0], Math.max(0, D.n.reduce((r, it, i) => (it[0] <= D.per[0] ? i : r), 0))) : 1e9, corte = D.per ? vrLim(xs, -12, fim) : fim, noPer = D.per && D.a >= D.per[1] && D.a <= D.per[2];
   const poe = (k, d) => el.querySelectorAll('[data-l="' + k + '"]').forEach((q) => q.setAttribute('d', d));
   poe('vem', linha(vrLim(xn, -12, W + 12), W + 12)); poe('foi', fim > -12 ? linha(-12, noPer ? corte : fim) : ''); poe('dentro', noPer && fim > corte + 1 ? linha(corte, fim) : '');
-  const nov = el.querySelector('.vr-novelo'); if (nov) { nov.style.transform = `translate(${xn.toFixed(1)}px,${(Y(xn) - 3).toFixed(1)}px)`; nov.style.visibility = xn < -24 || xn > W + 24 ? 'hidden' : ''; nov.style.setProperty('--gira', (xn * 2.4).toFixed(0) + 'deg'); nov.style.setProperty('--hx', vrLim(0, 30 - xn, W - 30 - xn).toFixed(1) + 'px'); }
+  const nov = el.querySelector('.vr-novelo'); if (nov) { nov.style.transform = `translate(${xn.toFixed(1)}px,${(Y(xn) - 3).toFixed(1)}px)`; nov.style.visibility = vrVe(xn, W) ? '' : 'hidden'; nov.style.setProperty('--gira', (xn * 2.4).toFixed(0) + 'deg'); nov.style.setProperty('--hx', vrLim(0, 30 - xn, W - 30 - xn).toFixed(1) + 'px'); }
   // fotos dos lados
   const grande = (k) => 1 - vrSuave((k - 0.46) / 0.08), tam = (k) => 1 - vrSuave(k), temGrande = new Set(VR.fant.map((g) => g.d)); if (peca) temGrande.add(0);
   el.querySelectorAll('.vr-mini').forEach((m) => { const r = +m.dataset.i - D.c, d = r - f, k = Math.abs(d), g = temGrande.has(r) ? grande(k) : 0, x = X(d); m.style.transform = `translate(${x.toFixed(1)}px,${Y(x).toFixed(1)}px) rotate(${(VR.ang * 1.6 + (+m.dataset.i % 2 ? -3 : 3)).toFixed(2)}deg) scale(${(temGrande.has(r) ? vrMix(1, 3.4, tam(k)) : 1).toFixed(3)})`; m.style.opacity = r === 0 && !peca ? 0 : (1 - g).toFixed(3); m.style.visibility = g > 0.98 || k > 1.9 ? 'hidden' : ''; m.style.zIndex = temGrande.has(r) && k < 0.5 ? 5 : 1; });
