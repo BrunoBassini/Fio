@@ -1347,3 +1347,99 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .kit-editar{align-self:center;min-height:44px;font-size:var(--fs-legenda);color:var(--ink-muted)}
 .porta-topo{display:flex;justify-content:space-between;align-items:center;gap:var(--space-4)}
 .nv-kit-top .nv-tempo-est:empty{display:none}
+
+/* (84) O varal: o Painel é um fio só, de ponta a ponta, com as tarefas penduradas como fotos. Quem põe no lugar é o vrPinta (telas.js). */
+.carretel{padding:0;background:none;box-shadow:none;border-radius:0;gap:var(--space-2)}
+.carretel.is-reta{box-shadow:none}
+.carretel>.car-foi.fio-painel{position:static;background:none;box-shadow:none;padding:0;margin:0}
+.carretel .fio-topo{display:grid;grid-template-columns:48px 1fr 48px;align-items:center}
+.carretel .fio-topo .fio-nome{justify-self:center;min-height:44px;font-size:var(--fs-subtitulo);font-weight:800;letter-spacing:.01em;text-transform:none;color:var(--ink)}
+.carretel .is-fechado .fio-nome{color:var(--la-foi)}
+.carretel .fio-topo .fio-seta{width:48px;height:44px;font-size:22px}
+.carretel .fio-ancora{gap:0;align-items:stretch;background:none;padding:0;border-radius:0;box-shadow:none!important}
+.carretel .fio-seta{display:grid;place-items:center;align-self:center}.carretel .fio-topo .fio-seta.is-fim{opacity:.25}
+.carretel .fio-painel .fio-num,.carretel .fio-num{align-self:center;font-size:var(--fs-corpo)!important;line-height:20px!important;color:var(--ink);font-weight:800}
+.carretel .fio-num small{font-size:var(--fs-corpo);margin-left:3px;color:var(--ink-muted);font-weight:700}
+.carretel .fio-depois{align-self:center;margin:0}
+.carretel .fio-agora-chip{align-self:center;margin:2px auto 0}
+.varal{position:relative;margin:0 calc(-1*var(--space-4));padding-top:86px;touch-action:pan-y pinch-zoom;-webkit-user-select:none;user-select:none;overflow-x:clip;overflow-y:visible}
+.vr-svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;pointer-events:none}
+.vr-svg .nv-la,.vr-svg .nv-la-torcido{stroke-width:4}
+.varal.is-reta .la-foi,.varal.is-reta .la-dentro{--la:var(--motivo)}
+.vr-pano{fill:color-mix(in srgb,var(--progresso) 17%,var(--bg))}
+.vr-dobras path{fill:none;stroke:var(--progresso);stroke-opacity:.2;stroke-width:2}
+.vr-mini{position:absolute;left:0;top:0;width:52px;margin:6px 0 0 -26px;padding:4px 4px 3px;border:0;border-radius:7px;background:var(--papel);color:var(--papel-ink);font:inherit;text-align:center;cursor:pointer;transform-origin:50% -6px}
+.vr-mini::before{content:"";position:absolute;inset:-14px -6px -8px}
+.vr-emo{display:grid;place-items:center;height:38px;border-radius:4px;background:var(--area);color:var(--ink-on-color);font-size:21px;line-height:1}
+.vr-emo .cb-ico{width:23px;height:23px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.vr-mini small{display:block;font-size:11.5px;line-height:17px;font-weight:800;white-space:nowrap}
+.vr-mini.is-vem,.vr-mini.is-deixado{background:var(--surface-raised);color:var(--ink-muted)}
+.vr-mini.is-vem .vr-emo,.vr-mini.is-deixado .vr-emo{filter:grayscale(1) brightness(.62)}
+.vr-mini.is-deixado .vr-emo{opacity:.55}
+.vr-mini.is-pulou{background:none;box-shadow:inset 0 0 0 2px var(--papel);color:var(--ink)}
+.vr-mini.is-pulou .vr-emo{filter:saturate(.45) brightness(.75)}
+.vr-ok{position:absolute;right:-5px;top:28px;width:18px;height:18px;border-radius:50%;background:var(--la-foi);color:var(--agora-ink);font-size:11px;line-height:18px;font-weight:800}
+.vr-prend{position:absolute;width:9px;height:24px;border-radius:3px;background:var(--cor-areia)}
+.vr-prend::after{content:"";position:absolute;left:0;right:0;top:9px;height:2.5px;background:color-mix(in srgb,var(--cor-areia) 55%,#000)}
+.vr-mini .vr-prend{left:22px;top:-13px;width:8px;height:20px}
+.vr-peca{position:relative;width:calc(100% - 76px);max-width:360px;margin:0 auto;transform-origin:50% -8px}
+.vr-peca>.vr-prend{top:-15px;z-index:3}.vr-peca>.vr-prend.e{left:14%}.vr-peca>.vr-prend.d{right:14%}
+.vr-novelo{position:absolute;left:0;top:0;width:44px;height:44px;margin:-22px 0 0 -22px;padding:6px;border:0;background:none;z-index:6;cursor:pointer;font:inherit}
+.vr-novelo .nv-novelo-gira{display:block;width:32px;height:32px;animation:none!important;transform:rotate(var(--gira,0deg))}
+.vr-novelo svg{display:block;width:32px;height:32px}
+.vr-novelo .nv-novelo-bola{fill:var(--ink)}.vr-novelo .nv-novelo-voltas path{fill:none;stroke:var(--bg);stroke-width:1.1;stroke-linecap:round;opacity:.5}.vr-novelo .nv-novelo-brilho{fill:var(--papel);opacity:.35}
+.vr-hora{position:absolute;left:50%;top:-16px;transform:translateX(calc(-50% + var(--hx,0px)));padding:0 9px;border-radius:var(--radius-pill);background:var(--agora-fill);color:var(--agora-ink);font-size:12.5px;line-height:21px;font-weight:800;white-space:nowrap}
+.varal.is-reta .vr-hora{background:var(--motivo);color:var(--motivo-ink)}
+.vr-cena{position:relative;z-index:2;display:flex;flex-direction:column;gap:var(--space-3);min-height:264px;padding-bottom:var(--space-2)}
+.vr-cena>*:not(.vr-peca):not(.jan-moldura),.jan-dentro>*:not(.vr-peca){width:calc(100% - 76px);max-width:360px;margin-inline:auto!important}
+.vr-fotos{position:static}
+.vr-cena>.bloco:first-child,.jan-dentro>.bloco:first-child{margin-top:34px!important}
+/* a foto grande */
+.vr-peca #cartao,.vr-peca>.nv-card{width:100%!important;margin:0;padding:9px 9px 12px!important;border-radius:18px;background:var(--surface-raised);box-shadow:none!important;border:0;transition:none!important}
+.vr-peca .nv-card.is-verso{padding:var(--space-4)!important;background:var(--surface)!important}.vr-peca .is-verso .nv-btn{background:var(--surface-raised)}
+.varal.is-reta{padding-top:56px}
+.vr-cena:not(:has(.vr-peca)){min-height:150px}
+.vr-peca .nv-card.tem-foto>*:not(.foto-img):not(.nv-card-top):not(.acoes-cartao):not(.preenche):not(.ultima-dica):not(.feito-ok):not(.feito-volta){margin-left:6px;margin-right:6px}
+.foto-img{position:relative;height:104px;border-radius:12px;background:var(--area);color:var(--ink-on-color);display:grid;place-items:center;overflow:hidden}
+.foto-baixa .foto-img{height:72px}
+.foto-emo{font-size:54px;line-height:1}.foto-baixa .foto-emo{font-size:38px}
+.foto-emo .cb-ico,.foto-emo .cb-emo-area{width:54px;height:54px;font-size:54px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round}.foto-baixa .foto-emo .cb-ico{width:40px;height:40px}
+.foto-cinza{position:absolute;inset:0;background:#4a4b52;mix-blend-mode:saturation}
+.vr-peca .tem-foto .nv-card-top{position:absolute!important;left:9px;right:9px;top:9px;height:104px;margin:0!important;padding:8px;align-items:flex-end!important;flex-wrap:nowrap;pointer-events:none;z-index:2}
+.vr-peca .foto-baixa .nv-card-top{height:72px}
+.vr-peca .tem-foto .nv-card-top>*{pointer-events:auto}
+.vr-peca .tem-foto .nv-card-top>span:first-child{padding:3px 10px;border-radius:var(--radius-pill);background:rgba(17,18,21,.8);color:#fff;font-size:12.5px;line-height:18px;font-weight:800;min-height:0}
+.vr-peca .is-reta .nv-card-top>span:first-child{background:var(--motivo);color:var(--motivo-ink)}
+.vr-peca .tem-foto .nv-card-top .icone-btn{align-self:flex-start;margin:0 0 0 auto;width:44px;height:44px;border-radius:50%;background:rgba(17,18,21,.6);color:#fff}
+.vr-peca .tem-foto .cartao-tit{margin-top:10px;font-size:21px;line-height:26px}
+.vr-peca .tem-foto .relogio-vivo{margin:2px 6px 10px!important}
+.vr-peca .com-selo .foto-emo{transform:translateX(38px)}
+.vr-peca .acoes-2 .nv-btn,.vr-peca .nv-btn{padding-inline:var(--space-2)}
+.vr-peca .acoes-2 .nv-btn-quieto{border-color:transparent;box-shadow:none;background:var(--surface);color:var(--ink)}
+.vr-peca .acoes-2 .nv-btn-secundario{background:var(--surface)}
+.vr-peca .ultima-dica{top:52px;right:14px}
+#cartao:not(.arrastando){transition:none}
+/* hora vaga e avisos: no meio do fio vazio, sem caixa */
+.vr-cena .car-vao,.vr-cena>.bloco,.jan-dentro>.bloco{background:none;box-shadow:none;border:0;padding:var(--space-2) 0;text-align:left}
+/* o pano do período: o rótulo e a barra ficam nele, embaixo da foto */
+.vr-cena .jan-moldura{padding:0 0 14px;gap:4px;background:none;box-shadow:none;border-radius:0}
+.vr-cena .jan-topo{width:calc(100% - 76px);max-width:360px;margin:0 auto;padding:4px 0 0;align-items:center;gap:7px;min-height:44px}
+.vr-cena .jan-fim-acoes{width:calc(100% - 76px);max-width:360px;margin:0 auto;padding:0 0 6px}
+.vr-cena .jan-la{height:5px}
+.vr-sem{margin:0;text-align:center;font-size:var(--fs-legenda);color:var(--ink-muted)}
+.carretel>.car-depois{border-top:0;justify-content:center;margin:0}
+/* fantasmas: cópias que só mostram o movimento */
+#vr-fantasmas{position:absolute;z-index:6;pointer-events:none;overflow-x:clip}
+#vr-fantasmas .vr-fantasma{position:absolute;left:0;right:0;top:86px}
+/* o Feito carimba no próprio cartão; o varal leva embora */
+.feito-fantasma{animation:none!important}
+.vr-peca .feito-fantasma.nv-card{background:var(--area)!important}
+.feito-fantasma .foto-cinza{display:none}
+#vr-fantasmas .feito-ok,#vr-fantasmas .feito-fantasma .nv-card-titulo::after{animation:none;transform:none}
+@media (prefers-reduced-motion:no-preference){
+  .vr-fotos .vr-emo{animation:vrBrisa 5.2s ease-in-out infinite}
+  .vr-fotos .vr-mini:nth-child(2n) .vr-emo{animation-delay:-2.1s}
+}
+@keyframes vrBrisa{0%,100%{transform:none}50%{transform:translateY(-1px) scale(1.03)}}
+.vr-cena,.vr-cena .jan-moldura,.vr-cena .jan-dentro{pointer-events:none}
+.vr-cena>*:not(.jan-moldura),.jan-dentro>*,.jan-moldura>.jan-topo,.jan-moldura>.jan-fim-acoes{pointer-events:auto}
