@@ -2711,7 +2711,7 @@ function vFolhaAberta() {
       <p class="t-corpo muted u-m-0 u-tc">${resta ? 'Tô aqui. Só esses minutos, nada além disso.' : 'Acabou o tempo. Como ficou?'}</p>
       <div class="nv-trio"><button class="nv-btn nv-btn-principal" data-a="juntoFeito">Feito</button><button class="nv-btn nv-btn-secundario" data-a="juntoMais">+5 min</button><button class="nv-btn nv-btn-quieto" data-a="juntoParar">Parar</button></div></div></div>`;
   }
-  if (V.pausa) return `<div class="veu nv-veu" data-a="pausaNao"><div class="folha nv-folha"><span class="nv-rotulo">Antes do Uns 2</span><h2 class="t-display u-m-0">Espera 15 min?</h2>
+  if (V.pausa) return `<div class="veu nv-veu" data-a="pausaFecha"><div class="folha nv-folha"><span class="nv-rotulo">Antes do Uns 2</span><h2 class="t-display u-m-0">Espera 15 min?</h2>
     <div class="nv-porque area-metas u-m-0"><span class="nv-rotulo">Por quê</span><p>${M.energia(S.eventos, t) === 'baixa' && !S.cfg.metas.pausa15 ? 'Hoje a energia tá baixa. Esperar um pouco ajuda a manhã de amanhã.' : esc((IA && IA.mensagemDePausa(iaLogs(), IA.perfilDeEnergia(iaLogs()), t)) || 'Mais energia de manhã' + ((n) => n ? ' e mais presente com ' + (/a$/i.test(n) ? 'a ' : '') + n : '')(nomeDaFamilia()) + '.')}</p></div>
     <div class="nv-trio"><button class="nv-btn nv-btn-principal" data-a="esperar">Espero 15 min</button><button class="nv-btn nv-btn-quieto" data-a="pausaNao">Agora não</button></div></div></div>`;
   if (V.editar || V.editarAnc || (V.editCap && !V.soVirar)) return vFicha(); // ficha única pra toda tarefa
@@ -2966,7 +2966,6 @@ function voltarUm() {
     if (veu.querySelector('[data-a=juntoParar]')) { V.junto.fora = true; render(true); aviso('sigo contando. toca no novelo pra voltar'); return; } // sai da tela, o tempo continua
     const et = veu.querySelector('form.em-etapas'); if (et && etapasAtras(et)) { et.querySelector('.et-volta').click(); return; }
     const dentro = veu.querySelector('[data-a=voltarItem], [data-a=fecharNoite]'); if (dentro) { dentro.click(); return; }
-    if (veu.dataset.a === 'pausaNao') { V.pausa = null; render(true); return; } // "agora não" registra; voltar não
     if (veu.dataset.a) { V.calaAte = 0; veu.click(); return; }
   }
   if (versoNoPainel()) { V.girar = V.verso; V.verso = null; render(true); return; }
@@ -3440,6 +3439,7 @@ document.addEventListener('click', (ev) => {
     pinEsqueci: () => { if (!S.cfg.pinSolta) { S.cfg.pinSolta = Date.now() + DIA; salvarCfg(); aviso('Amanhã a esta hora ele abre sem o PIN. Assim ninguém abre na tua frente.'); return; } if (S.cfg.pinSolta > Date.now()) return; delete S.cfg.pinSolta; delete S.cfg.pin; S.discreto = false; V.pin = null; salvarCfg(); aviso('PIN solto. O modo discreto desligou.'); },
     pinFecha: () => { V.pin = null; V.pinFolha = null; render(true); },
     uns2: () => { if ((S.cfg.metas.pausa15 || M.energia(S.eventos, t) === 'baixa') && !V.pausaPulada) { V.pausa = true; render(true); return; } V.pausaPulada = false; animarUns2(); },
+    pausaFecha: () => { V.pausa = null; render(true); }, // tocar fora ou voltar: só fecha, não registra
     pausaNao: () => { V.pausa = null; V.pausaPulada = true; render(true); setTimeout(() => acoes.uns2(), 50); },
     esperar: () => { const b = M.baseados(S.eventos, t).atual; V.pausa = null; emitir('baseado.esperou', { bid: b ? b.bid : undefined }); emitir('timer.iniciado', { tid: 'p' + Date.now().toString(36), nome: 'Pausa', tipo: 'pausa', fim: agora() + 15 * MIN }); aviso('Fechou. Eu te chamo em 15 min.'); },
     bolei: () => { const b = M.baseados(S.eventos, t).atual; agir('Anotado.', 'Foi sem querer', () => { if (b) emitir('baseado.fechado', { bid: b.bid }); emitir('baseado.aberto', { bid: 'b' + Date.now().toString(36) }); }); },
