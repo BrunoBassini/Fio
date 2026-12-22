@@ -319,7 +319,11 @@ const faltaTxt = (min) => min < 100 ? { n: min, u: 'min' } : { n: Math.floor(min
 const dataIso = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const dataBr = (ms) => { const d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1); };
 const falar = (txt) => { try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
-const topo = (rotulo, titulo, volta) => `<button class="voltar" data-a="aba" data-v="${volta || 'voce'}"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${({ hoje: 'Painel', ajudar: 'Pra ajudar', revisao: 'A semana' })[volta] || 'Você'}</button>
+// De onde cada tela vem quando não há caminho andado (abriu o app direto nela). O ‹ do topo e o gesto de voltar do Android andam juntos: ver "Voltar", depois do render.
+const PAI_TELA = { agenda: 'hoje', radar: 'hoje', registro: 'hoje', voce: 'hoje', ajudar: 'voce', kits: 'ajudar', timer: 'ajudar', areas: 'voce', semana: 'voce', metas: 'voce', planejamento: 'voce', revisao: 'voce', stats: 'voce', carga: 'revisao', ajustes: 'voce', widget: 'voce', resumo: 'voce' };
+const NOME_TELA = { hoje: 'Painel', agenda: 'Agenda', radar: 'Pontas', registro: 'Registro', voce: 'Você', ajudar: 'Pra ajudar', kits: 'Kits', timer: 'Timer', areas: 'Áreas', semana: 'Rotina', metas: 'Metas', planejamento: 'No horizonte', revisao: 'A semana', stats: 'A semana', carga: 'Peso dos dias', ajustes: 'Ajustes', widget: 'Widgets', resumo: 'Resumo' };
+const telaDeTras = (dentro) => dentro || ((V.trilha && V.trilha.length > 1 && V.trilha[V.trilha.length - 2].a) || PAI_TELA[S.aba] || 'hoje'); // dentro: sub-tela que volta pra própria tela
+const topo = (rotulo, titulo, volta) => `<button class="voltar" data-a="voltarTela"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${NOME_TELA[telaDeTras(volta)]}</button>
   <div><span class="nv-rotulo">${rotulo}</span><h1 class="t-display u-mt-1 u-mr-0 u-mb-0 u-ml-0">${titulo}</h1></div>`;
 const rostoAv = () => S.cfg.foto ? `<img class="av-foto" src="${S.cfg.foto}" alt="">` : esc((S.cfg.nome || '·')[0]); // tua foto, ou a inicial
 const avatar = () => `<button class="nv-avatar is-pequeno u-sem-borda u-clicavel ${S.cfg.foto ? 'tem-foto' : ''}" data-a="aba" data-v="voce" aria-label="Você: sua semana, metas e ajustes">${rostoAv()}</button>`;
@@ -870,6 +874,7 @@ function vCrono(a) {
 }
 // Sinal das tarefas abertas: um novelo só, rolando acima da barra (número se tiver mais de uma). O tempo mora no cartão.
 function vAtivas() {
+  if (V.junto && V.junto.fora && S.pronto) return `<div class="ativas"><button class="novelo-sinal" data-a="juntoAbrir" aria-label="Fazendo junto: ${esc(V.junto.titulo)}. Abrir"><svg class="ns-fio" viewBox="0 0 30 16" aria-hidden="true"><path d="M30 13 C 22 13, 18 4, 10 8 S 2 12, 0 9"/></svg><span class="ns-bola">${NOVELO_SVG}</span></button></div>`;
   const t = agora(), as = M.ativas(S.eventos, t); if (!as.length || !S.pronto) return '';
   const ag = S.aba === 'hoje' ? (V.deckId || ((M.quadroDoAgora(S.eventos, t).agora || {}).id)) : null;
   if (as.length === 1 && ag === as[0].pid) return ''; // o cartão dela já está na tela, com o cronômetro
@@ -1342,10 +1347,10 @@ function kitTopo(k, dir) {
 }
 function vKits() {
   if (!S.cfg.kits[S.kit]) S.kit = Object.keys(S.cfg.kits)[0] || '';
-  if (!S.kit) return `${topo('Saída', 'Kits', 'ajudar')}<p class="t-corpo muted u-m-0">Nenhum kit ainda. Cria o primeiro em Pra ajudar.</p>`;
+  if (!S.kit) return `${topo('Saída', 'Kits')}<p class="t-corpo muted u-m-0">Nenhum kit ainda. Cria o primeiro em Pra ajudar.</p>`;
   const t = agora(), { k, html } = kitCorpo(S.kit);
   const saida = M.passosDoDia(S.eventos, t).find((p) => (p.kits || [p.kit]).includes(S.kit) && p.estado === 'pendente');
-  return `${topo('Saída', 'Kits', V.kitDe || 'ajudar')}
+  return `${topo('Saída', 'Kits')}
     <div class="nv-escolhas" role="group" aria-label="Qual kit" style="grid-template-columns:repeat(${Math.min(3, Object.keys(S.cfg.kits).length)},minmax(0,1fr))">${Object.keys(S.cfg.kits).map((id) => `<button class="nv-chip is-escolha ${id === S.kit ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${id === S.kit}" data-a="kitChip" data-v="${id}">${esc(S.cfg.kits[id].nome.replace(/^Kit /, ''))}</button>`).join('')}</div>
     <section class="bloco kit-hero area-${k.area}" aria-label="${esc(k.nome)}"><div class="mochila-linha">${mochila(k)}<div class="u-col u-flex1 u-gap-2">${kitTopo(k, saida ? 'Sai às ' + M.fmtHora(saida.ms) : k.pronto ? 'Pronto hoje' : 'Sem saída hoje')}</div></div>
       ${html}</section>
@@ -1591,7 +1596,7 @@ function vFicha() {
     : src.k === 'ancora' ? `<button class="nv-btn nv-btn-quieto" type="button" data-a="removerAnc" data-v="${esc(src.id)}">Tirar</button>`
     : `<button class="nv-btn nv-btn-quieto" type="button" data-a="capFeita" data-c="${esc(src.id)}">Já fiz</button><button class="nv-btn nv-btn-quieto" type="button" data-a="apagarTarefa" data-p="cap-${esc(src.id)}">Apagar</button>`;
   const fechar = src.k === 'passo' ? 'fecharEditor' : src.k === 'ancora' ? 'fecharAnc' : 'fecharCap';
-  const pas = V.fichaPasso || 1; V.fichaPasso = null;
+  const pas = V.fichaIni = V.fichaPasso || 1; V.fichaPasso = null;
   if (V.fichaPre) { Object.assign(v, V.fichaPre); V.fichaPre = null; }
   return `<div class="veu nv-veu" data-a="${fechar}"><form class="folha nv-folha em-etapas ficha-editar" data-form="ficha" aria-label="Tarefa" data-passo="${pas}">
     <div class="ficha-topo"><button type="button" class="ic-btn et-volta" data-a="etVoltar" aria-label="Voltar">‹</button>
@@ -1678,7 +1683,7 @@ function salvarFicha(src, tituloDoMais, deQuem) {
 }
 const ET_TITULOS = ['O que é?', 'Quando?', 'Que dia e hora?', 'Por que e como começar?', 'Ajudas (se quiser)'], ET_N = 5;
 function etPasso(f, p) { // troca de etapa sem redesenhar (o que você escolheu fica)
-  if (!f) return; f.dataset.passo = p; V.capPasso = p; previaFicha();
+  if (!f) return; f.dataset.passo = p; V.capPasso = p; previaFicha(); setTimeout(acertaHist, 0);
   const tt = f.querySelector('#etTitulo'); if (tt) tt.textContent = ET_TITULOS[p - 1];
   f.querySelectorAll('.et-pontos i').forEach((i, k) => { i.classList.toggle('on', k < p); i.classList.toggle('is-atual', k === p - 1); }); f.classList.add('et-anda'); setTimeout(() => f.classList.remove('et-anda'), 300);
   const ok = f.querySelector('#capOk'); if (ok) { ok.textContent = p < ET_N ? 'Salvar já' : 'Salvar tarefa'; ok.classList.toggle('nv-btn-principal', p >= ET_N); ok.classList.toggle('nv-btn-secundario', p < ET_N); }
@@ -1812,7 +1817,7 @@ function vKitFolha() {
 function vTimer() {
   const t = agora(), ativos = M.timers(S.eventos, t).filter((a) => a.tipo !== 'pausa').sort((a, b) => a.pausado - b.pausado || a.restaMs - b.restaMs);
   const foco = ativos.find((a) => a.tid === V.timerFoco) || ativos[0], editando = !!V.timerAberto;
-  let h = `<div><span class="nv-rotulo">Nada queima</span><h1 class="t-display u-mt-1 u-mr-0 u-mb-0 u-ml-0">Timer</h1></div>`;
+  let h = topo('Nada queima', 'Timer');
   if (foco) {
     const status = foco.acabou ? 'Acabou' : foco.pausado ? 'Pausado' : foco.tipo === 'maquina' ? 'Rodando' : 'No fogo';
     h += `<section class="bloco timer-hero tipo-${foco.tipo} ${foco.pausado ? 'is-pausado' : ''}" aria-label="${esc(foco.nome)}"><div class="nv-kit-top u-mb-0"><span class="nv-chip">${status}</span><span class="nv-tempo-est">Começou ${M.fmtHora(foco.inicio)}</span></div>
@@ -2533,7 +2538,7 @@ function vRevisao() {
       <div class="pt-placa"><button class="pt-btn" data-a="escolher" data-c="${esc(c.cid)}" aria-pressed="${on}"><span class="pt-txt"><span class="pt-tit">${esc(c.titulo)}</span><span class="pt-sub"><span class="ponto"></span>${on ? '<b class="pt-cabe">amarrada</b>' : esc(AREAS[c.area] || '')}</span></span></button></div><span class="pt-fim" aria-hidden="true">${on ? '' : Novelo.fiapo(false)}</span></div>`; };
   const escolhe = !podeEscolher ? '' : r.fila.length ? `<div class="entre"><span class="nv-rotulo">${k === 6 ? 'Pra hoje, se quiser' : 'Pro fim de semana, se quiser'}</span><span class="t-legenda muted">até 3</span></div><div class="pt-varal is-pega">${pares.map((par, n) => `<div class="pt-fila">${laFila(n, n === pares.length - 1, par.length === 1)}${par.map((c, i) => pega(c, n * 2 + i)).join('')}</div>`).join('')}</div>${r.fila.length > 6 && !V.filaToda ? '<button class="link u-self-inicio" data-a="semFila">ver todas as pontas ›</button>' : ''}` : '';
   const sug = vendo ? null : S.cfg.passos.filter((p) => p.ativo !== false && !V.realOk.has(p.id)).map((p) => ({ p, real: M.tempoReal(S.eventos, t, p) })).filter((y) => y.real)[0], ach = !vendo && IA ? IA.efeitosDomino(iaLogs()).slice(0, 2) : [];
-  return `${topo('Sem pressa', vendo ? (vendo.atras === 1 ? 'Semana passada' : 'Semana de ' + dataBr(vendo.ini + 12 * 60 * MIN)) : aberta ? 'A semana até aqui' : 'Como foi a semana')}
+  return `${topo('Sem pressa', vendo ? (vendo.atras === 1 ? 'Semana passada' : 'Semana de ' + dataBr(vendo.ini + 12 * 60 * MIN)) : aberta ? 'A semana até aqui' : 'Como foi a semana', vendo ? 'revisao' : null)}
     ${vendo || enrolada ? bola : fio}
     ${escolhe}
     ${!vendo && !aberta && !enrolada ? '<button class="nv-btn nv-btn-principal" data-a="fecharSemana">Enrolar a semana</button>' : ''}
@@ -2547,7 +2552,7 @@ function vRevisao() {
 function vCarga() {
   const t = agora(), cg = M.carga(S.eventos, t), sug = cg.find((d) => d.sugestao && !V.cargaOk.has(d.sugestao.id));
   const real = IA ? IA.cargaReal(M.validos(S.eventos), t, M) : [], aperta = real.find((d) => d.fator < 0.95 && d.estoura);
-  return `${topo('Próximos 7 dias', 'Peso dos dias', 'revisao')}
+  return `${topo('Próximos 7 dias', 'Peso dos dias')}
     <section class="bloco u-col u-gap-2"><div class="entre"><span class="nv-rotulo">Por dia</span><span class="t-legenda muted">traço = teu limite</span></div>
       ${cg.map((d) => `<div class="carga-linha"><span class="t-legenda muted">${d.nome}</span><div class="nv-carga is-${d.nivel}"><span style="width:${Math.min(100, Math.round(d.pct * 88))}%"></span><i class="carga-limite"></i></div><span class="t-legenda nv-num u-tr">${d.nivel === 'estourada' ? 'pesado' : d.nivel}</span></div>`).join('')}</section>
     ${sug ? `<section class="bloco"><p class="u-mt-0 u-mr-0 u-mb-3 u-ml-0 u-fs-subtitulo u-lh-24 u-negrito-forte">${sug.nome} tá pesado demais. ${esc(sug.sugestao.titulo)} vai pra semana seguinte?</p>
@@ -2697,7 +2702,8 @@ function vFolhaAberta() {
       <button class="nv-btn nv-btn-principal u-w100" data-a="tirar" data-t="${tocando.tid}" data-ir="${tipo === 'maquina' ? 'hoje' : ''}">${{ maquina: 'Ver no quadro', pausa: 'Ok', cozinha: 'Tirei' }[tipo]}</button>
       ${tipo === 'pausa' ? '' : `<button class="nv-btn nv-btn-secundario u-w100" data-a="estender" data-t="${tocando.tid}" data-min="${tipo === 'maquina' ? 10 : 3}">${tipo === 'maquina' ? 'Ainda tá batendo: +10 min' : 'Ainda não: +3 min'}</button>`}</div></div>`;
   }
-  if (V.junto) {
+  if (V.junto && V.junto.fora && V.junto.fim <= Date.now()) V.junto.fora = false; // acabou o tempo: volta pra perguntar
+  if (V.junto && !V.junto.fora) {
     const resta = Math.max(0, V.junto.fim - Date.now()), total = V.junto.total;
     return `<div class="veu nv-veu"><div class="folha nv-folha cheia"><span class="nv-rotulo">Fazendo junto</span><h1 class="t-display u-m-0">${esc(V.junto.titulo)}</h1>
       <div class="nv-num relogio-gigante">${mmss(resta)}</div>
@@ -2902,6 +2908,7 @@ function render(forcar) {
   if (!forcar && (V.captura || V.editar || V.editarAnc || (V.editCap && !V.soVirar) || V.ajusteFeito || V.lemEdit || V.motivo || V.areaEd || (V.quando && V.quando.escolher))) return; // ficha aberta: o relógio não redesenha por cima do que você está escolhendo
   if (V.toast && V.toast.ate <= Date.now()) V.toast = null;
   const n = S.eventos.length; S.eventos = S.eventos.concat(M.rodarRegras(S.eventos, agora())); if (S.eventos.length !== n) salvar();
+  trilhar();
   const dev = vDev(), tela = (TELAS[S.aba] || vHoje)(), nav = vAtivas() + vNav(), camada = vCamada();
   if (!forcar && dev + tela + nav + camada === V.ultimo) return;
   const abertos = [...document.querySelectorAll('details[open] summary')].map((s) => s.textContent);
@@ -2915,7 +2922,76 @@ function render(forcar) {
   V.ultimo = dev + tela + nav + camada; tickCrono();
   viradaDeBloco();
   avisoPorteiro();
+  acertaHist();
 }
+// ---------- Voltar: o gesto do Android e o ‹ do topo ----------
+// O navegador só sabe voltar pra onde a gente disse que passou. Cada passo pra dentro (tela, folha, etapa, verso do cartão) vira um degrau no histórico;
+// voltar desce um degrau só: primeiro o que tá por cima, depois a tela de onde se veio. No Painel, sem nada aberto, não sobra degrau: aí sim o app fecha.
+// Voltar nunca marca, registra nem apaga nada: é o mesmo que fechar.
+function trocaTela(v) { const T = V.trilha, u = T && T[T.length - 1]; if (u && u.a === S.aba) { u.dia = V.dia; u.semana = V.semana; } S.aba = v; V.captura = false; V.escolha = null; V.dia = null; V.semana = 0; V.semVer = 0; V.semReabre = false; V.semOrdem = null; V.filaToda = false; V.reorg = false; V.reorgSel = null; V.novoEvento = V.novoProjeto = false; }
+function trilhar() { // V.trilha: as telas por onde se passou até aqui (a primeira é sempre o Painel), com a rolagem e o dia de cada uma
+  const a = S.aba, nav = V.peloNav; V.peloNav = false;
+  if (!V.trilha) { const c = [a]; while (c[0] !== 'hoje' && c.length < 6) c.unshift(PAI_TELA[c[0]] || 'hoje'); V.trilha = c.map((x) => ({ a: x })); return; }
+  const T = V.trilha, ult = T[T.length - 1]; if (ult.a === a && !(nav && T.length > 2)) return;
+  if (ult.a !== a) ult.y = window.scrollY;
+  if (a === 'hoje') { V.trilha = [{ a }]; return; }
+  if (nav) { V.trilha = [T[0], { a }]; return; } // pela barra: o caminho recomeça do Painel
+  const i = T.findIndex((x) => x.a === a); if (i >= 0) T.length = i + 1; else T.push({ a });
+}
+// Etapas da ficha já andadas (a ficha de editar pode abrir direto numa etapa: dali pra trás é fechar)
+function etapasAtras(f) { let p = +f.dataset.passo || 1, n = 0; const q = f.querySelector('input[name=f-quando]:checked'), ini = f.dataset.form === 'ficha' ? V.fichaIni || 1 : 1; while (p > ini && n < 6) { p = p === 4 && q && q.value === 'mira' ? 2 : p - 1; n++; } return n; }
+const FOLHAS = ['pinFolha', 'fioCurto', 'fioLongo', 'pausa', 'editMissao', 'ciclo', 'ativasFolha', 'areaEd', 'kitEd', 'atrito', 'motivo', 'confirma', 'quando', 'maisCartao', 'item', 'blocoFolha', 'lemFolha', 'timerVivo', 'verRegistros', 'verDia', 'editHoje', 'kitExtra', 'kitFolha', 'noite', 'jaVolto', 'editEtapa', 'captura'];
+const veuDeCima = () => [...document.querySelectorAll('#camada .veu')].pop() || null;
+const versoNoPainel = () => S.aba === 'hoje' && V.verso && document.querySelector('#tela #cartao.is-verso, #tela #cartao .is-verso');
+function camadas() { // quantos degraus tem por cima da tela
+  if (!S.pronto) return 0;
+  let n = document.querySelector('.nv-virada:not(.is-saindo)') ? 1 : 0; const veu = veuDeCima();
+  if (veu) {
+    const fecha = veu.dataset.a || (V.junto && !V.junto.fora) || veu.querySelector('[data-a=fecharNoite], [data-a=tirar]');
+    if (fecha) { let k = FOLHAS.filter((x) => V[x]).length + (V.editar || V.editarAnc || V.editCap ? 1 : 0) + (V.junto && !V.junto.fora ? 1 : 0);
+      ['editTimer', 'exc'].forEach((x) => { if (V[x] !== null && V[x] !== undefined) k++; });
+      if (V.confirma && V.confirma.volta) k++; if (V.kitFolha && V.voltarItem) k++;
+      const et = veu.querySelector('form.em-etapas'); n += Math.max(1, k) + (et ? etapasAtras(et) : 0); }
+  }
+  if (versoNoPainel()) n++;
+  if (S.aba === 'revisao' && V.semVer) n++;
+  if (S.aba === 'agenda' && V.reorg) n++;
+  return n;
+}
+function voltarUm() {
+  const vir = document.querySelector('.nv-virada:not(.is-saindo) .nv-virada-ok'); if (vir) { vir.click(); return; }
+  const veu = S.pronto ? veuDeCima() : null;
+  if (veu) {
+    if (veu.querySelector('[data-a=tirar]')) { vibrar(12); return; } // alarme tocando: só sai no Tirei
+    if (veu.querySelector('[data-a=juntoParar]')) { V.junto.fora = true; render(true); aviso('sigo contando. toca no novelo pra voltar'); return; } // sai da tela, o tempo continua
+    const et = veu.querySelector('form.em-etapas'); if (et && etapasAtras(et)) { et.querySelector('.et-volta').click(); return; }
+    const dentro = veu.querySelector('[data-a=voltarItem], [data-a=fecharNoite]'); if (dentro) { dentro.click(); return; }
+    if (veu.dataset.a === 'pausaNao') { V.pausa = null; render(true); return; } // "agora não" registra; voltar não
+    if (veu.dataset.a) { V.calaAte = 0; veu.click(); return; }
+  }
+  if (versoNoPainel()) { V.girar = V.verso; V.verso = null; render(true); return; }
+  if (S.aba === 'revisao' && V.semVer) { V.semVer = 0; render(true); window.scrollTo(0, 0); return; }
+  if (S.aba === 'agenda' && V.reorg) { const f = document.querySelector('#tela [data-a=reorgFim]'); if (f) { f.click(); return; } V.reorg = false; V.reorgSel = null; render(true); return; }
+  const T = V.trilha || []; if (T.length < 2) return;
+  T.pop(); const v = T[T.length - 1]; if (v.dia === undefined) v.dia = null; trocaTela(v.a); V.dia = v.dia; V.semana = v.semana || 0; salvar(); render(true); window.scrollTo(0, v.y || 0);
+}
+// O histórico acompanha: sobe degrau no toque da pessoa; quando algo fecha pela tela, desce junto. Dentro de outra página (a prévia no Claude) fica quieto.
+const HIST = (() => { try { return window.top === window && !!history.pushState; } catch (e) { return false; } })(), hist = { n: 0, mudo: 0 };
+if (HIST) { try { history.scrollRestoration = 'manual'; hist.n = (history.state && +history.state.fio) || 0; } catch (e) {} }
+function acertaHist() {
+  if (!HIST || hist.mudo || !V.trilha) return;
+  const d = V.trilha.length - 1 + camadas();
+  try { while (hist.n < d) history.pushState({ fio: ++hist.n }, '');
+    if (hist.n > d) { const m = hist.mudo = Date.now(); history.go(d - hist.n); setTimeout(() => { if (hist.mudo === m) { hist.mudo = 0; hist.n = (history.state && +history.state.fio) || 0; acertaHist(); } }, 600); } } catch (e) {}
+}
+if (HIST) window.addEventListener('popstate', (ev) => {
+  const n = (ev.state && +ev.state.fio) || 0;
+  if (hist.mudo) { hist.mudo = 0; hist.n = n; acertaHist(); return; } // fomos nós, acompanhando a tela
+  let passos = hist.n - n; hist.n = n; hist.mudo = 1; // enquanto fecha, não mexe no histórico
+  try { while (passos-- > 0 && V.trilha.length - 1 + camadas() > n) voltarUm(); } finally { hist.mudo = 0; }
+  acertaHist();
+});
+document.addEventListener('click', () => setTimeout(acertaHist, 0));
 // ---------- Folha do "+" (CONCEITO §4.1) ----------
 let uidSeq = 0; const uidMais = (p) => p + Date.now().toString(36) + (uidSeq++).toString(36);
 // Um campo. O leitor sugere; a pessoa corrige com 1 toque. Trocar o destino nunca apaga o texto. Fechar guarda rascunho.
@@ -3117,8 +3193,10 @@ document.addEventListener('click', (ev) => {
     pular: () => { relogio(t + (+el.dataset.m) * MIN); if (+el.dataset.m < 4320) emitir('app.aberto'); },
     vel: () => relogio(t, S.relogio.vel > 1 ? 1 : 60),
     zerar: () => aviso('Segura 2 segundos pra zerar o teste.'),
-    aba: () => { S.aba = el.dataset.v; V.captura = false; V.escolha = null; V.dia = null; V.semana = 0; V.kitDe = null; V.semVer = 0; V.semReabre = false; V.semOrdem = null; V.filaToda = false; V.reorg = false; V.reorgSel = null; V.novoEvento = V.novoProjeto = false; salvar(); render(true); window.scrollTo(0, 0);
+    aba: () => { V.peloNav = !!el.closest('#nav'); trocaTela(el.dataset.v); salvar(); render(true); window.scrollTo(0, 0);
       if (S.aba === 'agenda') setTimeout(() => { const m = document.querySelector('.fl-agora'); if (m && m.getBoundingClientRect().top > window.innerHeight * 0.6) window.scrollTo({ top: m.getBoundingClientRect().top + window.scrollY - window.innerHeight * 0.4 }); }, 30); },
+    voltarTela: () => { voltarUm(); },
+    juntoAbrir: () => { if (V.junto) V.junto.fora = false; render(true); },
     energia: () => { const n = el.dataset.v; V.energia = false; vibrar(12);
       if (n === 'baixa') { V.fioCurto = { sel: fioCurtoLista(t).palpite }; render(true); return; }
       V.fioCurto = null; emitir('energia.definida', { nivel: n }); if (n === 'boa' && M.capturas(S.eventos, t).some((c) => M.noRadar(c, t))) V.fioLongo = true; render(true); },
@@ -3309,7 +3387,7 @@ document.addEventListener('click', (ev) => {
     realOk: () => { V.realOk.add(el.dataset.p); render(true); },
     fecharKit: () => { V.kitFolha = null; V.voltarItem = null; render(true); },
     voltarItem: () => { V.kitFolha = null; V.item = V.voltarItem; V.voltarItem = null; render(true); },
-    abrirKit: () => { V.kitDe = S.aba === 'hoje' ? 'hoje' : 'ajudar'; S.kit = el.dataset.v; S.aba = 'kits'; V.item = null; salvar(); render(true); window.scrollTo(0, 0); },
+    abrirKit: () => { S.kit = el.dataset.v; S.aba = 'kits'; V.item = null; salvar(); render(true); window.scrollTo(0, 0); },
     abrirKitEd: () => { V.editar = null; V.prePasso = null; S.kit = el.dataset.v; S.aba = 'kits'; salvar(); render(true); window.scrollTo(0, 0); },
     kitChip: () => { S.kit = el.dataset.v; salvar(); render(true); },
     kitTirar: () => { const k = S.cfg.kits[S.kit], nome = el.dataset.v, pos = k.itens.indexOf(nome); if (pos < 0) return; k.itens.splice(pos, 1); salvarCfg();
@@ -4070,5 +4148,5 @@ function segurarTela(precisa) { // com timer de fogo ligado, a tela não apaga: 
     else if (!precisa && travaTela) { const w = travaTela; travaTela = null; w.release().catch(() => {}); } } catch (e) {}
 }
 render(true); alarmeDoTimer();
-setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); }, 1000);
+setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); }, 1000);
 }
