@@ -1521,3 +1521,13 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .pd-pe{position:sticky;bottom:0;z-index:8;margin:0 calc(-1*var(--space-4));padding:var(--space-2) var(--space-4) calc(var(--space-3) + env(safe-area-inset-bottom));background:linear-gradient(transparent,var(--surface) 22%)}
 .pd-voa{position:fixed;z-index:75;margin:0;pointer-events:none;transform-origin:50% 50%}
 @media (prefers-reduced-motion:reduce){.pd-frente,.pd-verso{transition:none}}
+
+/* (87) Período: começa numa foto, fecha em outra. Aberto não é feito. */
+.vr-mini.is-aberta{box-shadow:0 0 0 2.5px var(--progresso)}
+.vr-fim,.chip-fim{background:var(--progresso);color:var(--bg);font-weight:800;border-radius:var(--radius-pill)}
+.vr-fim{position:absolute;left:4px;right:4px;top:29px;border-radius:0 0 4px 4px;font-size:10.5px;line-height:13px}
+.vr-mini.is-vem .vr-fim{opacity:.75}
+.chip-fim{padding:3px 11px;font-size:var(--fs-legenda);line-height:20px}
+.is-fimper .jan-fim-acoes{width:100%;max-width:none;padding:0;margin:0}
+.is-fimper .jan-fim-acoes .nv-btn:not(.nv-btn-principal){background:var(--surface)}
+.fio-agora-chip .nv-novelo-bola{fill:var(--ink)}.fio-agora-chip .nv-novelo-voltas path{stroke:var(--bg)}

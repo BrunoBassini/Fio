@@ -32,6 +32,7 @@ const NOME_AREA = { metas: 'Pessoal' }; // completado com as áreas em syncAreas
 // Emoji do nome. O teclado do celular também vale: emoji no começo do nome é usado. Inclui bandeira (🇧🇷) e número (1️⃣).
 const UM_EMOJI = '(?:\\p{Regional_Indicator}{2}|[0-9#*]\\uFE0F?\\u20E3|\\p{Extended_Pictographic}(?:\\uFE0F|\\p{Emoji_Modifier}|\\u200D\\p{Extended_Pictographic}|[\\u{E0020}-\\u{E007F}])*)';
 const RE_TIRA = new RegExp('^\\s*(?:' + UM_EMOJI + '\\s*)+', 'u'), RE_PEGA = new RegExp('^\\s*(' + UM_EMOJI + ')', 'u');
+const semNenhumEmoji = (s) => String(s || '').replace(new RegExp(UM_EMOJI, 'gu'), '').replace(/\s+/g, ' ').trim();
 const tiraEmoji = (s) => String(s).replace(RE_TIRA, '');
 const pegaEmoji = (s) => { const m = String(s || '').match(RE_PEGA); return m ? m[1] : ''; };
 const botaoEmoji = (titulo) => `<button type="button" class="emoji-btn" data-emojis aria-haspopup="dialog" aria-label="Escolher um emoji (opcional)">${pegaEmoji(titulo) || '<span aria-hidden="true">☺︎</span><span class="emoji-mais">+</span>'}</button>`;
@@ -620,14 +621,17 @@ function vVao(t, ate, o) {
     <button class="link-quieto vao-respira" data-a="vaoRespira" data-v="${esc(chave)}">ou só respira</button></section>`;
 }
 // "o trabalho presencial" → "no trabalho presencial" (a janela falada como lugar)
-const noJan = (j) => { const c = Novelo.falaBaixa(j.curto || j.nome); return /^o /.test(c) ? 'no ' + c.slice(2) : /^a /.test(c) ? 'na ' + c.slice(2) : 'em ' + c; };
+const noJan = (j) => { const c = Novelo.falaBaixa(semNenhumEmoji(j.curto || j.nome)); return /^o /.test(c) ? 'no ' + c.slice(2) : /^a /.test(c) ? 'na ' + c.slice(2) : 'em ' + c; };
+function acoesDoFim(j) { // na hora de fechar (e se passou, a pergunta)
+  const hh = (ms) => String(new Date(ms).getHours()).padStart(2, '0') + ':' + String(new Date(ms).getMinutes()).padStart(2, '0');
+  return j.fase === 'fim' ? `<div class="jan-fim-acoes"><button class="nv-btn nv-btn-principal" data-a="janelaFechaAgora" data-v="${esc(j.id)}">Fechei</button><button class="nv-btn nv-btn-secundario" data-a="periodoMais" data-v="${esc(j.id)}">Fico mais 30</button></div>`
+    : j.fase === 'pergunta' ? `<div class="jan-fim-acoes is-pergunta"><p class="nv-fala u-m-0">fechou que horas?</p><div class="pj-linha"><input class="campo" type="time" id="jq-fim-${esc(j.id)}" value="${hh(j.fim)}" aria-label="Hora que fechou"><button class="nv-btn nv-btn-principal" data-a="janelaFim" data-v="${esc(j.id)}">Fechei</button></div><button class="nv-btn nv-btn-quieto" data-a="periodoMais" data-v="${esc(j.id)}">Ainda tô nele · mais 30</button></div>` : '';
+}
 // Período rodando: um pano roxo estendido atrás das fotos (o vrPinta desenha). Na barra dele, até quando vai e quanto falta; tocar abre o cartão do período (ajustar começo, fechar).
 function molduraJanela(j, t, dentro) {
   const tot = Math.max(1, j.fim - j.inicioReal), pct = Math.max(0, Math.min(100, (t - j.inicioReal) / tot * 100)), ctx = contextoAgora(t);
   const rot = ctx.respiro ? 'respiro · ' + Novelo.falaBaixa(j.curto || j.nome).replace(/^(o|a) /, '') + ' segue até ' + hFala(j.fim) : noJan(j) + (t >= j.fim ? ' · passou das ' + hFala(j.fim) : ' · até ' + hFala(j.fim));
-  const hh = (ms) => String(new Date(ms).getHours()).padStart(2, '0') + ':' + String(new Date(ms).getMinutes()).padStart(2, '0');
-  const fimAcoes = j.fase === 'fim' ? `<div class="jan-fim-acoes"><button class="nv-btn nv-btn-principal" data-a="janelaFechaAgora" data-v="${esc(j.id)}">Fechei</button><button class="nv-btn nv-btn-secundario" data-a="periodoMais" data-v="${esc(j.id)}">Fico mais 30</button></div>`
-    : j.fase === 'pergunta' ? `<div class="jan-fim-acoes is-pergunta"><p class="nv-fala u-m-0">fechou que horas?</p><div class="pj-linha"><input class="campo" type="time" id="jq-fim-${esc(j.id)}" value="${hh(j.fim)}" aria-label="Hora que fechou"><button class="nv-btn nv-btn-principal" data-a="janelaFim" data-v="${esc(j.id)}">Fechei</button></div><button class="nv-btn nv-btn-quieto" data-a="periodoMais" data-v="${esc(j.id)}">Ainda tô nele · mais 30</button></div>` : '';
+  const fimAcoes = acoesDoFim(j);
   return `<section class="jan-moldura" aria-label="${esc(noJan(j))} até ${hFala(j.fim)}">
     <div class="jan-dentro">${dentro}</div>
     <button class="jan-topo" data-a="abrirItem" data-k="passo" data-id="${esc(j.id)}" aria-label="${esc(noJan(j))} até ${hFala(j.fim)}. Abrir pra ajustar o começo ou fechar">
@@ -696,7 +700,7 @@ function vHoje() {
   const agKit = qd.agora && String(qd.agora.id).endsWith('-kit') && qd.agora.rel ? qd.agora.rel.a : null, agId = qd.agora ? agKit || qd.agora.id : null, paradas = vrParadas(t, agId);
   const acha = (id) => { const p = todosHoje.find((x) => x.id === id); if (p) return p; const x = paradas.find((y) => y.id === id && y.k === 'ancora'), an = x && M.ancorasDoDia(t, true, S.eventos).find((y) => y.id === id); return an ? fixoComoPasso(an) : null; };
   if (V.deckId && (V.deckId === agId || !paradas.some((x) => x.id === V.deckId))) V.deckId = null;
-  const vendo = V.deckId ? acha(V.deckId) : null, blVendo = vendo ? paradas.find((x) => x.id === V.deckId).bl : null;
+  const vendo = V.deckId ? acha(V.deckId) : null, blVendo = V.deckId ? (paradas.find((x) => x.id === V.deckId) || {}).bl || null : null;
   const blVer = blVendo || V.fioBloco, fb = blVer && blVer !== fb0.bloco.id ? M.fioDoBloco(S.eventos, t, blVer) : fb0;
   if (qd.agora) v.agora = qd.agora;
   const passouV = qd.passou.filter((x) => !String(x.id).endsWith('-kit')); // a Hora de sair que passou não vira ponta solta
@@ -719,10 +723,13 @@ function vHoje() {
   const faseFim = (j) => !j.periodo || !j.comecou || t < j.fim - 5 * MIN ? null : t < j.fim + 30 * MIN ? 'fim' : fechaPergunta(j.id) ? 'pergunta' : null;
   const janV = !vendo && !doOutro && !V.fioBloco ? janelasDoDia(t).find((j) => j.comToque && (j.ativa || faseFim(j))) || null : null; // dentro do trabalho: a janela vira moldura do cartão
   if (janV) janV.fase = faseFim(janV);
-  if (vendo) h += vCartao(vendo, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
+  const fimVendo = !vendo && V.deckId ? paradas.find((x) => x.id === V.deckId && x.k === 'fim') || null : null, fimDaVez = janV && janV.fase && !v.agora && !V.fioBloco && !doOutro ? paradas.find((x) => x.pai === janV.id) || null : null;
+  if (fimVendo) h += vCartaoFim(fimVendo, t, { deck });
+  else if (vendo) h += vCartao(vendo, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
   else if (doOutro) h += vCartao(doOutro, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
   else if (V.fioBloco) h += `<section class="bloco"><span class="nv-rotulo">${esc(fb.bloco.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado neste bloco</h2><p class="t-corpo muted u-m-0">As setas levam pros outros blocos.</p><button class="nv-btn nv-btn-quieto encaixar u-w100 u-mt-3" data-a="captura" data-ctx="livre">+ Encaixar aqui</button></section>`;
   else if (v.agora) { const ida = String(v.agora.id).endsWith('-kit') && v.agora.rel ? todosHoje.find((p) => p.id === v.agora.rel.a && p.estado === 'pendente') : null; marcarExibido(v.agora, t); h += vCartao(ida || v.agora, t, { deck, saida: !!ida }); }
+  else if (fimDaVez) h += vCartaoFim(fimDaVez, t, { deck }); // chegou a hora de fechar: a foto do fim vem pra frente
   else if (janV) { // dentro da janela, sem tarefa marcada: o cartão é o vão (até a próxima ou o fim da janela)
     const prDentro = todosHoje.filter((p) => p.estado === 'pendente' && p.ms > t && p.ms < janV.fim && p.id !== janV.voltaPid && !String(p.id).endsWith('-kit')).sort((x, y) => x.ms - y.ms)[0] || null, ate = prDentro ? saiDe(prDentro) : janV.fim;
     if (naReta(prDentro)) h += vCartao(prDentro, t, { proxima: true, deck, agoraId: null }); else
@@ -760,8 +767,8 @@ function vHoje() {
       ${mts.map((m) => `<span class="dia-meta"><span class="chip-novelo is-roxo">${Novelo.novelo({ tamanho: 'sm', parado: true })}</span>mais uma volta: ${esc(Novelo.falaBaixa(m.nome))}</span>`).join('')}</div></section>`; }
   // Dentro de um período rolando (mesmo olhando outra foto dele): o pano fica estendido atrás, com até quando vai.
   const cId = (h.slice(h0).match(/id="cartao" data-arrasta="([^"]*)"/) || [])[1] || null, cPar = cId ? paradas.find((x) => esc(x.id) === cId) : null;
-  const perV = janV || janelasDoDia(t).find((j) => (j.comToque || j.periodo) && j.ativa) || null, noPano = !!(perV && (janV || (cPar && (cPar.id === perV.id || (cPar.ms >= perV.ini && cPar.ms < perV.fim)))));
-  if (noPano) { if (!janV) perV.fase = null; h = h.slice(0, h0) + molduraJanela(perV, t, h.slice(h0)); }
+  const perV = janV || janelasDoDia(t).find((j) => (j.comToque || j.periodo) && j.ativa) || null, noPano = !!(perV && (janV || (cPar && (cPar.id === perV.id || cPar.pai === perV.id || (cPar.ms >= perV.ini && cPar.ms < perV.fim)))));
+  if (noPano) { if (!janV || (cPar && cPar.k === 'fim')) perV.fase = null; h = h.slice(0, h0) + molduraJanela(perV, t, h.slice(h0)); }
   { const mostrado = vendo || doOutro || v.agora || (vaoAte ? null : proxDoFio) || null;
     const reta = /class="nv-card[^"]*is-reta/.test(h.slice(hCar)), fechado = /class="bloco fim-dia dia-fechado/.test(h.slice(h0));
     // Chegou a hora: se é a do cartão, ele chega balançando; se tem outra na frente, a linha de baixo avisa e leva até ela.
@@ -773,9 +780,9 @@ function vHoje() {
     const soltos = M.timers(S.eventos, t).filter((x) => !x.acabou && !(mostrado && x.pid === mostrado.id && M.chaveDia(x.inicio) === M.chaveDia(t)) && !(x.pid && !x.solto && idsAtivas.has(x.pid)));
     const novelinhos = soltos.length ? `<div class="car-novelinhos" aria-label="Timers rodando">${soltos.map(novelinho).join('')}</div>` : '';
     // O varal: a cena (cartão, hora vaga…) no meio do fio, com as outras fotos dos lados
-    const agoraNoFio = !vendo && !V.fioBloco ? cId && v.agora ? agId : null : agId, iniBl = (id) => { const bs = S.cfg.blocos || [], i = bs.findIndex((x) => x.id === id); return M.inicioDoDia(t) + M.hm(i > 0 ? bs[i - 1].ate : iniDia()) * MIN; };
+    const agoraNoFio = !vendo && !fimVendo && !V.fioBloco ? cId && v.agora ? agId : null : agId, iniBl = (id) => { const bs = S.cfg.blocos || [], i = bs.findIndex((x) => x.id === id); return M.inicioDoDia(t) + M.hm(i > 0 ? bs[i - 1].ate : iniDia()) * MIN; };
     const cena = h.slice(h0).replace(/(<article class="nv-card [\s\S]*?<\/article>)/, '<div class="vr-peca"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i>$1</div>');
-    const varal = vVaral(cena, t, { paradas, id: cPar ? cPar.id : null, agId: agoraNoFio, per: perV && (perV.ativa || perV.fase) ? perV : janelasDoDia(t).find((j) => j.ativa) || null, reta, dormindo: fechado, ref: !cPar && V.fioBloco ? iniBl(V.fioBloco) : null, ate: M.inicioDoDia(t) + DIA });
+    const varal = vVaral(cena, t, { paradas, id: cPar ? cPar.id : null, agId: agoraNoFio, per: perV && (perV.ativa || perV.fase || (cPar && cPar.pai === perV.id)) ? perV : janelasDoDia(t).find((j) => j.ativa) || null, reta, dormindo: fechado, ref: !cPar && V.fioBloco ? iniBl(V.fioBloco) : null, ate: M.inicioDoDia(t) + DIA });
     let topo = vTopoFio(fb, fb0.bloco.id); if (reta || trocaSaida) topo = topo.replace(/<span class="fio-num nv-num">[^<]*<small>[^<]*<\/small><\/span>/, ''); // o tempo pra sair aparece uma vez só
     const voltar = !fechado && !V.noveloNoFio ? `<button class="fio-agora-chip" data-a="deckAgora" aria-label="Voltar pro agora, ${M.fmtHora(t)}"><span class="nv-novelo-gira">${NOVELO_SVG}</span><span class="nv-num">agora · ${M.fmtHora(t)}</span></button>` : '';
     h = h.slice(0, hCar) + `<section class="carretel ${reta ? 'is-reta' : ''}" id="carretel">` + novelinhos + h.slice(hCar, h0).replace('<!--topo-->', () => topo + voltar) + varal + linhaChegou + vrSemHoje(fb, t) + `</section>`; }
@@ -849,9 +856,12 @@ function janelasDoDia(t) {
 // O novelo atravessa a foto enquanto a tarefa dura. O que passou é colorido, o que vem é cinza. Período rolando: fio roxo e um pano atrás das fotos dele.
 // Aqui sai só o que existe (fotos, horas, estados); quem põe cada coisa no lugar e move é o vrPinta, depois do render.
 function vrParadas(t, agId) {
-  const ls = linhasDoDia(t, t), fimPer = new Map(ls.filter((l) => l.periodoFim).map((l) => [l.pai, l.ms])), bls = S.cfg.blocos || [];
+  const ls = linhasDoDia(t, t), fimPer = new Map(ls.filter((l) => l.periodoFim).map((l) => [l.pai, l.ms])), bls = S.cfg.blocos || [], pers = new Map(M.periodos(S.eventos, t, ancorasComPeriodo().filter(ehPeriodo)).map((j) => [j.id, j]));
+  const aberta = (id) => { const j = pers.get(id); return !!j && !j.encerrado && j.comecou && t >= j.inicioReal; };
+  const fins = ls.filter((l) => l.periodoFim && pers.has(l.pai) && !pers.get(l.pai).deixado).map((l) => { const j = pers.get(l.pai), ms = j.fechadoEm || l.ms, pai = ls.find((x) => x.id === l.pai); // começa numa foto, fecha em outra: a do fim mora na hora de fechar (ou na hora em que fechou)
+    return { id: l.id, k: 'fim', pai: l.pai, ms, fim: ms + 10 * MIN, titulo: pai ? pai.titulo : l.titulo, area: l.area, per: true, bl: M.blocoDaHora(ms).id, estado: j.fechadoEm || (!j.comToque && t >= j.fim) ? 'ok' : aberta(l.pai) && t >= j.fim ? 'agora' : 'vem' }; });
   return ls.filter((l) => !l.periodoFim).map((l) => ({ id: l.id, k: l.k, ms: l.ms, fim: fimPer.get(l.id) || l.ms + (l.dur || 10) * MIN, titulo: l.titulo, area: l.area, per: !!l.periodo, bl: (bls.find((b) => b.nome === l.bloco) || M.blocoDaHora(l.ms)).id,
-    estado: l.feito ? 'ok' : l.estado === 'deixado' ? 'deixado' : l.id === agId ? 'agora' : l.ms > t ? 'vem' : l.k === 'ancora' ? 'foi' : 'pulou' })).sort((a, b) => a.ms - b.ms);
+    estado: aberta(l.id) ? 'aberta' : l.feito ? 'ok' : l.estado === 'deixado' ? 'deixado' : l.id === agId ? 'agora' : l.ms > t ? 'vem' : l.k === 'ancora' ? 'foi' : 'pulou' })).concat(fins).sort((a, b) => a.ms - b.ms || (a.k === 'fim' ? 1 : 0) - (b.k === 'fim' ? 1 : 0));
 }
 // "Hoje sem terapia": o que saiu do dia fica dito numa linha, sem virar foto. (O que é de outra pessoa não é teu: não aparece.)
 function vrSemHoje(fb, t) {
@@ -859,8 +869,8 @@ function vrSemHoje(fb, t) {
   S.cfg.ancoras.filter((x) => M.ancoraNoDia(x, t)).forEach((x) => { if (!ve(x.id, x.curto || x.nome, x.hora) && x.volta) ve(x.id + '-volta', x.volta.nome, x.volta.hora); });
   return out.length ? `<p class="vr-sem nv-fala">hoje ${esc(juntaE(out))}</p>` : '';
 }
-const VR_FALA = { ok: ', feito', agora: ', agora', pulou: ', sem resposta', deixado: ', hoje não', foi: '', vem: '' };
-const vrMini = (x, i) => `<button class="vr-mini area-${esc(x.area || 'pessoal')} is-${x.estado}" data-i="${i}" data-a="deckVer" data-v="${esc(x.id)}" aria-label="${x.k === 'ancora' ? 'Horário fixo: ' : ''}${esc(x.titulo)}, ${M.fmtHora(x.ms)}${VR_FALA[x.estado]}. Ver"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.titulo) || iconeArea(x.area)}</span><small class="nv-num">${hFala(x.ms)}</small>${x.estado === 'ok' ? '<b class="vr-ok" aria-hidden="true">✓</b>' : ''}</button>`;
+const VR_FALA = { aberta: ', rolando', ok: ', feito', agora: ', agora', pulou: ', sem resposta', deixado: ', hoje não', foi: '', vem: '' };
+const vrMini = (x, i) => `<button class="vr-mini area-${esc(x.area || 'pessoal')} is-${x.estado} ${x.per ? 'is-per' : ''}" data-i="${i}" data-a="deckVer" data-v="${esc(x.id)}" aria-label="${x.k === 'fim' ? 'Fim: ' : x.k === 'ancora' ? 'Horário fixo: ' : ''}${esc(x.titulo)}, ${M.fmtHora(x.ms)}${VR_FALA[x.estado]}. Ver"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.titulo) || iconeArea(x.area)}</span><small class="nv-num">${hFala(x.ms)}</small>${x.k === 'fim' ? '<b class="vr-fim" aria-hidden="true">fim</b>' : ''}${x.estado === 'ok' ? '<b class="vr-ok" aria-hidden="true">✓</b>' : ''}</button>`;
 // cena: o que tá no meio (o cartão, a hora vaga, o dia fechado…). o.id: a foto do meio, ou null se no meio é um pedaço vazio do fio.
 function vVaral(cena, t, o) {
   const ps = o.paradas, tm = Math.floor(t / MIN) * MIN; let c = o.id ? ps.findIndex((x) => x.id === o.id) : -1;
@@ -868,7 +878,7 @@ function vVaral(cena, t, o) {
     const resp = ant ? M.validos(S.eventos).filter((e) => (e.t === 'passo.feito' || e.t === 'passo.deixado' || e.t === 'periodo.comecou') && e.em <= t && e.em > ant.ms && M.chaveDia(e.em) === M.chaveDia(t)).pop() : null, desde = ant ? Math.max(ant.ms + MIN, resp ? resp.em : ant.fim) : prox ? prox.ms - 60 * MIN : ref;
     ps.splice(k, 0, { id: '~vazio', vazio: true, ms: Math.min(ref, desde), fim: prox ? prox.ms : Math.max(ref, o.ate || ref) + MIN }); c = k; }
   const iN = o.dormindo ? -1 : o.agId && ps.some((x) => x.id === o.agId) ? ps.findIndex((x) => x.id === o.agId) : ps.reduce((r, x, k) => (x.ms <= tm ? k : r), -1);
-  const j = o.per, dentro = j ? ps.map((x, k) => [x, k]).filter(([x]) => !x.vazio ? x.id === j.id || (x.ms >= j.ini && x.ms < j.fim) : t >= j.inicioReal && t < j.fim && !o.ref).map(([, k]) => k) : [];
+  const j = o.per, dentro = j ? ps.map((x, k) => [x, k]).filter(([x]) => !x.vazio ? x.id === j.id || x.pai === j.id || (x.ms >= j.ini && x.ms < j.fim) : t >= j.inicioReal && t < j.fim && !o.ref).map(([, k]) => k) : [];
   const dados = { c, t: tm, n: ps.map((x) => [Math.round(x.ms / 1000), Math.round(x.fim / 1000)]), a: iN, per: dentro.length ? [Math.round(j.inicioReal / 1000), Math.min(...dentro), Math.max(...dentro), j.comToque || j.periodo ? 1 : 0] : 0, reta: o.reta ? 1 : 0, leve: ps[c].vazio ? 1 : 0, pior: o.agId && ps[c].id === o.agId ? 1 : 0 };
   V.noveloNoFio = iN >= 0 && Math.abs(iN - c) <= 1; V.vrDeck = ps.filter((x) => !x.vazio).map((x) => x.id);
   return `<div class="varal ${o.reta ? 'is-reta' : ''} ${dentro.includes(c) ? 'no-pano' : ''}" id="varal" data-centro="${esc(ps[c].id)}" data-ms="${ps[c].ms}" data-varal='${JSON.stringify(dados)}'>
@@ -1113,8 +1123,23 @@ function resumoFeito(p, t, co) {
     ${metas.length ? `<div class="chips-cartao">${metas.map((m) => `<button class="chip-meta" data-a="editMissao" data-v="${esc(m.id)}"><span class="chip-novelo">${Novelo.novelo({ tamanho: 'sm', parado: true })}</span>${esc(m.nome)}</button>`).join('')}</div>` : ''}
     ${ed}</div>`;
 }
+// A foto do fim de um período: quanto falta, fechar, ficar mais um pouco. É aqui que ele fecha.
+function vCartaoFim(x, t, o) {
+  const j = M.periodos(S.eventos, t, ancorasComPeriodo().filter((r) => r.id === x.pai))[0]; if (!j) return ''; const pid = esc(j.id), rol = j.comecou && !j.encerrado && t >= j.inicioReal, acabou = !!j.fechadoEm || (!j.comToque && t >= j.fim), falta = Math.max(1, Math.ceil((j.fim - t) / MIN)), emo = pegaEmoji(x.titulo);
+  j.fase = !rol || acabou || !j.comToque ? null : t < j.fim - 5 * MIN ? null : t < j.fim + 30 * MIN ? 'fim' : 'pergunta';
+  const dep = semNenhumEmoji(j.depois), nome = /^d[oa]s? /.test(dep) ? 'Fim ' + dep : 'Fim: ' + tiraEmoji(x.titulo);
+  const sub = acabou ? (j.fechadoEm ? 'fechou' : 'acabou') + ' às ' + hFala(j.fechadoEm || j.fim) + ' ✓' : !rol ? 'vai das ' + hFala(j.ini) + ' às ' + hFala(j.fim) : t >= j.fim ? 'era pra fechar às ' + hFala(j.fim) : 'fecha às ' + hFala(j.fim) + ' · ' + (falta >= 60 ? 'faltam ' + Math.floor(falta / 60) + 'h' + (falta % 60 ? String(falta % 60).padStart(2, '0') : '') : 'faltam ' + falta + ' min');
+  const acoes = acabou ? (j.fechadoEm ? `<div class="links-feito"><button class="link" data-a="perReabre" data-p="${pid}">reabrir</button></div>` : '') : !rol ? `<button class="nv-btn nv-btn-secundario u-w100" data-a="deckVer" data-v="${pid}">Ver o começo</button>` : j.fase ? acoesDoFim(j) : `<button class="nv-btn nv-btn-principal" data-a="janelaFechaAgora" data-v="${pid}">Fechei agora</button><div class="acoes-2 de-1"><button class="nv-btn nv-btn-quieto" data-a="periodoMais" data-v="${pid}">Fico mais 30</button></div>`;
+  return `<article class="nv-card is-vendo is-fimper area-${x.area} tem-foto foto-baixa u-w100 u-p-4" id="cartao" data-arrasta="${esc(x.id)}" data-deck="${esc((o.deck || []).join(','))}" data-i="${(o.deck || []).indexOf(x.id)}" aria-label="${esc(nome)}"><div class="preenche"></div>
+    <div class="foto-img" aria-hidden="true"><span class="foto-emo">${emo || iconeArea(x.area)}</span><span class="foto-cinza" style="opacity:${acabou ? 0 : rol ? (0.8 * Math.max(0, Math.min(1, (j.fim - t) / Math.max(1, j.fim - j.inicioReal)))).toFixed(2) : 0.88}"></span></div>
+    <div class="nv-card-top u-mb-2"><span class="chip-hora nv-num">${hFala(x.ms)}</span><span class="chip-fim">fim</span></div>
+    <h2 class="nv-card-titulo cartao-tit">${esc(nome)}</h2><p class="relogio-vivo">${esc(sub)}</p><div class="acoes-cartao">${acoes}</div></article>`;
+}
 function vCartao(p, t, o) {
   o = o || {};
+  // Período que já começou e ainda não fechou: não é feito nem pendente. É "rolando", com o que resolve ele até fechar.
+  const perAb = p.ms && M.chaveDia(p.ms) === M.chaveDia(t) ? janelasDoDia(t).find((j) => j.id === p.id && j.periodo && j.comecou && t >= j.inicioReal) || null : null, perFe = !perAb && p.ms && M.chaveDia(p.ms) === M.chaveDia(t) ? M.periodos(S.eventos, t, ancorasComPeriodo().filter((r) => r.id === p.id && ehPeriodo(r))).find((j) => j.fechadoEm) || null : null;
+  if (perAb) p = Object.assign({}, p, { estado: 'aberta' });
   const c = M.cartaoDoPasso(S.eventos, t, p.id) || Object.assign({ tipo: 'rotina' }, p);
   const op = M.opcaoAdiar(p, t, S.eventos);
   const tempo = p.prazoTexto || ('Leva ' + p.dur + ' min');
@@ -1139,7 +1164,7 @@ function vCartao(p, t, o) {
   const saidaDe = o.saida && p.idaVolta ? S.cfg.ancoras.find((x) => x.id === p.idaVolta.raiz) || null : null, saidaMs = saidaDe ? p.ms - (p.idaVolta.desloc || 0) * MIN : null;
   const fx = p.fixo, relFixo = fx ? (outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + ' ' : '') + (!outroDia && tm >= p.ms ? 'foi às ' : 'às ') + M.fmtHora(p.ms) + (fx.desloc ? ' · sair ' + M.fmtHora(p.ms - fx.desloc * MIN) + ' (' + fx.desloc + ' min de caminho)' : '') : '';
   const perC = p.estado === 'pendente' && !o.vendo && !outroDia && !semData ? ancorasComPeriodo().find((r) => r.id === p.id && ehPeriodo(r)) : null; // Período ocupa um trecho: diz até quando vai, não "leva 60 min"
-  const relogio = perC && !saidaDe ? (tm > p.ms + 30 * MIN && periodoToque(perC) ? 'era às ' + hFala(p.ms) + ', até ' : 'até ') + hFala(M.inicioDoDia(t) + M.hm(perC.fim || '18:00') * MIN) : saidaDe && !o.vendo ? 'hora de sair · sai às ' + M.fmtHora(saidaMs) : fx ? relFixo : semData ? 'sem data · leva uns ' + (p.dur || 15) + ' min' : outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + (/^É hoje/.test(p.prazoTexto || '') ? '' : ' às ' + M.fmtHora(p.ms)) : o.vendo ? (p.estado === 'feito' ? 'feito' + (feitoEv ? ' às ' + M.fmtHora(feitoEv.em) : '') + ' ✓' : tm < p.ms ? 'vem às ' + M.fmtHora(p.ms) : 'era às ' + M.fmtHora(p.ms))
+  const relogio = perAb ? 'rolando desde ' + hFala(perAb.inicioReal) + (t >= perAb.fim ? ' · era até ' : ' · até ') + hFala(perAb.fim) : perFe ? 'foi das ' + hFala(perFe.inicioReal) + ' às ' + hFala(perFe.fechadoEm) + ' ✓' : perC && !saidaDe ? (tm > p.ms + 30 * MIN && periodoToque(perC) ? 'era às ' + hFala(p.ms) + ', até ' : 'até ') + hFala(M.inicioDoDia(t) + M.hm(perC.fim || '18:00') * MIN) : saidaDe && !o.vendo ? 'hora de sair · sai às ' + M.fmtHora(saidaMs) : fx ? relFixo : semData ? 'sem data · leva uns ' + (p.dur || 15) + ' min' : outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + (/^É hoje/.test(p.prazoTexto || '') ? '' : ' às ' + M.fmtHora(p.ms)) : o.vendo ? (p.estado === 'feito' ? 'feito' + (feitoEv ? ' às ' + M.fmtHora(feitoEv.em) : '') + ' ✓' : tm < p.ms ? 'vem às ' + M.fmtHora(p.ms) : 'era às ' + M.fmtHora(p.ms))
     : fase === 'pronto' ? 'leva ' + p.dur + ' min' : fase === 'antes' ? 'começa às ' + M.fmtHora(ini) : fase === 'passou' ? 'passou ' + Math.max(1, Math.round(-resta / MIN)) + ' min do tempo — tudo bem' : (tmr ? '⏱ ' : 'faltam ') + Math.max(1, Math.ceil(resta / MIN)) + ' min';
   let virado = V.verso === p.id; const gira = V.girar === p.id; if (gira) V.girar = null;
   const iDeck = (o.deck || []).indexOf(p.id);
@@ -1157,12 +1182,15 @@ function vCartao(p, t, o) {
     : ivSai && p.ms ? { ms: p.ms - p.idaVolta.desloc * MIN, nome: ivSai.curto || ivSai.nome, hora: p.ms } : null;
   const reta = !!(saidaRef && !kitAberto && tm >= saidaRef.ms - 20 * MIN && tm < saidaRef.ms + 15 * MIN); // abriu o kit: volta o conferir de sempre
   if (reta) virado = false; // hora de sair não tem verso: uma coisa só na tela
-  const janIda = !o.vendo && !outroDia && !semData && p.estado === 'pendente' && ancorasComPeriodo().find((r) => r.id === p.id && (periodoToque(r) || (r.volta && r.janela))); // Período por toque: começa no Cheguei
+  const janIda = !outroDia && !semData && (p.estado === 'pendente' || (o.vendo && p.estado === 'passou')) && ancorasComPeriodo().find((r) => r.id === p.id && (periodoToque(r) || (r.volta && r.janela))); // Período por toque: começa no Cheguei
   const kitAntes = kitHoje && kitsP.length && (kitAberto || kitFalta);
   const hhmm = (ms) => String(new Date(ms).getHours()).padStart(2, '0') + ':' + String(new Date(ms).getMinutes()).padStart(2, '0');
   const perguntaIni = (valor, rotulo, botao) => `<p class="nv-fala u-m-0">${rotulo}</p><div class="pj-linha"><input class="campo" type="time" id="jc-ini-${pid}" value="${valor}" aria-label="Hora que começou"><button class="nv-btn nv-btn-principal" data-a="janelaIni" data-v="${pid}" data-campo="jc-ini-${pid}">${botao}</button></div>`;
-  const janFeita = o.vendo && !outroDia && p.estado === 'feito' ? janelasDoDia(t).find((j) => j.id === p.id && j.comToque && j.comecou) : null; // começou: dá pra ajustar a hora do começo
-  if (janIda && !kitAntes && tm > p.ms + 30 * MIN) principal = perguntaIni(hhmm(p.ms), 'começou que horas?', 'Comecei') + `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-quieto" data-a="janelaNao" data-v="${pid}">Hoje não teve</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais opções">⋯</button></div>`;
+  const janFeita = o.vendo && !outroDia && !perFe && p.estado === 'feito' ? janelasDoDia(t).find((j) => j.id === p.id && j.comToque && j.comecou) : null; // começou: dá pra ajustar a hora do começo
+  if (perAb) principal = `<button class="nv-btn nv-btn-principal" data-a="janelaFechaAgora" data-v="${pid}">Fechei</button><div class="acoes-2 ${perAb.comToque ? 'de-2' : ''}">${perAb.comToque ? `<button class="nv-btn nv-btn-quieto" data-a="perAjusta" data-p="${pid}" aria-expanded="${V.perAjusta === p.id}">Comecei outra hora</button><button class="nv-btn nv-btn-quieto" data-a="desfazerFeito" data-p="${pid}">Não comecei</button>` : `<button class="nv-btn nv-btn-quieto" data-a="periodoMais" data-v="${pid}">Fico mais 30</button><button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais">⋯</button>`}</div>${perAb.comToque && V.perAjusta === p.id ? `<div class="jan-ajusta">${perguntaIni(hhmm(perAb.inicioReal), 'começou às ' + hFala(perAb.inicioReal) + '. que horas foi?', 'Ajustar')}</div>` : ''}`;
+  else if (o.vendo && !outroDia && p.estado === 'pendente' && tm < p.ms && ancorasComPeriodo().some((r) => r.id === p.id && ehPeriodo(r) && !periodoToque(r))) principal = `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-quieto" data-a="quandoAbrir" data-p="${pid}">Outra hora</button><button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button></div>`; // começa sozinho: não tem o que marcar antes
+  else if (perFe && o.vendo) principal = `<div class="links-feito"><button class="link" data-a="perReabre" data-p="${pid}">reabrir</button></div>`;
+  else if (janIda && !kitAntes && tm > p.ms + 30 * MIN) principal = perguntaIni(hhmm(p.ms), 'começou que horas?', 'Comecei') + `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-quieto" data-a="janelaNao" data-v="${pid}">Hoje não teve</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais opções">⋯</button></div>`;
   else if (janIda && !kitAntes) principal = `<button class="nv-btn nv-btn-principal" data-a="cheguei" data-p="${pid}">${p.fixo && p.fixo.desloc ? 'Cheguei' : 'Comecei'}</button><div class="acoes-2 de-2"><button class="nv-btn nv-btn-quieto" data-a="janelaNao" data-v="${pid}">Hoje não teve</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais opções">⋯</button></div>`;
   else if (fx) principal = fx.externo ? `<p class="rf-nota">Vem da agenda do celular. Pra mudar, muda lá.</p>` : outroDia ? (editFixo ? `<button class="nv-btn nv-btn-principal" ${editFixo}>Editar</button>` : '')
     : kitHoje && kitsP.length && (kitAberto || kitFalta) ? (kitAberto ? botaoDosKits(kitsP, t, 'Pronto') : `<button class="nv-btn nv-btn-principal" data-a="kitNoCartao" data-p="${pid}">Conferir ${kitsP.length > 1 ? 'os ' + kitsP.length + ' kits' : 'o ' + esc(S.cfg.kits[kitsP[0]].nome)}</button>`) + `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="excecao">Hoje é diferente</button>${editFixo ? `<button class="nv-btn nv-btn-quieto" ${editFixo}>Editar</button>` : ''}</div>`
@@ -1174,6 +1202,7 @@ function vCartao(p, t, o) {
     : `<button class="nv-btn nv-btn-principal" data-a="feitoAntes" data-p="${pid}">Feito</button><div class="acoes-2">${daRotina || String(p.id).startsWith('cap-') ? `<button class="nv-btn nv-btn-secundario" data-a="comecar" data-p="${pid}">Fazer agora</button>` : ''}<button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais">⋯</button></div>`;
   else if (at) principal = at.pausada ? `<button class="nv-btn nv-btn-principal" data-a="retomarTarefa" data-p="${pid}">Retomar</button><div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="feito" data-p="${pid}">Feito</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais">⋯</button></div>`
     : `<button class="nv-btn nv-btn-principal" data-a="feito" data-p="${pid}">Feito · ${Math.max(1, Math.round(at.decorrido / MIN))} min</button><div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="jaVolto" data-p="${pid}">Já volto</button><button class="nv-btn nv-btn-quieto mais-btn" data-a="maisCartao" data-p="${pid}" aria-label="Mais">⋯</button></div>`;
+  else if (o.vendo && (p.estado === 'passou' || p.estado === 'deixado')) principal = `<button class="nv-btn nv-btn-principal" data-a="feito" data-p="${pid}">Fiz</button><div class="acoes-2 ${p.estado === 'deixado' ? 'de-1' : 'de-2'}">${p.estado === 'deixado' ? `<button class="nv-btn nv-btn-quieto" data-a="desfazerDeixado" data-p="${pid}">Voltar pro dia</button>` : `<button class="nv-btn nv-btn-quieto" data-a="quandoAbrir" data-p="${pid}">Outra hora</button><button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button>`}</div>`;
   else if (o.vendo) principal = p.estado === 'feito' ? botoesFeito(pid)
     : `${p.estado === 'pendente' && p.idaVolta && p.idaVolta.perna === 'volta' ? `<button class="nv-btn nv-btn-principal" data-a="feito" data-p="${pid}">Terminei</button>` : p.estado === 'pendente' ? `<button class="nv-btn nv-btn-principal" data-a="feito" data-p="${pid}">Feito</button>` : `<button class="nv-btn nv-btn-principal" data-a="deckAgora">Voltar pro agora</button>`}<div class="acoes-2 ${p.estado === 'pendente' && !p.idaVolta ? 'de-3' : 'de-2'}">${p.estado === 'pendente' && !p.idaVolta ? `<button class="nv-btn nv-btn-secundario" data-a="comecar" data-p="${pid}">Fazer agora</button>` : ''}<button class="nv-btn nv-btn-quieto" data-a="quandoAbrir" data-p="${pid}">Outra hora</button><button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button></div>`;
   else if (kitsP.length && (kitAberto || kitFalta)) principal = (kitAberto ? botaoDosKits(kitsP, t, 'Pronto') : `<button class="nv-btn nv-btn-principal" data-a="kitNoCartao" data-p="${pid}">Conferir ${kitsP.length > 1 ? 'os ' + kitsP.length + ' kits' : 'o ' + esc(S.cfg.kits[kitsP[0]].nome)}</button>`) + segunda;
@@ -1191,7 +1220,7 @@ function vCartao(p, t, o) {
   // Um destaque só, o que mais ajuda agora: onde parou › dia leve › kit que falta (linha do kit) › primeiro passo › fazer com › a saída.
   const destaque = p.parou ? `<div class="passo-destaque"><span class="nv-rotulo">Onde parou</span><p>${esc(p.parou)}</p></div>` : p.micro && p.passo && !saidaDe ? `<div class="passo-destaque"><span class="nv-rotulo">Dia leve: só isso</span><p>${esc(p.passo)}</p></div>` : kitLinha && kitFalta ? ''
     : p.passo && !saidaDe ? `<div class="passo-destaque"><span class="nv-rotulo">Primeiro passo</span><p>${esc(p.passo)}</p></div>` : p.par ? `<div class="chips-cartao"><button class="chip-par" data-a="junto" data-p="${pid}">▶ ${esc(p.par)}</button></div>` : !p.fixo && !reta ? ((f) => f ? `<p class="nv-passo frase-saida">${esc(f)}</p>` : '')(fraseDaSaida(p, t)) : '';
-  const seloExtra = c.tipo !== 'rotina' && !saidaDe ? seloCartao(c) : '';
+  const seloExtra = c.tipo !== 'rotina' && c.tipo !== 'avulsa' && !saidaDe ? seloCartao(c) : '', pediu = c.tipo === 'avulsa' && /pediu$/.test(c.selo || '') && !reta ? ' · ' + c.selo : ''; // anotada, da rotina, tanto faz: o que se faz com ela é igual
   // A foto (só no varal): o emoji grande na cor da área. O que vem é cinza e vai ganhando cor conforme o tempo passa; feita, acende.
   const comFoto = !o.naFolha && !virado, revela = reta || p.estado === 'feito' ? 0 : p.estado === 'deixado' ? 0.85 : at ? 0.5 * (1 - Math.min(1, at.decorrido / Math.max(1, at.plano))) : !p.ms || tm < p.ms ? 0.88 : o.vendo ? 0.4 : 0.5 * pct, emoF = pegaEmoji(saidaDe ? saidaDe.nome : p.titulo) || pegaEmoji(p.titulo);
   const foto = comFoto ? `<div class="foto-img" aria-hidden="true"><span class="foto-emo">${emoF || iconeArea(p.area)}</span><span class="foto-cinza" style="opacity:${revela.toFixed(2)}"></span></div>` : '', horaF = p.ms ? hFala(p.ms) : 'Sem data';
@@ -1200,7 +1229,7 @@ function vCartao(p, t, o) {
     ${o.faixa ? `<p class="faixa-agora"><span class="faixa-ponto" aria-hidden="true"></span>${esc(o.faixa)}</p>` : ''}<div class="nv-card-top u-mb-2">${reta ? '<span class="chip-agora">Hora de sair</span>' : o.proxima ? '<span class="chip-hora">Próxima</span>' : o.naFolha ? (p.fixo ? `<span class="chip-hora">${p.fixo.externo ? 'Compromisso' : 'Horário fixo'}</span>` : o.vendo ? `<span class="chip-hora nv-num">${p.ms ? M.fmtHora(p.ms) : 'Sem data'}</span>` : '<span class="chip-agora">Agora</span>') : saidaDe && !o.vendo ? '<span class="chip-agora">Hora de sair</span>' : o.vendo ? `<span class="chip-hora nv-num">${horaF}</span>` : `<span class="chip-agora nv-num"><span class="sr">Agora, </span>${horaF}</span>`}${seloExtra}${virado ? '' : noveloMeta}${reta ? '' : `<button class="icone-btn" data-a="virar" data-p="${pid}" aria-label="${virado ? 'Voltar pra frente' : 'Ver o verso do cartão'}" aria-pressed="${virado}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg></button>`}</div>
     ${virado ? vVerso(p, t, metas, !!o.naFolha) : `${c.tipo === 'rotina' && c.ciclo ? caraTipo(c, true) : ''}
     <h2 class="nv-card-titulo cartao-tit">${esc(((x) => (comFoto && emoF && tiraEmoji(x)) || x)(saidaDe ? saidaDe.nome : p.titulo))}</h2>
-    ${reta ? vReta(p, t, saidaRef, kitsP) : at ? vCrono(at) : `<p class="relogio-vivo is-${fase}" title="${esc(tempo)}">${esc((outroDia ? '' : p.prazoTexto) || relogio)}</p>`}
+    ${reta ? vReta(p, t, saidaRef, kitsP) : at ? vCrono(at) : `<p class="relogio-vivo is-${fase}" title="${esc(tempo)}">${esc((outroDia || perAb || (o.vendo && p.estado === 'feito') ? '' : p.prazoTexto) || relogio)}${esc(pediu)}</p>`}
     ${c.tipo === 'etapa' || c.tipo === 'bloco' ? `<div class="cara">${caraTipo(c, true)}</div>` : ''}
     ${p.estado === 'feito' ? resumoFeito(p, t, comecou) : destaque}
     ${p.fixo ? ((fx) => { const hojeD = M.diaSemana(p.ms), l = []; if (fx.perna === 'ida' && fx.volta) l.push('↩ Volta às ' + fx.volta.hora.replace(':', 'h') + ' · ' + (fx.volta.dias.includes(hojeD) ? 'tu busca' : fx.volta.outro ? fx.volta.outro + ' busca' : 'hoje a volta não é tua')); if (fx.perna === 'volta' && fx.pai) l.push('↪ Ida: ' + fx.pai);  return l.length ? `<div class="fixo-info">${l.map((x) => `<p>${esc(x)}</p>`).join('')}</div>` : ''; })(p.fixo) : ''}
@@ -3273,7 +3302,7 @@ document.addEventListener('click', (ev) => {
   if (V.ponta && el.closest('.ponta-folha') && !['fecharPonta', 'amarrar'].includes(a)) V.ponta = null; // escolheu algo na ponta: a folha fecha antes de agir // escolheu: a gaveta do ⋯ fecha antes de agir
   // Qualquer ação dentro da folha do item fecha a folha antes de agir (abrir editor, Feito, Hoje é diferente…).
   if (V.item && el.closest('.folha-item') && a !== 'fecharItem') {
-    if (['quandoAbrir', 'ajusteFeito', 'ligarMeta', 'ligarMetaEm', 'novoCheck', 'moverBloco', 'item', 'virar', 'kitNoCartao', 'maisCartao', 'comecarTarefa', 'pronto', 'adiar', 'apagarTarefa'].includes(a)) V.itemAntes = V.item; // marcar item do kit não fecha a folha
+    if (['quandoAbrir', 'ajusteFeito', 'perAjusta', 'perReabre', 'ligarMeta', 'ligarMetaEm', 'novoCheck', 'moverBloco', 'item', 'virar', 'kitNoCartao', 'maisCartao', 'comecarTarefa', 'pronto', 'adiar', 'apagarTarefa'].includes(a)) V.itemAntes = V.item; // marcar item do kit não fecha a folha
     if (a === 'kitFolha') V.voltarItem = V.item; // 2º nível: o kit abre por cima e "‹ Voltar" devolve o cartão
     if (a === 'feitoAntes') { V.itemEco = M.efeitosDoFeito(S.eventos.concat([M.evento('passo.feito', t, { pid: el.dataset.p })]), t, el.dataset.p).texto; V.itemFeito = true; V.itemFeitoTitulo = (el.closest('.folha-item').getAttribute('aria-label') || '').split(': ').slice(1).join(': '); } // fica aberto 1,2 s mostrando "Feito" e fecha sozinho
     else if (!V.itemAntes) { V.ultItem = V.item; V.item = null; }
@@ -3428,7 +3457,7 @@ document.addEventListener('click', (ev) => {
     },
     abrirItem: () => { V.item = { k: el.dataset.k, id: el.dataset.id, dia: el.dataset.dia || null, y: window.scrollY }; render(true); },
     fecharItem: () => { const y = V.item ? V.item.y : null; V.item = null; V.itemFeito = false; render(true); if (y !== null) window.scrollTo(0, y); },
-    janelaIni: () => { const id = el.dataset.v, v = ($(el.dataset.campo || 'jq-ini-' + id) || {}).value; if (!v) return; const em = Math.min(t, M.inicioDoDia(t) + M.hm(v) * MIN); vibrar(12);
+    janelaIni: () => { V.perAjusta = null; const id = el.dataset.v, v = ($(el.dataset.campo || 'jq-ini-' + id) || {}).value; if (!v) return; const em = Math.min(t, M.inicioDoDia(t) + M.hm(v) * MIN); vibrar(12);
       const per = ancorasComPeriodo().some((x) => x.id === id && ehPeriodo(x));
       const antes = M.validos(S.eventos).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou') && e.pid === id && M.chaveDia(e.em) === M.chaveDia(t)).map((e) => e.id); // ajuste: o começo novo substitui o antigo
       agir('começou às ' + hFala(em) + '. anotado', 'Desfazer', () => { if (antes.length) V.grupo.push(anular(antes)); emitir(per ? 'periodo.comecou' : 'passo.feito', { pid: id }, em); }); V.janCache = null; },
@@ -3712,7 +3741,9 @@ document.addEventListener('click', (ev) => {
     desfazerDeixado: () => { const pid = el.dataset.p, e = M.validos(S.eventos).filter((x) => x.t === 'passo.deixado' && x.pid === pid && M.chaveDia(x.em) === M.chaveDia(t)).pop(); if (!e) return;
       V.item = null; const id = anular([e.id]); desfazivel('Voltou pro teu dia.', () => anular([id])); },
     ajusteFeito: () => { V.ajusteFeito = V.ajusteFeito === el.dataset.p ? null : el.dataset.p; render(true); },
-    desfazerFeito: () => { const pid = el.dataset.p, fe = M.validos(S.eventos).filter((e) => e.t === 'passo.feito' && e.pid === pid && M.chaveDia(e.em) === M.chaveDia(t)).pop(); if (!fe) return;
+    perAjusta: () => { V.perAjusta = V.perAjusta === el.dataset.p ? null : el.dataset.p; render(true); },
+    perReabre: () => { const pid = el.dataset.p, e = M.validos(S.eventos).filter((x) => (x.t === 'periodo.fechado' || x.t === 'passo.feito') && x.pid === pid && M.chaveDia(x.em) === M.chaveDia(t)).pop(); if (!e) return; const id = anular([e.id]); V.janCache = null; desfazivel('Reabriu. Tá rolando.', () => { anular([id]); V.janCache = null; }); },
+    desfazerFeito: () => { const pid = el.dataset.p, fe = M.validos(S.eventos).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou') && e.pid === pid && M.chaveDia(e.em) === M.chaveDia(t)).pop(); if (!fe) return;
       V.ajusteFeito = null; const id = anular([fe.id]); desfazivel('Voltou pra fazer.', () => anular([id])); },
     quandoAbrir: () => { V.quando = { id: el.dataset.p, modo: 'hoje' }; V.maisCartao = null; V.editHoje = null; render(true); },
     fecharQuando: () => { V.quando = null; render(true); },
