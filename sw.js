@@ -1,5 +1,5 @@
 // fio: abre sem internet. Guarda o app na primeira visita; quando tem versão nova, troca na próxima abertura.
-const VERSAO = 'fio-20261222-2048';
+const VERSAO = 'fio-20261222-2128';
 const ARQUIVOS = [
   './',
   './index.html',

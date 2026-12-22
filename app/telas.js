@@ -811,6 +811,7 @@ function vHoje() {
 // No horizonte, no Painel: o fio sai do novelo de hoje e o que vem fica pendurado nele. Foto = pra fazer, bilhete = pra lembrar.
 // Perto é grande e aceso, longe é pequeno e apagado. Cada dia que passa, tudo anda um pouco pra cá.
 const hzAbre = (x) => x.k === 'lembrete' ? `data-a="lemFolha" data-v="${esc(x.id)}"` : x.k === 'evento' ? `data-a="abrirItem" data-k="evento" data-id="${esc(x.id)}"` : x.k === 'compromisso' ? 'data-a="aba" data-v="agenda"' : `data-a="abrirItem" data-k="${x.k === 'saida' ? 'ancora' : 'passo'}" data-id="${esc(x.id)}" data-dia="${x.dia + 12 * 60 * MIN}"`;
+const HZ_ATE_LA = ' Fica no Horizonte até lá.'; // o app conta pra onde a foto foi
 const HZ_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const HZ_RABISCO = '<svg viewBox="0 0 24 24" class="cb-ico" aria-hidden="true"><path d="M4 8c2.7-3 5.3 3 8 0s5.3 3 8 0M4 15.5c2.7-3 5.3 3 8 0"/></svg>';
 const hzLembra = (x) => x.k === 'lembrete', hzNome = (x) => semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')), hzEmo = (x) => pegaEmoji(x.titulo) || (hzLembra(x) ? emojiDoTexto(x.titulo) || HZ_RABISCO : iconeArea(x.area)); // bilhete não tem área: o desenho sai do que tá escrito
@@ -1666,7 +1667,7 @@ function salvarFicha(src, tituloDoMais, deQuem, doMais) {
   if (pid) [...document.querySelectorAll('input[name=ed-meta]')].forEach((x) => { const m = S.cfg.missoes.find((y) => y.id === x.value); if (!m) return; m.conta = m.conta || {}; const pids = m.conta.pids || [];
     if (x.checked && !M.metasDoPasso(pid).some((y) => y.id === m.id)) m.conta.pids = pids.concat([pid]);
     if (!x.checked) m.conta.pids = pids.filter((id) => id !== pid); });
-  if (doMais) msg = doMais.quando === 'mira' ? 'No cesto: ' + tiraEmoji(titulo) + '. Sem cobrança.' : 'Pendurei: ' + tiraEmoji(titulo) + ', ' + pdQuando(doMais) + '.' + (ate ? ' ' + prazoTexto(data, t) : '');
+  if (doMais) msg = doMais.quando === 'mira' ? 'No cesto: ' + tiraEmoji(titulo) + '. Sem cobrança.' : 'Pendurei: ' + tiraEmoji(titulo) + ', ' + pdQuando(doMais) + '.' + (ate ? ' ' + prazoTexto(data, t) : (doMais.quando === 'data' || doMais.quando === 'amanha') && doMais.diaMs > M.inicioDoDia(t) ? HZ_ATE_LA : '');
   const novos = S.eventos.slice(n0).map((e) => e.id);
   V.editar = null; V.prePasso = null; V.editarAnc = null; V.preAnc = null; V.editCap = null; V.edRep = null; V.edDias = null;
   document.activeElement.blur(); salvarCfg();
@@ -2085,7 +2086,7 @@ function ctSolta(cancela) { const r = CT; if (!r) return; CT = null; clearTimeou
   if (cancela || !r.dia || !k || (k.hz && r.dia === k.hz.dia)) { const b = (r.m.querySelector('.ct-papel') || r.m).getBoundingClientRect(), a = rtAnima(c, [{ transform: c.style.transform }, { transform: `translate(${b.left}px,${b.top}px)` }], { duration: 220, easing: 'ease-out', fill: 'forwards' }); if (a) { a.onfinish = some; setTimeout(some, 300); } else some(); render(true); return; }
   const dur = (k.x && k.x.dur) || 15, l = r.dia === hoje ? proximoLivre(t, dur, k.area) : null, hora = l ? hhmm(l) : null, d = new Date(r.dia); vibrar([10, 40, 14]); const alvo = r.dias.querySelector('.sobre'), b = alvo.getBoundingClientRect(), a = rtAnima(c, [{ transform: c.style.transform }, { transform: `translate(${b.left + b.width / 2 - 26}px,${b.top + 6}px) scale(.5)`, opacity: 0.4 }], { duration: 230, easing: 'ease-in', fill: 'forwards' }); if (a) { a.onfinish = some; setTimeout(some, 320); } else some();
   if (k.hz) { k.hz.poe(r.dia, r.dia === hoje ? 'hoje' : r.dia === hoje + DIA ? 'amanhã' : diaMin(d.getDay()) + ', dia ' + d.getDate()); return; }
-  agir('Pendurei: ' + tiraEmoji(k.titulo) + ', ' + (r.dia === hoje ? 'hoje' + (hora ? ' às ' + hTxt(hora) : '') : r.dia === hoje + DIA ? 'amanhã' : DIA_CURTO[d.getDay()] + ', dia ' + d.getDate()) + '.', 'Desfazer', () => emitir('captura.editada', { cid: k.cid, titulo: k.titulo, area: k.area, prazo: r.dia, hora, ate: false })); }
+  agir('Pendurei: ' + tiraEmoji(k.titulo) + ', ' + (r.dia === hoje ? 'hoje' + (hora ? ' às ' + hTxt(hora) : '') : r.dia === hoje + DIA ? 'amanhã' : DIA_CURTO[d.getDay()] + ', dia ' + d.getDate()) + '.' + (r.dia > hoje ? HZ_ATE_LA : ''), 'Desfazer', () => emitir('captura.editada', { cid: k.cid, titulo: k.titulo, area: k.area, prazo: r.dia, hora, ate: false })); }
 document.addEventListener('pointerup', () => ctSolta(false), true); document.addEventListener('pointercancel', () => ctSolta(true), true);
 // ===== Gaveta do Quando: o único jeito de mudar quando uma tarefa acontece =====
 // Serve pra qualquer tarefa (ponta solta, tarefa de um dia, rotina). Rotina pergunta antes: só hoje ou sempre.
@@ -2100,11 +2101,12 @@ function quandoAlvo(id) {
 // Põe a tarefa num dia (e hora/bloco). Ponta ou tarefa de um dia: muda a data dela. Rotina (só hoje): hoje muda a hora; outro dia: pula hoje e vira tarefa daquele dia.
 function quandoPor(a, dia, hora, bloco, txt) {
   const t = agora(), hoje = M.inicioDoDia(t);
-  if (a.c) { agir(a.titulo + ': ' + txt + '.', 'Desfazer', () => emitir('captura.editada', Object.assign({ cid: a.c.cid, titulo: a.c.titulo, area: a.c.area, prazo: dia, hora, ate: false }, bloco ? { bloco } : {}))); return; }
+  const onde = dia > hoje ? HZ_ATE_LA : '';
+  if (a.c) { agir(a.titulo + ': ' + txt + '.' + onde, 'Desfazer', () => emitir('captura.editada', Object.assign({ cid: a.c.cid, titulo: a.c.titulo, area: a.c.area, prazo: dia, hora, ate: false }, bloco ? { bloco } : {}))); return; }
   if (!a.rot) return;
   if (dia === hoje) { agir('Só hoje: ' + a.titulo + ' ' + txt + '.', 'Desfazer', () => emitir('passo.hoje', { dia: M.chaveDia(t), pid: a.id, muda: Object.assign({ bloco: bloco || a.rot.bloco || M.blocoDaHora(t).id }, hora ? { hora } : {}) })); return; }
   const p = a.rot, extra = { dur: p.dur, porque: p.porque, passo: p.passo, par: p.par, timerMin: p.timerMin, kits: p.kits };
-  agir('Só hoje: ' + a.titulo + ' vai pra ' + txt + '.', 'Desfazer', () => { emitir('passo.deixado', { pid: p.id }); emitir('captura.criada', Object.assign({ cid: 'c' + Date.now().toString(36), titulo: p.titulo, area: p.area, prazo: dia, hora, extra }, bloco ? { bloco } : {})); });
+  agir('Só hoje: ' + a.titulo + ' vai pra ' + txt + '.' + onde, 'Desfazer', () => { emitir('passo.deixado', { pid: p.id }); emitir('captura.criada', Object.assign({ cid: 'c' + Date.now().toString(36), titulo: p.titulo, area: p.area, prazo: dia, hora, extra }, bloco ? { bloco } : {})); });
 }
 function vQuando() {
   const q = V.quando, t = agora(), a = quandoAlvo(q.id), sempre = a.rot && q.modo === 'sempre', livre = proximoLivre(t, a.dur, a.area), id = esc(a.id);
