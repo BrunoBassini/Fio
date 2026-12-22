@@ -7,7 +7,7 @@
 (function (raiz) {
   'use strict';
   const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA, VIRADA = 5 * HORA;
-  const NOME_MODELO = { home: 'Home', correria: 'Correria', leve: 'Presencial leve', livre: 'Livre' };
+  const NOME_MODELO = { home: 'Home', correria: 'Presencial', leve: 'Presencial', livre: 'Folga' };
   const NOME_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const TODOS = ['home', 'correria', 'leve', 'livre'], UTEIS = ['home', 'correria', 'leve'];
 
@@ -471,8 +471,8 @@
       const iniBloco = bC ? base + hm(iC > 0 ? blocos()[iC - 1].ate : (CFG.inicioDia || '06:00')) * MIN : null; // tarefa extra sem hora: entra no começo do bloco escolhido (ou agora, se o bloco já começou)
       const ms = !comPrazo && !missao && !puxada && feitaAqui ? feitaAqui.em : noFio ? noFio.ms - (noFio.desloc || 0) * MIN - 10 * MIN : puxada ? puxada.em : c.hora && c.prazo === base ? base + hm(c.hora) * MIN : bC && c.prazo === base ? Math.max(iniBloco, Math.min(c.em, iniBloco + (hm(bC.ate) - hm(iC > 0 ? blocos()[iC - 1].ate : '06:00')) * MIN - 15 * MIN)) : base + (livre ? hm('11:00') + nFds * 5 : hm('19:30')) * MIN; // "Hoje às…"
       const quando = c.prazo === null ? '' : c.hora && c.prazo === base ? 'Hoje às ' + c.hora.replace(':', 'h') : (!c.ate ? (c.prazo < base ? 'Ficou de ontem' : 'É hoje') : c.prazo - base <= 0 ? 'Prazo: hoje' : 'Prazo: ' + new Date(c.prazo).getDate() + '/' + (new Date(c.prazo).getMonth() + 1));
-      const comHora = c.hora && c.prazo === base, vence = c.prazo === null ? '' : !c.ate ? (c.prazo < base ? 'Ficou de ontem: amanhã volta pras Pontas soltas, sem cobrança' : 'É hoje') : c.prazo < base ? 'Venceu ontem: amanhã volta pras Pontas soltas, sem cobrança' : c.prazo === base ? 'Vence hoje' : 'Vence dia ' + new Date(c.prazo).getDate() + '/' + (new Date(c.prazo).getMonth() + 1);
-      const porqueAgora = noFio ? 'Conta do fio: antes de ' + (noFio.desloc ? 'sair pra ' + semArtigo(noFio.curto || noFio.nome) : minuscula(noFio.nome)) + '.' : puxada ? 'Tu puxou das Pontas soltas às ' + hTxt(puxada.em) + '.' : comHora ? 'Marcado pras ' + hTxt(ms) + '.' : missao ? 'Tu escolheu pro fim de semana.' : (c.prazo <= base ? vence + '.' : vence + ': aparece 2 dias antes.');
+      const comHora = c.hora && c.prazo === base, vence = c.prazo === null ? '' : !c.ate ? (c.prazo < base ? 'Ficou de ontem: amanhã volta pro cesto, sem cobrança' : 'É hoje') : c.prazo < base ? 'Venceu ontem: amanhã volta pro cesto, sem cobrança' : c.prazo === base ? 'Vence hoje' : 'Vence dia ' + new Date(c.prazo).getDate() + '/' + (new Date(c.prazo).getMonth() + 1);
+      const porqueAgora = noFio ? 'Conta do fio: antes de ' + (noFio.desloc ? 'sair pra ' + semArtigo(noFio.curto || noFio.nome) : minuscula(noFio.nome)) + '.' : puxada ? 'Tu puxou do cesto às ' + hTxt(puxada.em) + '.' : comHora ? 'Marcado pras ' + hTxt(ms) + '.' : missao ? 'Tu escolheu pro fim de semana.' : (c.prazo <= base ? vence + '.' : vence + ': aparece 2 dias antes.');
       const cx = c.x || {}, cks = (cx.kits || []).map((k) => (typeof k === 'string' ? k : k.id)).filter((k) => CFG.kits[k]); // o que a ficha única guardou (tempo, por quê, kit…)
       lista.push({ id: 'cap-' + c.cid, criadaEm: c.em, titulo: c.titulo, area: c.area, ms, dur: cx.dur || 15, avulso: true, ...(cks.length ? { kits: cks, kit: cks[0] } : {}), ...(cx.par ? { par: cx.par } : {}), ...(cx.essencial ? { essencial: true } : {}), ...(cx.timerMin ? { timerMin: cx.timerMin } : {}), captura: true, bloco: c.bloco || undefined, origem: puxada ? 'regra' : 'captura', prazoTexto: quando,
         face: 'avulsa', selo: c.deQuem ? c.deQuem + ' pediu' : 'anotado', quando: puxada || comHora ? { jeito: 'fixa', hora: comHora ? c.hora : hTxt(ms).replace('h', ':') } : { jeito: 'janela', janela: missao ? 'fds' : 'qualquer' }, porqueAgora,

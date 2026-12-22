@@ -202,7 +202,7 @@
   function candidatasDoDia(eventos, agora, M) {
     const cfg = M.config(), hoje = new Set(M.passosDoDia(eventos, agora).map((p) => p.id)), out = [];
     M.capturas(eventos, agora).filter((c) => M.noRadar(c, agora) && !(c.adiadaAte && c.adiadaAte > agora)).forEach((c) =>
-      out.push({ id: 'cap-' + c.cid, ref: { tipo: 'radar', cid: c.cid }, titulo: c.titulo, dur: 10, area: c.area, peso: 'leve', porque: 'Tá nas Pontas soltas, sem cobrança: uma a menos.' }));
+      out.push({ id: 'cap-' + c.cid, ref: { tipo: 'radar', cid: c.cid }, titulo: c.titulo, dur: 10, area: c.area, peso: 'leve', porque: 'Tá no cesto, sem cobrança: uma a menos.' }));
     M.horizonte(eventos, agora).forEach((h) => h.etapas.filter((e) => e.agora && !e.firme && !e.feito && !hoje.has(e.id)).forEach((e) =>
       out.push({ id: e.id, ref: { tipo: 'etapa' }, titulo: e.titulo, dur: 15, area: h.area, peso: 'leve', porque: h.nome + (h.dias === null ? ' ainda sem data.' : ' é em ' + h.dias + ' dias.'), prazo: h.data || null })));
     (cfg.projetos || []).filter((pj) => !pj.pausado && !hoje.has('pj-' + pj.id + '-' + M.diaSemana(agora))).forEach((pj) =>
