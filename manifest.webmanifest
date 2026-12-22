@@ -1,0 +1,17 @@
+{
+  "name": "fio",
+  "short_name": "fio",
+  "description": "O teu dia num fio: o agora, o próximo e o porquê.",
+  "lang": "pt-BR",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#111215",
+  "theme_color": "#111215",
+  "icons": [
+    { "src": "icones/fio-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any" },
+    { "src": "icones/fio-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any" },
+    { "src": "icones/fio-mascara-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable" }
+  ]
+}

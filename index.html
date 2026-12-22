@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="pt-BR" data-tema="escuro">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>fio</title>
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="theme-color" content="#111215">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<link rel="icon" type="image/png" href="icones/fio-192.png">
+<link rel="apple-touch-icon" href="icones/fio-180.png">
+<link rel="stylesheet" href="novelo/tokens.css">
+<link rel="stylesheet" href="novelo/base.css">
+<link rel="stylesheet" href="novelo/primitivas.css">
+<link rel="stylesheet" href="novelo/componentes.css">
+<link rel="stylesheet" href="novelo/fio.css">
+<link rel="stylesheet" href="app/telas.css">
+<link rel="stylesheet" href="app/web.css">
+<script>try{var s=JSON.parse(localStorage.getItem('fio.prototipo.v1')||localStorage.getItem('ancora.prototipo.v1')||'null');document.documentElement.dataset.tema=(s&&s.cfg&&s.cfg.tema)||'escuro'}catch(e){document.documentElement.dataset.tema='escuro'}</script>
+</head>
+<body>
+<div class="app">
+<div class="dev" id="dev"></div>
+
+<main id="tela" aria-live="polite"></main>
+
+<nav class="barra" id="nav" aria-label="Navegação"></nav>
+<div id="camada"></div>
+</div>
+<script src="novelo/novelo.js"></script>
+<script src="novelo/catalogo.js"></script>
+<script src="app/motor.js"></script>
+<script src="app/inteligencia.js"></script>
+<script src="app/telas.js"></script>
+<script>if ('serviceWorker' in navigator) window.addEventListener('load', () => navigator.serviceWorker.register('sw.js').catch(() => {}));</script>
+</body>
+</html>

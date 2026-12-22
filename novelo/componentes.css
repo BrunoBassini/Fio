@@ -1,0 +1,203 @@
+/* Novelo DS — componentes compostos (cartão, kit, timer, barra de tempo, widget…). Usam as primitivas. Prefixo nv-. Só tokens. */
+
+/* CartaoQueFala */
+.nv-card { background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); width: 340px; box-sizing: border-box; transition: background var(--dur-padrao) ease-out; }
+.nv-card.is-agora { box-shadow: var(--card); }
+.nv-card-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
+.nv-tempo-est { font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; color: var(--ink-muted); }
+.nv-card-titulo { font-size: var(--fs-titulo); line-height: 28px; font-weight: 800; margin: 0 0 var(--space-4); }
+.nv-porque { background: var(--area-soft); border-radius: var(--radius-md); padding: var(--space-3) var(--space-4); margin-bottom: var(--space-4); }
+.nv-porque p { margin: var(--space-1) 0 0; font-size: var(--fs-corpo); line-height: 22px; font-weight: 600; color: var(--ink); }
+.nv-passo { font-size: var(--fs-corpo); line-height: 22px; font-weight: 600; color: var(--ink-muted); margin: 0 0 var(--space-3); }
+.nv-passo strong { color: var(--ink); font-weight: 800; }
+.nv-par { display: flex; align-items: center; gap: var(--space-3); margin: 0 0 var(--space-5); font-size: var(--fs-corpo); line-height: 22px; font-weight: 700; }
+.nv-par-icone { width: 32px; height: 32px; border-radius: var(--radius-pill); background: var(--area); display: grid; place-items: center; flex: none; }
+.nv-par-icone svg { fill: var(--ink-on-color); }
+.nv-card.is-feito { background: var(--area); color: var(--ink-on-color); }
+.nv-card.is-feito .nv-card-titulo { text-decoration: line-through; text-decoration-thickness: 2px; }
+.nv-card.is-feito .nv-tempo-est, .nv-card.is-feito .nv-passo { color: var(--ink-on-color); }
+.nv-card.is-feito .nv-chip { background: var(--ink-on-color); color: var(--area); }
+.nv-card.is-feito .nv-chip::before { background: var(--area); }
+/* BarraTempo */
+.nv-barra { width: 340px; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); }
+.nv-barra-linha { display: flex; align-items: baseline; justify-content: space-between; margin-bottom: var(--space-3); }
+.nv-barra-num { font-size: var(--fs-numero); line-height: 56px; font-weight: 800; }
+.nv-barra-num small { font-size: var(--fs-subtitulo); font-weight: 800; margin-left: var(--space-1); }
+.nv-barra-alvo { font-size: var(--fs-corpo); line-height: 21px; font-weight: 700; color: var(--ink-muted); text-align: right; }
+.nv-trilho { height: 12px; border-radius: var(--radius-pill); background: var(--surface-raised); overflow: hidden; }
+.nv-trilho > span { display: block; height: 100%; border-radius: var(--radius-pill); background: var(--area); transition: width var(--dur-padrao) ease-out; }
+/* Kit */
+.nv-kit { width: 340px; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); }
+.nv-kit-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-4); }
+.nv-kit-titulo { font-size: var(--fs-subtitulo); line-height: 24px; font-weight: 700; margin: 0; }
+.nv-kit-grid { display: grid; grid-template-columns: 1fr 1fr; gap: var(--space-2); margin-bottom: var(--space-4); }
+.nv-item { font: inherit; min-height: 64px; border: 0; border-radius: var(--radius-md); background: var(--surface-raised); color: var(--ink); display: flex; align-items: center; gap: var(--space-3); padding: 0 var(--space-3); font-weight: 700; font-size: var(--fs-corpo); line-height: 22px; text-align: left; cursor: pointer; transition: background var(--dur-rapido) ease-out, transform var(--dur-rapido) ease-out; }
+.nv-item:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+.nv-item.is-ok { background: var(--area); color: var(--ink-on-color); }
+.nv-item.is-ok .nv-check { background: var(--ink-on-color); box-shadow: none; }
+.nv-item.is-ok .nv-check svg { stroke: var(--area); }
+/* BarraMissao */
+.nv-missao { width: 340px; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); }
+.nv-missao-titulo { font-size: var(--fs-subtitulo); line-height: 24px; font-weight: 700; margin: var(--space-3) 0 var(--space-1); }
+.nv-missao-sub { font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; color: var(--ink-muted); margin: 0 0 var(--space-4); }
+.nv-segs { display: flex; gap: var(--space-1); }
+.nv-seg { flex: 1; height: 12px; border-radius: var(--radius-pill); background: var(--surface-raised); }
+.nv-seg.is-ok { background: var(--area); }
+/* TimerCozinha */
+.nv-timer { width: 340px; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); display: grid; grid-template-columns: 96px 1fr; gap: var(--space-4); align-items: center; }
+.nv-timer-anel circle { fill: none; stroke-width: 10; }
+.nv-timer-anel .trilho { stroke: var(--surface-raised); }
+.nv-timer-anel .progresso { stroke: var(--brasa); stroke-linecap: round; }
+.nv-timer-nome { font-size: var(--fs-subtitulo); line-height: 24px; font-weight: 700; margin: var(--space-1) 0 0; }
+.nv-timer-num { font-size: var(--fs-grande); line-height: 44px; font-weight: 800; }
+.nv-timer .nv-btn { grid-column: 1 / -1; }
+/* Baseado */
+.nv-baseado { width: 340px; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); }
+.nv-baseado-arte { display: block; width: 100%; height: auto; margin: var(--space-2) 0 var(--space-3); }
+.nv-baseado-arte .papel { fill: var(--papel); }
+.nv-baseado-arte .piteira { fill: var(--progresso); }
+.nv-baseado-arte .brasa { fill: var(--brasa); }
+.nv-baseado-arte .cinza { fill: var(--fumaca); }
+.nv-baseado-arte .fumaca { fill: none; stroke: var(--fumaca); stroke-width: 3; stroke-linecap: round; }
+.nv-baseado-arte .ponta { fill: var(--fumaca); }
+.nv-baseado-dados { display: flex; justify-content: space-between; margin-bottom: var(--space-4); }
+.nv-dado b { display: block; font-size: var(--fs-destaque); line-height: 32px; font-weight: 800; }
+.nv-dado span { font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; color: var(--ink-muted); }
+.nv-pontas { display: flex; align-items: center; gap: var(--space-2); margin-top: var(--space-4); padding-top: var(--space-4); border-top: 1.5px solid var(--line); }
+.nv-pontas i { width: 22px; height: 8px; border-radius: var(--radius-pill); background: var(--fumaca); }
+.nv-pontas span { margin-left: auto; font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; color: var(--ink-muted); }
+@media (prefers-reduced-motion: no-preference) {
+  .nv-baseado-arte .fumaca { animation: nv-sobe 2.4s ease-in-out infinite; }
+  .nv-baseado-arte .fumaca.f2 { animation-delay: .8s; }
+  .nv-baseado-arte .brasa { animation: nv-brilha 1.6s ease-in-out infinite; }
+}
+@keyframes nv-sobe { 0% { opacity: 0; transform: translateY(6px); } 40% { opacity: .9; } 100% { opacity: 0; transform: translateY(-10px); } }
+@keyframes nv-brilha { 0%, 100% { opacity: 1; } 50% { opacity: .75; } }
+/* Widget */
+.nv-widget { width: 340px; box-sizing: border-box; background: var(--surface); border-radius: var(--radius-lg); padding: var(--space-4); }
+.nv-widget-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: var(--space-2); }
+.nv-widget-titulo { font-size: var(--fs-titulo); line-height: 28px; font-weight: 800; margin: 0 0 var(--space-3); }
+.nv-widget-prox { display: flex; justify-content: space-between; margin-top: var(--space-4); padding-top: var(--space-3); border-top: 1.5px solid var(--line); font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; color: var(--ink-muted); }
+.nv-widget-prox b { color: var(--ink); }
+.nv-widget.is-discreto { display: flex; align-items: center; gap: var(--space-3); }
+.nv-widget.is-discreto .nv-marca { width: 40px; height: 40px; border-radius: var(--radius-md); background: var(--surface-raised); display: grid; place-items: center; flex: none; }
+.nv-widget.is-discreto .nv-marca svg { stroke: var(--ink); }
+.nv-widget.is-discreto p { margin: 0; font-size: var(--fs-corpo); line-height: 22px; font-weight: 700; }
+/* SeletorDias */
+.nv-dias { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: var(--space-2); }
+.nv-dia { font: inherit; min-height: 56px; border: 0; border-radius: var(--radius-md); background: var(--surface); color: var(--ink); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px; font-size: var(--fs-corpo); font-weight: 800; cursor: pointer; }
+.nv-dia small { font-size: var(--fs-micro); line-height: 12px; font-weight: 800; color: var(--ink-muted); text-transform: uppercase; letter-spacing: .04em; }
+.nv-dia.is-on { background: var(--agora-fill); color: var(--agora-ink); }
+.nv-dia.is-on small { color: var(--agora-ink); }
+.nv-dia:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* Horizonte */
+.nv-horizonte { display: flex; gap: var(--space-2); }
+.nv-evento { flex: 1; min-width: 0; padding: var(--space-3); border-radius: var(--radius-md); background: var(--area-soft); color: var(--ink); text-align: left; font: inherit; border: 0; cursor: pointer; }
+.nv-evento b { display: block; font-size: var(--fs-titulo); line-height: 26px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nv-evento span { display: block; font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; }
+.nv-evento.is-atencao { background: var(--area); color: var(--ink-on-color); }
+.nv-evento:focus-visible { outline: 3px solid var(--focus); outline-offset: 2px; }
+/* MedidorCarga */
+.nv-carga { position: relative; height: 16px; border-radius: var(--radius-pill); background: var(--surface-raised); }
+.nv-carga > span { display: block; height: 100%; border-radius: var(--radius-pill); }
+.nv-carga > i { position: absolute; top: -4px; bottom: -4px; width: 3px; border-radius: var(--radius-xs); background: var(--ink); }
+.nv-carga.is-leve > span { background: var(--cor-verde); }
+.nv-carga.is-cheia > span { background: var(--cor-sol); }
+.nv-carga.is-estourada > span { background: var(--brasa); }
+.nv-dia.is-on { background: var(--selecionado-fill); color: var(--selecionado-ink); }
+.nv-dia.is-on small { color: var(--selecionado-ink); }
+.nv-carga.is-leve > span { background: var(--ink-muted); }
+.nv-widget-num { display: flex; align-items: baseline; gap: var(--space-2); margin: var(--space-1) 0 var(--space-2); }
+.nv-widget-num b { font-size: var(--fs-numero); line-height: 56px; font-weight: 800; font-variant-numeric: tabular-nums; }
+.nv-widget-num span { font-size: var(--fs-corpo); line-height: 22px; font-weight: 700; color: var(--ink-muted); }
+/* Raio-x de usabilidade (dez/2026): padding único de 16px, alvos de 48px, folha, faixa de fogo, aviso com desfazer */
+.nv-item:active, .nv-linha:active { transform: scale(.97); }
+/* BarraTempo tocável: abre o imprevisto do dia */
+.nv-barra.is-tocavel { display: block; width: 100%; border: 0; text-align: left; color: var(--ink); font: inherit; cursor: pointer; }
+.nv-barra.is-neutra .nv-trilho > span { background: var(--ink); }
+.nv-barra-dica { display: block; margin-top: var(--space-2); font-size: var(--fs-legenda); line-height: 18px; font-weight: 700; color: var(--ink-muted); }
+/* Horizonte em linha: no fim do quadro, 48px de altura */
+.nv-horizonte.is-linha .nv-evento { display: flex; align-items: center; gap: var(--space-2); min-height: var(--alvo-toque); padding: 0 var(--space-3); }
+.nv-horizonte.is-linha .nv-evento b { display: inline; font-size: var(--fs-corpo); line-height: 22px; }
+.nv-horizonte.is-linha .nv-evento span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+/* FaixaFogo: timer de cozinha ligado, no topo do quadro */
+.nv-fogo { display: flex; align-items: center; gap: var(--space-3); padding: var(--space-1) var(--space-1) var(--space-1) var(--space-4); border-radius: var(--radius-pill); background: var(--brasa); color: var(--ink-on-color); font-size: var(--fs-corpo); line-height: 22px; font-weight: 700; }
+.nv-fogo-ponto { width: 12px; height: 12px; border-radius: var(--radius-pill); background: var(--ink-on-color); flex: none; }
+.nv-fogo-nome { flex: 1; min-width: 0; font-weight: 800; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.nv-fogo-tempo { font-weight: 800; font-variant-numeric: tabular-nums; }
+.nv-fogo .nv-btn { background: var(--ink-on-color); color: var(--brasa); }
+@media (prefers-reduced-motion: no-preference) { .nv-fogo-ponto { animation: nv-brilha 1.2s ease-in-out infinite; } }
+/* ===== Componentes que nasceram no protótipo (Etapa 3): FaceCartao, FolhaDoItem, FolhaMais, VinculoEco, AnelTimer, AtalhoTimer, Sugestao, TrocaModelo ===== */
+.cabe{margin-top:var(--space-4);padding-top:var(--space-4);border-top:1.5px solid var(--line)}
+.voltar{align-self:flex-start;display:inline-flex;align-items:center;gap:var(--space-2);min-height:48px;background:none;border:0;color:var(--ink-muted);font-weight:800;font-size:var(--fs-corpo);cursor:pointer;padding:0}
+.timer-anel{position:relative;width:var(--tam);height:var(--tam);margin:var(--space-1) auto 0}
+.timer-anel svg{width:100%;height:100%;display:block}
+.timer-anel .nv-timer-anel circle{stroke-width:7}
+.timer-anel.tipo-maquina .progresso{stroke:var(--motivo)}
+.timer-anel.is-pausado .progresso{stroke:var(--ink-muted)}
+.timer-centro{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:var(--space-1)}
+.timer-centro b{font-size:calc(var(--tam) * .25);line-height:1;font-weight:800}
+.timer-centro span:last-child{font-size:var(--fs-legenda);font-weight:800;color:var(--ink-muted)}
+.timer-icone{color:var(--brasa);margin-bottom:var(--space-1)}
+@media (prefers-reduced-motion:no-preference){.timer-anel:not(.is-pausado) .timer-icone{animation:nv-brilha 1.4s ease-in-out infinite}}
+.timer-mini{width:40px;height:40px;border-radius:var(--radius-pill);display:grid;place-items:center;flex:none;background:var(--brasa);color:var(--ink-on-color)}
+.timer-mini.tipo-maquina{background:var(--motivo)}
+.timer-mini.is-apagado{width:56px;height:56px;background:var(--surface-raised);color:var(--ink-muted)}
+.timer-resto{font-size:var(--fs-titulo);font-weight:800}
+.timer-vazio{display:flex;align-items:center;gap:var(--space-4)}
+.timer-atalho{display:flex;flex-direction:column;align-items:flex-start;gap:var(--space-2);min-height:132px;padding:var(--space-3);border:0;border-radius:var(--radius-lg);background:var(--surface);color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:transform var(--dur-rapido) ease-out}
+.timer-atalho:active{transform:scale(.97)}
+.timer-atalho:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.timer-atalho-nome{font-size:var(--fs-corpo);line-height:20px;font-weight:800;margin-top:var(--space-1)}
+.timer-atalho-dur{font-size:var(--fs-destaque);line-height:30px;font-weight:800;margin-top:auto}
+.timer-atalho-dur small{font-size:var(--fs-legenda);margin-left:3px;color:var(--ink-muted)}
+.timer-atalho.is-editando{box-shadow:inset 0 0 0 2px var(--line)}
+.timer-atalho.is-novo{align-items:center;justify-content:center;background:none;box-shadow:inset 0 0 0 2px var(--line);color:var(--ink-muted);font-weight:800}
+.timer-hero{--area:var(--brasa);--area-soft:var(--brasa-soft)}
+.timer-hero.tipo-maquina{--area:var(--motivo);--area-soft:var(--motivo-soft)}
+.timer-hero.is-pausado{--area:var(--ink-muted);--area-soft:var(--surface-raised)}
+.selo-tipo{display:inline-flex;align-items:center;gap:var(--space-2);height:28px;padding:0 var(--space-3) 0 var(--space-2);border-radius:var(--radius-pill);background:var(--area-soft);font-size:var(--fs-legenda);font-weight:800}
+.selo-tipo svg{color:var(--area)}
+/* Planejamento: bilhete de ida e volta + trilha */
+.bilhete{display:flex;align-items:center;gap:var(--space-3);padding:var(--space-3) var(--space-4);border-radius:var(--radius-md);background:var(--area-soft)}
+.bilhete b{display:block;font-size:var(--fs-subtitulo);line-height:22px;font-weight:800}
+.bilhete-linha{flex:1;display:flex;align-items:center;justify-content:center;border-top:2px dashed var(--area);height:0;color:var(--area)}
+.bilhete-linha span{margin-top:calc(var(--space-1) * -1);padding:0 var(--space-2);background:var(--surface);border-radius:var(--radius-pill);font-size:var(--fs-legenda);font-weight:800;color:var(--ink);transform:translateY(-1px)}
+/* Lembrete: bilhete preso */
+.bilhete-papel{position:relative;display:flex;flex-direction:column;gap:var(--space-2);padding:var(--space-5) var(--space-4) var(--space-4);border-radius:var(--radius-xs) var(--radius-xs) var(--radius-xs) var(--radius-lg);background:var(--papel);color:var(--papel-ink);transform:rotate(-1.2deg);box-shadow:0 6px 18px color-mix(in srgb,var(--sombra-cor) 35%,transparent)}
+.bilhete-papel b{font-size:var(--fs-titulo);line-height:28px;font-weight:800}
+.bilhete-papel span{font-size:var(--fs-legenda);font-weight:800;color:var(--papel-ink-muted)}
+.bilhete-papel .prazo{align-self:flex-start;margin-top:var(--space-1);padding:var(--space-1) var(--space-2);border-radius:var(--radius-pill);background:var(--area);color:var(--ink-on-color)}
+.tacha{position:absolute;top:8px;left:50%;width:14px;height:14px;margin-left:-7px;border-radius:var(--radius-pill);background:var(--area);box-shadow:0 2px 0 color-mix(in srgb,var(--sombra-cor) 25%,transparent)}
+/* ---------- Etapa 1: tempo e Radar ---------- */
+/* "Por que agora": uma frase com o relógio, na folha do item. */
+.porque-agora{display:flex;align-items:center;gap:var(--space-2);margin:0;font-size:var(--fs-legenda);line-height:18px;font-weight:800;color:var(--ink-muted)}
+.porque-agora svg{flex:none}
+.radar-hoje{flex:none;min-height:48px;padding:0 var(--space-4)}
+/* Folha do "+" (Etapa 2) */
+.cap-campo { position: relative; display: flex; align-items: center; }
+.cap-campo .campo { flex: 1; padding-right: 52px; }
+.cap-voz { position: absolute; right: 6px; width: 44px; height: 44px; border: 0; background: transparent; color: var(--ink); border-radius: 50%; display: grid; place-items: center; }
+.cap-bloco { display: flex; flex-direction: column; gap: var(--space-2); min-height: 0; }
+.cap-bloco:empty { display: none; }
+.cap-leitura, .cap-destinos, .cap-quando { display: flex !important; flex-wrap: nowrap; gap: var(--space-2); overflow-x: auto; scrollbar-width: none; margin: 0 calc(var(--space-1) * -1); padding: var(--space-1) var(--space-1); }
+.cap-leitura::-webkit-scrollbar, .cap-destinos::-webkit-scrollbar, .cap-quando::-webkit-scrollbar { display: none; }
+.cap-leitura .nv-chip, .cap-destinos .nv-chip, .cap-quando .nv-chip { flex: none; width: auto; min-height: 40px; padding: 0 var(--space-3); }
+.cap-leitura .nv-chip { min-height: 32px; font-size: var(--fs-legenda); }
+.cap-destinos, .cap-quando { flex-wrap: wrap; overflow: visible; }
+.cap-quando .nv-chip { min-height: 36px; }
+.virar { font-size: var(--fs-legenda); }
+.item-feito { margin: 0; padding: var(--space-3); border-radius: var(--radius-md); text-align: center; font-weight: 800; background: var(--agora-fill); color: var(--agora-ink); animation: itemFeito .25s ease-out; }
+@keyframes itemFeito { from { transform: scale(.96); opacity: 0; } to { transform: none; opacity: 1; } }
+.voltar { font-size: var(--fs-corpo); }
+/* Vínculo e eco do Feito (Etapa 3) */
+.vinculo { display: inline-flex; align-items: center; gap: var(--space-1); min-height: 32px; padding: 0 var(--space-1); border: 0; background: transparent; color: var(--ink-muted); font: inherit; font-size: var(--fs-legenda); font-weight: 700; }
+.nv-card.concluindo .vinculo { color: var(--ink-on-color); }
+.feito-eco { position: relative; margin: var(--space-2) 0 0; font-size: var(--fs-corpo); font-weight: 800; color: var(--ink-on-color); animation: itemFeito .25s .2s both ease-out; }
+.meta-conta { display: flex !important; flex-wrap: wrap; gap: var(--space-2); }
+.meta-conta .nv-chip { width: auto; flex: none; padding: 0 var(--space-3); }
+/* Troca rápida do modelo do dia (U6) */
+.troca-modelo { display: inline-block; border: 0; background: transparent; padding: var(--space-2) 0; margin: calc(var(--space-2) * -1) 0; cursor: pointer; font-family: inherit; }
+.troca-modelo-ops { display: flex !important; flex-wrap: wrap; gap: var(--space-2); margin-top: var(--space-3); }
+.troca-modelo-ops .nv-chip { width: auto; flex: none; padding: 0 var(--space-4); }
+

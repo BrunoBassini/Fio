@@ -1,0 +1,242 @@
+/* Novelo DS — tokens. Espelho do tokens.json do Novelo DS (gerado da mesma fonte; não editar à mão).
+   Tema escuro é o padrão (:root). Claro: [data-tema="claro"], ou [data-tema="auto"] com o celular no claro.
+   Nenhum componente usa hex: tudo lê estas variáveis. */
+
+:root {
+  --bg: #111215;
+  --surface: #1b1c20;
+  --surface-raised: #26272d;
+  --line: #35363d;
+  --ink: #f3f0e8;
+  --ink-muted: #a6a7ad;
+  --ink-on-color: #16171b;
+  --agora-fill: #c7f249;
+  --agora-ink: #16171b;
+  --focus: #c7f249;
+  --selecionado-fill: #f3f0e8;
+  --selecionado-ink: #16171b;
+  --acao: var(--agora-fill);
+  --acao-ink: var(--agora-ink);
+  --motivo: #d95b38;
+  --motivo-texto: #e06844;
+  --motivo-soft: #39211c;
+  --motivo-ink: #16171b;
+  --progresso: #ab8ef2;
+  --progresso-soft: #302b41;
+  --brasa: #ff8a3d;
+  --brasa-soft: #412a1d;
+  --papel: #ece6d8;
+  --papel-ink: #20242c;
+  --papel-ink-muted: #5a5f6b;
+  --fumaca: #6b707c;
+  --veu: rgba(8,9,12,0.72);
+  --sombra-cor: #000000;
+  --fio: rgba(243,240,232,0.26);
+  --progresso-texto: var(--progresso);
+  --motivo-forte: var(--motivo);
+  --la-foi: var(--agora-fill); /* a lã do que já foi: separada do botão, pro tema claro não virar linha preta */
+  --fio-ativo: var(--la-foi);
+  --fio-reta-final: var(--motivo);
+  --cor-sol: #f2c14e;
+  --cor-sol-soft: #3e3520;
+  --cor-azul: #6f9ff2;
+  --cor-azul-soft: #242e41;
+  --cor-caramelo: #e0a060;
+  --cor-caramelo-soft: #3a2e24;
+  --cor-verde: #62c283;
+  --cor-verde-soft: #21352b;
+  --cor-rosa: #ef8fb4;
+  --cor-rosa-soft: #3d2b35;
+  --cor-ceu: #5cc0e8;
+  --cor-ceu-soft: #20353f;
+  --cor-turquesa: #43c3c1;
+  --cor-turquesa-soft: #1b3537;
+  --cor-roxo: #ab8ef2;
+  --cor-roxo-soft: #302b41;
+  --cor-lilas: #d28be0;
+  --cor-lilas-soft: #382a3e;
+  --cor-areia: #c9b08a;
+  --cor-areia-soft: #36322c;
+  --cor-terra: #b08a68;
+  --cor-terra-soft: #362c24;
+  --cor-pinho: #3fa880;
+  --cor-pinho-soft: #1b3229;
+  --cor-ardosia: #8fa4bf;
+  --cor-ardosia-soft: #2a3038;
+  --cor-framboesa: #e0679f;
+  --cor-framboesa-soft: #3d2231;
+  --card: 0 1px 0 rgba(255,255,255,0.04), 0 10px 28px rgba(0,0,0,0.38);
+  --sombra-flutua: 0 8px 24px rgba(0,0,0,0.45);
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 10px;
+  --space-4: 14px;
+  --space-5: 18px;
+  --space-6: 24px;
+  --space-7: 34px;
+  --alvo-toque: 44px;
+  --radius-xs: 3px;
+  --radius-sm: 10px;
+  --radius-md: 14px;
+  --radius-lg: 20px;
+  --radius-pill: 999px;
+  --fs-micro: 11px;
+  --fs-rotulo: 11px;
+  --fs-legenda: 12.5px;
+  --fs-corpo: 14.5px;
+  --fs-subtitulo: 16px;
+  --fs-titulo: 19px;
+  --fs-destaque: 22px;
+  --fs-display: 25px;
+  --fs-grande: 34px;
+  --fs-numero: 46px;
+  --dur-rapido: 120ms;
+  --dur-padrao: 240ms;
+  --dur-celebra: 400ms;
+  --dur-desenrola: 900ms;
+  --fio-espessura: 2.5px;
+  --no-tam: 24px;
+  --novelo-sm: 20px;
+  --novelo-md: 24px;
+  --novelo-lg: 88px;
+  --font-sans: Nunito, system-ui, sans-serif;
+  color-scheme: dark;
+}
+
+[data-tema="claro"] {
+  --bg: #f6f3ec;
+  --surface: #ffffff;
+  --surface-raised: #ece8df;
+  --line: #d9d4c8;
+  --ink: #1a1b1f;
+  --ink-muted: #5a5d65;
+  --agora-fill: #1a1b1f;
+  --la-foi: #7a9a12;
+  --progresso-texto: #5a3cbf;
+  --motivo-forte: #b8462a;
+  --agora-ink: #c7f249;
+  --focus: #1a1b1f;
+  --selecionado-fill: #1a1b1f;
+  --selecionado-ink: #f3f0e8;
+  --motivo: #b9472a;
+  --motivo-texto: #b9472a;
+  --motivo-soft: #f9e5df;
+  --motivo-ink: #ffffff;
+  --progresso: #7b5bd6;
+  --progresso-soft: #f2edfd;
+  --brasa: #e8691c;
+  --brasa-soft: #ffece0;
+  --papel: #fbf7ee;
+  --fumaca: #b9b4a8;
+  --veu: rgba(26,27,31,0.42);
+  --sombra-cor: #6b5a38;
+  --fio: rgba(26,27,31,0.30);
+  --cor-sol: #d5aa45;
+  --cor-sol-soft: #fdf4df;
+  --cor-azul-soft: #e5eefd;
+  --cor-caramelo-soft: #f9eee2;
+  --cor-verde-soft: #e3f4e9;
+  --cor-rosa-soft: #fcebf2;
+  --cor-ceu: #59bae1;
+  --cor-ceu-soft: #e2f4fb;
+  --cor-turquesa: #42c1bf;
+  --cor-turquesa-soft: #ddf4f4;
+  --cor-roxo-soft: #f0ebfd;
+  --cor-lilas-soft: #f7eaf9;
+  --cor-areia: #c3ab86;
+  --cor-areia-soft: #f5f1ea;
+  --cor-terra: #a07a58;
+  --cor-terra-soft: #f6efe8;
+  --cor-pinho: #2f9670;
+  --cor-pinho-soft: #e1f3ec;
+  --cor-ardosia: #7d93b0;
+  --cor-ardosia-soft: #eaeff5;
+  --cor-framboesa: #d4558f;
+  --cor-framboesa-soft: #fbe9f1;
+  --card: 0 1px 2px rgba(20,20,30,0.06), 0 10px 28px rgba(20,20,30,0.08);
+  --sombra-flutua: 0 8px 24px rgba(107,90,56,0.22);
+  color-scheme: light;
+}
+@media (prefers-color-scheme: light) {
+  [data-tema="auto"] {
+    --bg: #f6f3ec;
+    --surface: #ffffff;
+    --surface-raised: #ece8df;
+    --line: #d9d4c8;
+    --ink: #1a1b1f;
+    --ink-muted: #5a5d65;
+    --agora-fill: #1a1b1f;
+  --la-foi: #7a9a12;
+  --progresso-texto: #5a3cbf;
+  --motivo-forte: #b8462a;
+    --agora-ink: #c7f249;
+    --focus: #1a1b1f;
+    --selecionado-fill: #1a1b1f;
+    --selecionado-ink: #f3f0e8;
+    --motivo: #b9472a;
+    --motivo-texto: #b9472a;
+    --motivo-soft: #f9e5df;
+    --motivo-ink: #ffffff;
+    --progresso: #7b5bd6;
+    --progresso-soft: #f2edfd;
+    --brasa: #e8691c;
+    --brasa-soft: #ffece0;
+    --papel: #fbf7ee;
+    --fumaca: #b9b4a8;
+    --veu: rgba(26,27,31,0.42);
+    --sombra-cor: #6b5a38;
+    --fio: rgba(26,27,31,0.30);
+    --cor-sol: #d5aa45;
+    --cor-sol-soft: #fdf4df;
+    --cor-azul-soft: #e5eefd;
+    --cor-caramelo-soft: #f9eee2;
+    --cor-verde-soft: #e3f4e9;
+    --cor-rosa-soft: #fcebf2;
+    --cor-ceu: #59bae1;
+    --cor-ceu-soft: #e2f4fb;
+    --cor-turquesa: #42c1bf;
+    --cor-turquesa-soft: #ddf4f4;
+    --cor-roxo-soft: #f0ebfd;
+    --cor-lilas-soft: #f7eaf9;
+    --cor-areia: #c3ab86;
+    --cor-areia-soft: #f5f1ea;
+  --cor-terra: #a07a58;
+  --cor-terra-soft: #f6efe8;
+  --cor-pinho: #2f9670;
+  --cor-pinho-soft: #e1f3ec;
+  --cor-ardosia: #7d93b0;
+  --cor-ardosia-soft: #eaeff5;
+  --cor-framboesa: #d4558f;
+  --cor-framboesa-soft: #fbe9f1;
+    --card: 0 1px 2px rgba(20,20,30,0.06), 0 10px 28px rgba(20,20,30,0.08);
+    --sombra-flutua: 0 8px 24px rgba(107,90,56,0.22);
+    color-scheme: light;
+  }
+}
+
+/* Cores da paleta como classe: cada componente lê --area e --area-soft */
+.cor-sol { --area: var(--cor-sol); --area-soft: var(--cor-sol-soft); }
+.cor-azul { --area: var(--cor-azul); --area-soft: var(--cor-azul-soft); }
+.cor-caramelo { --area: var(--cor-caramelo); --area-soft: var(--cor-caramelo-soft); }
+.cor-verde { --area: var(--cor-verde); --area-soft: var(--cor-verde-soft); }
+.cor-rosa { --area: var(--cor-rosa); --area-soft: var(--cor-rosa-soft); }
+.cor-ceu { --area: var(--cor-ceu); --area-soft: var(--cor-ceu-soft); }
+.cor-turquesa { --area: var(--cor-turquesa); --area-soft: var(--cor-turquesa-soft); }
+.cor-roxo { --area: var(--cor-roxo); --area-soft: var(--cor-roxo-soft); }
+.cor-lilas { --area: var(--cor-lilas); --area-soft: var(--cor-lilas-soft); }
+.cor-areia { --area: var(--cor-areia); --area-soft: var(--cor-areia-soft); }
+.cor-terra { --area: var(--cor-terra); --area-soft: var(--cor-terra-soft); }
+.cor-pinho { --area: var(--cor-pinho); --area-soft: var(--cor-pinho-soft); }
+.cor-ardosia { --area: var(--cor-ardosia); --area-soft: var(--cor-ardosia-soft); }
+.cor-framboesa { --area: var(--cor-framboesa); --area-soft: var(--cor-framboesa-soft); }
+
+/* Áreas padrão (o app reescreve estas quando você troca a cor de uma área) */
+.area-familia { --area: var(--cor-sol); --area-soft: var(--cor-sol-soft); }
+.area-trabalho { --area: var(--cor-azul); --area-soft: var(--cor-azul-soft); }
+.area-casa { --area: var(--cor-caramelo); --area-soft: var(--cor-caramelo-soft); }
+.area-pessoal { --area: var(--cor-verde); --area-soft: var(--cor-verde-soft); }
+.area-dieta { --area: var(--cor-rosa); --area-soft: var(--cor-rosa-soft); }
+.area-lazer { --area: var(--cor-ceu); --area-soft: var(--cor-ceu-soft); }
+.area-projetos { --area: var(--cor-turquesa); --area-soft: var(--cor-turquesa-soft); }
+/* Papel que não é área: progresso e metas (roxo) */
+.area-metas { --area: var(--progresso); --area-soft: var(--progresso-soft); }
