@@ -1,0 +1,24 @@
+android 16 sdk 36
+Serving...
+Performing Incremental Install
+Success
+Install command complete in 5918 ms
+
+OK    abre ['Teste do aviso', 'Só pra ver se o fio consegue te chamar com o celular bloqueado. O teu fio de verdade não muda.', '1. Libera', 'Notificar', 'Liberar', 'Tocar na hora certa']
+OK    hora certa já vem liberada 1
+OK    pergunta se pode notificar 
+OK    notificar liberado 2
+OK    bateria liberada 3
+OK    marca em 1 minuto 
+FALHA anota no diário []
+OK    mostra o fio fixo 
+dormir:  Now forced in to deep idle mode
+OK    tocou com o celular bloqueado e dormindo 59 s depois de marcar
+OK    acordou perto da hora 59 s
+promovida: ['requestPromotedOngoing=Boolean (true)']
+OK    o aviso tem Fiz e +10 min ['fio teste', '•', 'now', 'Foto de teste', 'chegou a hora. marcada pra 19:40, tocou na hora', 'Fiz', '+10 min', 'Silent', 'Café', 'depois, passeio às 17h', 'Android System', '•', '1 minute ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to change.', 'Serial console enabled', 'Performance is impacted. To disable, check bootloader.', 'Manage', 'Clear all', 'Internet, AndroidWifi', 'Internet', 'Bluetooth, On', 'Bluetooth', 'Flashlight, Camera in use', 'Flashlight', 'Modes, No active modes', 'Modes', '7:41', 'Wed, Dec 23']
+OK    toca em Fiz sem abrir o app 
+OK    o aviso sai 
+OK    o diário conta tudo ['Fiz às 19:41:07, sem abrir o app&#10;tocou 19:40:44  ·  marcado 19:40:44  ·  na hora&#10;marquei pra 19:40:44. bloqueia e espera&#10;celular religou às 19:39, avisos marcados de novo']
+OK    sem erro no app 
+RUIM ['anota no diário']

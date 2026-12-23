@@ -1,0 +1,18 @@
+ferramentas: /usr/local/lib/android/sdk/build-tools/37.0.0
+plataforma: /usr/local/lib/android/sdk/platforms/android-37.2/android.jar
+Note: src/app/fiodameada/teste/Tela.java uses or overrides a deprecated API.
+Note: Recompile with -Xlint:deprecation for details.
+Verifies
+Verified using v1 scheme (JAR signing): false
+Verified using v2 scheme (APK Signature Scheme v2): true
+Verified using v3 scheme (APK Signature Scheme v3): true
+Verified using v3.1 scheme (APK Signature Scheme v3.1): false
+package: name='app.fiodameada.teste' versionCode='1' versionName='teste 1' platformBuildVersionName='17' platformBuildVersionCode='37' compileSdkVersion='37' compileSdkVersionCodename='17'
+uses-permission: name='android.permission.POST_NOTIFICATIONS'
+uses-permission: name='android.permission.USE_EXACT_ALARM'
+uses-permission: name='android.permission.SCHEDULE_EXACT_ALARM' maxSdkVersion='32'
+uses-permission: name='android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS'
+uses-permission: name='android.permission.RECEIVE_BOOT_COMPLETED'
+uses-permission: name='android.permission.VIBRATE'
+uses-permission: name='android.permission.POST_PROMOTED_NOTIFICATIONS'
+-rw-r--r-- 1 runner runner 25293 Dec 23 19:37 fio-teste.apk
