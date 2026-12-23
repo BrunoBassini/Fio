@@ -42,7 +42,7 @@ while time.time() - marcou < 110:
     if 'Foto de teste' in d and PK in d: break
     time.sleep(1)
 s = time.time() - marcou; ok('tocou com o celular bloqueado e dormindo', 'Foto de teste' in d, '%.0f s depois de marcar' % s); ok('acordou perto da hora', 55 <= s <= 75, '%.0f s' % s)
-time.sleep(2); foto('6_bloqueado_como_ficou'); sh('shell', 'dumpsys', 'deviceidle', 'unforce'); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto('7_tela_bloqueada'); T = textos(); ok('aparece na tela bloqueada, com o texto', 'Foto de teste' in T and any('na hora certa' in x or 's depois' in x for x in T), T[:14]); ok('e o fio desenhado também', any('depois, mercado às 10h' in x for x in T))
+time.sleep(2); foto('6_bloqueado_como_ficou'); sh('shell', 'dumpsys', 'deviceidle', 'unforce'); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto('7_tela_bloqueada'); T = textos(); ok('aparece na tela bloqueada, com o texto', 'Foto de teste' in T and any('na hora certa' in x or 's depois' in x for x in T), T[:14]); ok('e o fio desenhado também', any('10h mercado' in x or 'depois, mercado às 10h' in x for x in T), T[:14]); print('grupos:', re.findall(r'groupKey=[^\n]*fiodameada[^\n]*', sh('shell', 'dumpsys', 'notification', '--noredact'))[:8])
 print('promovida:', re.findall(r'(?:PROMOTED_ONGOING|requestPromotedOngoing[^\n]{0,20}|FLAG_PROMOTED[^\s]*)', d)[:4])
 def abre_aviso(nome):
     ref = caixas(nome); b = perto(caixas(rid='expand_button'), ref[0] if ref else None); (bate(b) if b else None); return bool(b)
@@ -60,7 +60,13 @@ sh('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1); sh('shell', 'am', 's
 def cortina(n): sh('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5); foto(n)
 sh('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(2); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(2); sh('shell', 'input', 'swipe', '500', '1500', '500', '900'); time.sleep(1)
 if toca('Tirar o fio desenhado'): toca('Mostrar o fio desenhado')
-cortina('a_escuro_desenhado'); ab = abre_aviso('Café|depois, mercado às 10h'); foto('b_escuro_mexeu'); T = textos(); f = fiz_de('depois, mercado às 10h') or (abre_aviso('depois, mercado às 10h') and fiz_de('depois, mercado às 10h')); foto('c_depois_do_fiz'); ok('Fiz no fio anda pra próxima foto', any('depois, almoço às 12h' in x for x in textos()), textos()[:12])
-sh('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1); toca('Tirar o fio desenhado'); ok('liga o do topo', toca('Mostrar o fio no topo')); cortina('d_escuro_topo'); sh('shell', 'cmd', 'statusbar', 'collapse'); toca('Mostrar o fio desenhado'); sh('shell', 'input', 'keyevent', '223'); time.sleep(2); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto('e_bloqueado_os_dois')
+cortina('a_escuro_desenhado'); T = textos(); ab = None
+if not any('depois, mercado às 10h' in x for x in T): ab = abre_aviso('Café|10h mercado')
+foto('b_escuro_aberto'); f = fiz_de('depois, mercado às 10h'); foto('c_depois_do_fiz'); ok('Fiz no fio anda pra próxima foto', any('depois, almoço às 12h' in x or '12h almoço' in x for x in textos()), textos()[:12])
+sh('shell', 'settings', 'put', 'secure', 'lock_screen_lock_after_timeout', '0'); sh('shell', 'svc', 'power', 'stayon', 'false')
+def trava(n): sh('shell', 'cmd', 'statusbar', 'collapse'); sh('shell', 'input', 'keyevent', '223'); time.sleep(8); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto(n)
+def destrava(): sh('shell', 'wm', 'dismiss-keyguard'); time.sleep(2.5); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(2)
+trava('d_trava_desenhado'); print('abre na trava:', abre_aviso('Mercado|12h almoço')); foto('e_trava_desenhado_aberto'); destrava()
+toca('Tirar o fio desenhado'); ok('liga o do topo', toca('Mostrar o fio no topo')); cortina('f_escuro_topo'); trava('g_trava_topo'); destrava()
 c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1500:] if PK in c else '')
 print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)

@@ -88,7 +88,7 @@ final class Aviso {
   static void mostra(Context c, long marcado, long tocou) {
     canais(c); long dif = Math.max(0, (tocou - marcado) / 1000);
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    Notification.Builder n = new Notification.Builder(c, CANAL).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA)
+    Notification.Builder n = new Notification.Builder(c, CANAL).setGroup("foto" + marcado).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA)
         .setContentTitle("Foto de teste").setContentText(hora(marcado, false) + (dif < 5 ? ", na hora certa" : ", " + dif + " s depois"))
         .setLargeIcon(Icon.createWithBitmap(foto("☕", TERRA))).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
         .setWhen(marcado).setShowWhen(true).setContentIntent(abre).setAutoCancel(true);
@@ -99,7 +99,7 @@ final class Aviso {
 
   private static Notification.Builder base(Context c, int i) {
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    return new Notification.Builder(c, CANAL_FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle(Desenho.NOME[i]).setContentText(depois(i)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+    return new Notification.Builder(c, CANAL_FIO).setGroup("fio").setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle(Desenho.NOME[i]).setContentText(depois(i)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_PROGRESS).setContentIntent(abre).addAction(new Notification.Action.Builder(null, "Fiz", pi(c, ANDA, 82, 0)).build());
   }
   static String depois(int i) { int p = Desenho.depois(i); return "depois, " + Desenho.NOME[p].toLowerCase(new Locale("pt", "BR")) + " às " + Desenho.HORA[p]; }
@@ -110,7 +110,7 @@ final class Aviso {
     if (g.getBoolean("desenhado", false)) {
       RemoteViews a = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado); String fala = "Agora, " + Desenho.NOME[i] + ". " + depois(i);
       a.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, i)); a.setContentDescription(R.id.desenho, fala); a.setTextViewText(R.id.depois, depois(i));
-      f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, Desenho.NOME[i]); f.setTextViewText(R.id.depois, depois(i));
+      f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, Desenho.NOME[i]); f.setTextViewText(R.id.depois, Desenho.HORA[Desenho.depois(i)] + " " + Desenho.NOME[Desenho.depois(i)].toLowerCase(new Locale("pt", "BR")));
       nm.notify(FIO, base(c, i).setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a).build());
     } else nm.cancel(FIO);
     if (g.getBoolean("topo", false)) {
