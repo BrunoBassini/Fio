@@ -1319,7 +1319,7 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .pd-frente{position:relative;background:var(--surface-raised);padding:9px 9px 12px;box-shadow:0 1px 5px rgba(32,36,44,.2)}
 .pd-verso{position:absolute;left:0;right:0;top:0;bottom:0;overflow:hidden;transform:rotateY(180deg);visibility:hidden;padding:var(--space-4);background:var(--papel);color:var(--papel-ink);display:flex;flex-direction:column;gap:var(--space-2)}
 .pd-foto.is-verso .pd-frente{position:absolute;left:0;right:0;top:0;transform:rotateY(-180deg);visibility:hidden}.pd-foto.is-verso .pd-verso{position:relative;overflow:visible;transform:none;visibility:visible}
-.pd-im{position:relative;height:118px;border-radius:12px;background:var(--area);display:grid;place-items:center;transition:background .35s}.pd-im.is-branca{background:color-mix(in srgb,var(--ink) 13%,var(--surface-raised))}
+.pd-im{position:relative;height:118px;border-radius:12px;background:var(--area);display:grid;place-items:center;transition:background .35s,height .2s}.pd-im.is-branca{background:color-mix(in srgb,var(--ink) 13%,var(--surface-raised))}
 .pd-emo{width:96px;height:96px;padding:0;border:0;border-radius:20px;background:none;color:inherit;font:inherit;cursor:pointer}.pd-emo .vr-emo{height:96px;background:none;font-size:62px}.pd-emo .vr-emo .cb-ico{width:52px;height:52px}
 .pd-emo:has(.pd-mais){border:2.5px dashed color-mix(in srgb,var(--ink) 34%,transparent)}.pd-mais{font-size:34px;color:var(--ink-muted)}
 .pd-area{position:absolute;left:4px;bottom:4px;min-height:44px;padding:0;border:0;background:none;color:transparent;font:inherit;font-size:13px;font-weight:800;cursor:pointer;display:flex;align-items:center}.pd-area[hidden]{display:none}
@@ -1672,3 +1672,10 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .vg-voa{position:fixed;z-index:70;pointer-events:none;margin:0}.vg-voa .vr-emo{height:52px;font-size:29px}
 .varal.respira .vr-novelo svg{animation:vgRespira 8s ease-in-out infinite}@keyframes vgRespira{0%,100%{transform:scale(1)}45%,55%{transform:scale(1.3)}}
 @media (prefers-reduced-motion:reduce){.car-vao.sobe .ct-papel,.varal.respira .vr-novelo svg{animation:none}}
+
+/* (105) Teclado aberto: a folha encosta nele, a foto encolhe e a barra sai do caminho */
+.teclado .veu{bottom:var(--tampa,0px)}.teclado .veu>.folha{max-height:calc(100dvh - var(--tampa,0px));overflow-y:auto;scroll-padding:14px 0 90px}
+.teclado nav.barra{visibility:hidden}.teclado .emoji-caixa{height:calc(100dvh - var(--tampa,0px) - 10px)}
+.teclado .pd-cena{padding-top:26px}.teclado .pd-im{height:68px}.teclado .pd-emo{width:62px;height:58px;border-radius:15px}.teclado .pd-emo .vr-emo{height:58px;font-size:40px}.teclado .pd-emo .vr-emo .cb-ico{width:34px;height:34px}
+.teclado .pd-emo:has(.pd-mais){height:52px}.teclado .pd-mais{font-size:26px}.teclado .pd-emo:has(.pd-mais) .vr-emo{height:47px}
+.teclado .pd-pe .ed-links,.teclado .pd-pe>.link{display:none}.teclado .pd-pe{padding-bottom:var(--space-3)}.le-emo[hidden]{display:none}

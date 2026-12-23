@@ -1470,7 +1470,7 @@ function lemFrase(E) {
   if (AREAS[E.area]) L.push('é de ' + b('area', AREAS[E.area])); else L.push(b('area', 'sem área'));
   return L.map((x) => `<p>${x}</p>`).join('');
 }
-function lemSync() { const E = V.lemEd; if (!E || !$('leFrase')) return; $('leFrase').innerHTML = lemFrase(E); const e = $('leEmo'), m = pegaEmoji(E.texto) || emojiDoTexto(E.texto); if (e) e.innerHTML = m || HZ_RABISCO; const ok = $('leOk'), pode = !!E.texto.trim() && (E.modo === 'data' || E.dias.length > 0); ok.disabled = !pode; ok.textContent = pode ? 'Pronto' : E.texto.trim() ? 'Escolhe um dia' : 'Escreve o bilhete'; const f = document.querySelector('.lem-folha'); if (f) f.classList.toggle('mexeu', E.mexeu); }
+function lemSync() { const E = V.lemEd; if (!E || !$('leFrase')) return; $('leFrase').innerHTML = lemFrase(E); const e = $('leEmo'), m = pegaEmoji(E.texto) || emojiDoTexto(E.texto); if (e) { e.innerHTML = m || HZ_RABISCO; e.hidden = !!pegaEmoji(E.texto); } const ok = $('leOk'), pode = !!E.texto.trim() && (E.modo === 'data' || E.dias.length > 0); ok.disabled = !pode; ok.textContent = pode ? 'Pronto' : E.texto.trim() ? 'Escolhe um dia' : 'Escreve o bilhete'; const f = document.querySelector('.lem-folha'); if (f) f.classList.toggle('mexeu', E.mexeu); }
 function vLemFolha() {
   const l = (S.cfg.lembretes || []).find((x) => x.id === V.lemFolha); if (!l) { V.lemFolha = null; return ''; } lemEntra(l);
   const E = V.lemEd, id = esc(l.id), ch = (k, v, txt, on) => `<button type="button" class="nv-chip is-escolha ${on ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${on}" data-a="lemPoe" data-k="${k}" data-v="${v}">${txt}</button>`, ivs = S.cfg.ancoras.filter((a) => a.volta), emo = pegaEmoji(E.texto) || emojiDoTexto(E.texto);
@@ -1481,7 +1481,7 @@ function vLemFolha() {
     area: () => `<div class="pd-areas ed-areas">${Object.entries(AREAS).map(([k, n]) => `<button type="button" class="pd-op area-${k} ${E.area === k ? 'is-on' : ''}" aria-pressed="${E.area === k}" data-a="lemPoe" data-k="area" data-v="${k}"><i class="ar-dot" aria-hidden="true"></i>${esc(n)}</button>`).join('')}</div>` };
   return `<div class="veu nv-veu" data-a="fecharLem"><form class="folha nv-folha pd-folha lem-folha ${E.mexeu ? 'mexeu' : ''}" data-form="bilhete" data-v="${id}" aria-label="Bilhete">
     <div class="pd-topo"><span class="nv-rotulo">bilhete, só pra lembrar</span><button type="button" class="ic-btn" data-a="fecharLem" aria-label="Fechar">✕</button></div>
-    <div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete le-papel" id="pdFoto"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i><span class="le-emo" id="leEmo" aria-hidden="true">${emo || HZ_RABISCO}</span><label class="sr" for="le-texto">O que é pra lembrar</label><textarea class="campo" id="le-texto" rows="1" enterkeyhint="done">${esc(E.texto)}</textarea>${l.nota ? `<p class="le-nota">${esc(l.nota)}</p>` : ''}</div></div>
+    <div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete le-papel" id="pdFoto"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i><span class="le-emo" id="leEmo" aria-hidden="true" ${pegaEmoji(E.texto) ? 'hidden' : ''}>${emo || HZ_RABISCO}</span><label class="sr" for="le-texto">O que é pra lembrar</label><textarea class="campo" id="le-texto" rows="1" enterkeyhint="done">${esc(E.texto)}</textarea>${l.nota ? `<p class="le-nota">${esc(l.nota)}</p>` : ''}</div></div>
     <div class="ed-frase" id="leFrase">${lemFrase(E)}</div>${E.aba && abas[E.aba] ? `<div class="ed-ab is-aberta" data-ab="${E.aba}">${abas[E.aba]()}</div>` : '<p class="ed-dica">toca no que tu quer mudar.</p>'}
     ${l.virouTarefa ? '<p class="ed-dica">já virou tarefa desta vez. continua aqui porque repete toda semana.</p>' : ''}
     <div class="acoes-2 ${l.data ? 'de-2' : 'de-1'} le-acoes"><button type="button" class="nv-btn nv-btn-secundario" data-a="lemVirar" data-v="${id}">Virar tarefa</button>${l.data ? `<button type="button" class="nv-btn nv-btn-secundario" data-a="lemAntesTarefa" data-v="${id}">Tarefa antes</button>` : ''}</div>
@@ -4137,7 +4137,21 @@ function vrDepois() {
     if (vrQuieto()) { VR.f = 0; VR.vf = 0; } else { VR.f = vrLim(VR.f + d, -1.3, 1.3); if (a.q) { a.q.style.cssText = ''; vrFantasma(a.q, d); } VR.soltaEm = VR.feitoAte > Date.now() ? VR.feitoAte : 0; VR.feitoAte = 0; vrAnda(); } }
   vrPinta();
 }
-window.addEventListener('resize', () => { vrPinta(); if (V.captura && !PR) pdSync(); if ((S.aba === 'semana' || S.aba === 'agenda') && !RT) render(false); });
+// ---------- Teclado aberto (105) ----------
+// A folha sobe e encosta no teclado, e a foto encolhe enquanto se digita: nome, dia, hora e o botão ficam à vista.
+// No Android a página encolhe sozinha (interactive-widget, no index). Onde ela não encolhe (iPhone), --tampa diz quanto o teclado cobre.
+const TC = { w: 0, h: 0, on: false };
+const tcDigita = () => { const e = document.activeElement; return !!e && !e.readOnly && (e.tagName === 'TEXTAREA' || (e.tagName === 'INPUT' && !/^(radio|checkbox|time|date|range|file|button|submit)$/.test(e.type))); };
+function tcMostra() { const e = document.activeElement; if (!TC.on || !tcDigita()) return; const f = e.closest('.folha'); e.scrollIntoView({ block: f ? 'nearest' : 'center' }); }
+function tcVe() {
+  const vv = window.visualViewport, h = vv ? vv.height : window.innerHeight; if (!navigator.maxTouchPoints || (vv && vv.scale > 1.05)) return; // ampliou com os dedos: não é teclado
+  if (window.innerWidth !== TC.w) { TC.w = window.innerWidth; TC.h = 0; } TC.h = Math.max(TC.h, h);
+  const r = document.documentElement, on = tcDigita() && h < TC.h - 120, mudou = on !== TC.on; TC.on = on; r.style.setProperty('--tampa', (on && vv ? Math.max(0, Math.round(window.innerHeight - h - vv.offsetTop)) : 0) + 'px');
+  if (mudou) r.classList.toggle('teclado', on); if (on) requestAnimationFrame(tcMostra);
+}
+if (window.visualViewport) window.visualViewport.addEventListener('resize', tcVe); window.addEventListener('resize', tcVe); document.addEventListener('focusin', () => setTimeout(tcVe, 0)); document.addEventListener('focusout', () => setTimeout(tcVe, 60)); tcVe();
+let largAntes = window.innerWidth; // só a largura redesenha: o teclado subindo muda a altura, e redesenhar tiraria o dedo da pessoa do campo
+window.addEventListener('resize', () => { vrPinta(); if (V.captura && !PR) pdSync(); const mudou = window.innerWidth !== largAntes; largAntes = window.innerWidth; if (mudou && (S.aba === 'semana' || S.aba === 'agenda') && !RT) render(false); });
 // Arrastar o varal: pra esquerda vem o que falta, pra direita o que já foi. Só navega: nada é feito, adiado ou marcado por gesto.
 document.addEventListener('pointerdown', (ev) => { const el = ev.target.closest('#varal'); if (!el || ev.button > 0 || ev.target.closest('input, label, select, textarea')) return; VR.dedo = { x: ev.clientX, y: ev.clientY, f0: VR.f, on: false, ux: ev.clientX, ut: performance.now(), v: 0 }; });
 document.addEventListener('pointermove', (ev) => { const g = VR.dedo; if (!g) return; const dx = ev.clientX - g.x, dy = ev.clientY - g.y, el = vrEl(); if (!el) { VR.dedo = null; return; }
