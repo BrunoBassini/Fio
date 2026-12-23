@@ -810,14 +810,14 @@ function vHoje() {
 
 // No horizonte, no Painel: o fio sai do novelo de hoje e o que vem fica pendurado nele. Foto = pra fazer, bilhete = pra lembrar.
 // Perto é grande e aceso, longe é pequeno e apagado. Cada dia que passa, tudo anda um pouco pra cá.
-const hzAbre = (x) => x.k === 'lembrete' ? `data-a="lemFolha" data-v="${esc(x.id)}"` : x.k === 'evento' ? `data-a="abrirItem" data-k="evento" data-id="${esc(x.id)}"` : x.k === 'compromisso' ? 'data-a="aba" data-v="agenda"' : `data-a="abrirItem" data-k="${x.k === 'saida' ? 'ancora' : 'passo'}" data-id="${esc(x.id)}" data-dia="${x.dia + 12 * 60 * MIN}"`;
+const hzAbre = (x) => x.k === 'volta' ? `data-a="recolhe" data-v="${esc(x.id)}"` : x.k === 'lembrete' ? `data-a="lemFolha" data-v="${esc(x.id)}"` : x.k === 'evento' ? `data-a="abrirItem" data-k="evento" data-id="${esc(x.id)}"` : x.k === 'compromisso' ? 'data-a="aba" data-v="agenda"' : `data-a="abrirItem" data-k="${x.k === 'saida' ? 'ancora' : 'passo'}" data-id="${esc(x.id)}" data-dia="${x.dia + 12 * 60 * MIN}"`;
 const HZ_ATE_LA = ' Fica no Horizonte até lá.'; // o app conta pra onde a foto foi
 const HZ_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const HZ_RABISCO = '<svg viewBox="0 0 24 24" class="cb-ico" aria-hidden="true"><path d="M4 8c2.7-3 5.3 3 8 0s5.3 3 8 0M4 15.5c2.7-3 5.3 3 8 0"/></svg>';
-const hzLembra = (x) => x.k === 'lembrete', hzNome = (x) => semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')), hzEmo = (x) => pegaEmoji(x.titulo) || (hzLembra(x) ? emojiDoTexto(x.titulo) || HZ_RABISCO : iconeArea(x.area)); // bilhete não tem área: o desenho sai do que tá escrito
+const hzLembra = (x) => x.k === 'lembrete' || x.k === 'volta', hzNome = (x) => semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')) + (x.k === 'volta' ? ' volta' : ''), hzEmo = (x) => pegaEmoji(x.titulo) || (hzLembra(x) ? emojiDoTexto(x.titulo) || HZ_RABISCO : iconeArea(x.area)); // bilhete não tem área: o desenho sai do que tá escrito
 const hzTira = (x) => { if (x.dias) return x.dias.length === 7 ? 'todo dia' : x.dias.length > 2 ? x.dias.length + ' dias' : x.dias.map((d) => DIA_CURTO[d]).join(' '); if (x.n === null) return 'um dia'; const d = new Date(x.dia);
   return x.n === 0 ? 'hoje' : x.n === 1 ? 'amanhã' : x.n < 7 ? DIA_CURTO[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + HZ_CURTO[d.getMonth()]; }; // a data mora na tira da foto, no lugar da hora
-const hzSub = (x) => x.n > 300 && x.dia ? 'de ' + new Date(x.dia).getFullYear() : [x.dias && x.dias.length > 2 && x.dias.length < 7 ? x.dias.map((d) => DIA_CURTO[d][0]).join(' ') : '', x.hora ? hTxt(x.hora) : '', x.ate ? 'ou antes' : ''].filter(Boolean).join(' ');
+const hzSub = (x) => x.n > 300 && x.dia ? 'de ' + new Date(x.dia).getFullYear() : [x.dias && x.dias.length > 2 && x.dias.length < 7 ? x.dias.map((d) => DIA_CURTO[d][0]).join(' ') : '', x.hora && x.k !== 'volta' ? hTxt(x.hora) : '', x.ate ? 'ou antes' : ''].filter(Boolean).join(' ');
 const hzPerto = (x) => x.n !== null && x.n <= 1 ? 'is-perto' : x.n === null || x.n > Math.max(6, x.antes || 0) ? 'is-longe' : 'is-semana';
 const hzFoto = (x, estilo, cls) => { const sub = hzSub(x), hoje = M.inicioDoDia(agora()); return `<button class="rt-foto hz-no area-${esc(x.area || 'pessoal')} ${hzLembra(x) ? 'is-lembra' : ''} ${cls || (x.dias ? 'is-semana' : hzPerto(x))}" style="${estilo}" ${hzAbre(x)} data-hz="${esc(x.k + '|' + x.id)}" aria-label="${esc(hzNome(x))}, ${x.dias ? 'toda ' + x.dias.map((d) => DIA_CURTO[d]).join(', ') : x.n === null ? 'sem data' : (x.ate ? 'até ' : '') + hzFalta({ data: x.dia }, hoje) + (x.n > 1 ? ', ' + hzTira(x) : '')}${x.hora ? ', ' + hTxt(x.hora) : ''}, ${hzLembra(x) ? 'lembrete' : 'tarefa'}"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${hzEmo(x)}</span><small class="nv-num">${hzTira(x)}</small><em><b>${esc(hzNome(x))}</b>${sub ? `<i>${esc(sub)}</i>` : ''}</em></button>`; };
 function vHorizonteFio(t) {
@@ -2068,7 +2068,7 @@ function vPontas() {
 }
 // O que dá pra levar pra outro dia no Horizonte. Lembrete e tarefa de um dia só mudam de data; o que vem de outro lugar ou se repete diz onde muda.
 function hzAlvo(kid) { const t = agora(), i = kid.indexOf('|'), k = kid.slice(0, i), id = kid.slice(i + 1), c = id.startsWith('cap-') ? M.capturas(S.eventos, t).find((x) => 'cap-' + x.cid === id) : null;
-  if (k === 'compromisso') return { nao: 'Essa vem da agenda do celular. Muda por lá.' };
+  if (k === 'compromisso') return { nao: 'Essa vem da agenda do celular. Muda por lá.' }; if (k === 'volta') return { nao: 'Essa tá recolhida. Toca pra mudar o dia da volta.' };
   if (c) return { area: c.area, dia: c.prazo === null ? null : hzDiaDe({ data: c.prazo }), poe: (dia, q) => { const passou = dia === M.inicioDoDia(t) && c.hora && M.hm(c.hora) * MIN + dia <= t, l = dia === M.inicioDoDia(t) && (passou || !c.hora) ? proximoLivre(t, (c.x && c.x.dur) || 15, c.area) : null, hora = l ? hhmm(l) : passou ? null : c.hora || null;
     agir(semEmo(c.titulo) + ' foi pra ' + q + (hora ? ', às ' + hTxt(hora) : '') + '.', 'Desfazer', () => emitir('captura.editada', { cid: c.cid, titulo: c.titulo, area: c.area, prazo: dia, hora, ate: false })); } };
   const lista = k === 'lembrete' ? 'lembretes' : k === 'evento' ? 'horizonte' : k === 'saida' ? 'ancoras' : 'passos', o = (S.cfg[lista] || []).find((x) => x.id === id); if (!o) return { nao: 'Não achei essa.' };
@@ -2123,10 +2123,10 @@ function vQuando() {
       <button class="nv-btn nv-btn-principal u-w100" data-a="qEscolhido" data-p="${id}">${sempre ? 'Mudar sempre' : 'Pôr nesse dia'}</button></div>` : '';
   let lista;
   if (sempre) lista = op('qEscolher', 'Outro horário ou bloco', 'vale pra todo dia que ela aparece') + escolher
-      + op('qSemana', 'Outros dias da semana', 'abre a ficha em "Quando"') + op('passoPraFila', 'Tirar da rotina', 'vai pro cesto, sem data');
+      + op('qSemana', 'Outros dias da semana', 'abre a ficha em "Quando"') + (rotAcha(a.id) ? op('recolhe', 'Recolher por um tempo', 'férias, pausa. volta sozinha no dia certo') : '') + op('passoPraFila', 'Tirar da rotina', 'vai pro cesto, sem data');
   else lista = (a.hoje && a.hoje.estado === 'pendente' || a.c ? op('qAgora', 'Agora', 'vira o cartão de agora no Painel') : '')
       + (livre ? op('qLivre', 'Hoje às ' + M.fmtHora(livre), 'o próximo tempo livre em que ela cabe', `data-ms="${livre}"`) : '')
-      + (a.rot ? op('hojeNao', 'Pular hoje', 'volta no próximo dia dela') : op('qAmanha', 'Amanhã', 'sem hora marcada; aparece no teu dia'))
+      + (a.rot ? op('hojeNao', 'Pular hoje', 'volta no próximo dia dela') + (rotAcha(a.id) ? op('recolhe', 'Recolher por um tempo', 'férias, pausa. volta sozinha no dia certo') : '') : op('qAmanha', 'Amanhã', 'sem hora marcada; aparece no teu dia'))
       + op('qEscolher', 'Escolher dia e hora', 'calendário, bloco e hora') + escolher
       + (a.rot && a.hoje && a.hoje.estado === 'pendente' && !a.rot.idaVolta ? `<div class="q-empurra"><span class="nv-linha-texto">Atrasou?<br><span class="nv-linha-valor">empurra daqui pra frente, só hoje</span></span><span class="q-empurra-ops">${[10, 15, 30].map((n) => `<button class="nv-chip is-filtro" data-a="reorgEmpurra" data-p="${id}" data-v="${n}">+${n}</button>`).join('')}</span></div>` : '')
       + (a.rot ? '' : op('qSemana', 'Toda semana', 'vira rotina nos dias escolhidos'))
@@ -2202,10 +2202,11 @@ function rotItens(dia) {
     if (vem) out.push({ k: 'a', id: a.id, fixa: true, m: M.hm(a.hora || '12:00'), fim: per ? M.hm(a.fim) : 0, per: !!per, tit: a.nome, area: a.area, dur: a.dur || 20, laco: volta, sub: per ? 'até ' + hTxt(a.fim) : volta ? 'vai e volta' : '' });
     if (volta) out.push({ k: 'v', id: a.id + '-volta', fixa: true, m: M.hm(a.volta.hora || '12:00'), tit: a.volta.nome || a.nome, area: a.area, dur: a.volta.dur || 20, laco: vem, sub: 'volta' }); });
   S.cfg.compromissos.filter((c) => c.dias.includes(dia)).forEach((c) => out.push({ k: 'c', id: 'c-' + (c.id || c.nome), fixa: true, m: M.hm(c.hora || '12:00'), tit: c.nome, area: c.area || 'trabalho', dur: 30, sub: 'do celular' }));
+  out.forEach((x) => { const g = x.k === 'c' ? null : rcDe(x.id); if (g) { x.guarda = true; x.sub = rcFala(g); } }); // recolhida: guarda o lugar, apagada, com o dia em que volta
   out.forEach((x, i) => { x.i = i; x.bl = M.blocoDaHora(base + x.m * MIN).id; });
   return out.sort((a, b) => a.m - b.m || (b.semHora ? 1 : 0) - (a.semHora ? 1 : 0) || a.i - b.i);
 }
-const rotFoto = (x, left, top) => `<button class="rt-foto area-${esc(x.area || 'pessoal')} ${x.per ? 'is-per' : ''} ${x.off ? 'is-off' : ''}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px" data-rt="${esc(x.id)}" data-m="${x.m}" ${x.k === 'c' ? 'data-celular' : ''} data-a="rotAbre" data-v="${esc(x.id)}" aria-label="${esc(tiraEmoji(x.tit))}, ${x.semHora ? 'sem hora' : hMin(x.m)}${x.per ? ' às ' + hMin(x.fim) : ''}${x.sub && !x.per && !x.semHora ? ', ' + esc(x.sub) : ''}. Toca pra mudar${x.k === 'c' ? '' : ', segura pra levar pra outro dia'}"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.tit) || iconeArea(x.area)}</span><small class="nv-num">${x.semHora ? '·' : hMin(x.m)}</small><em><b>${esc(semEmo(x.tit))}</b>${x.sub ? `<i>${esc(x.sub)}</i>` : ''}</em></button>`;
+const rotFoto = (x, left, top) => `<button class="rt-foto area-${esc(x.area || 'pessoal')} ${x.per ? 'is-per' : ''} ${x.off ? 'is-off' : ''} ${x.guarda ? 'is-guarda' : ''}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px" data-rt="${esc(x.id)}" data-m="${x.m}" ${x.k === 'c' ? 'data-celular' : ''} data-a="rotAbre" data-v="${esc(x.id)}" aria-label="${esc(tiraEmoji(x.tit))}, ${x.semHora ? 'sem hora' : hMin(x.m)}${x.per ? ' às ' + hMin(x.fim) : ''}${x.sub && !x.per && !x.semHora ? ', ' + esc(x.sub) : ''}. Toca pra mudar${x.k === 'c' ? '' : ', segura pra levar pra outro dia'}"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.tit) || iconeArea(x.area)}</span><small class="nv-num">${x.semHora ? '·' : hMin(x.m)}</small><em><b>${esc(semEmo(x.tit))}</b>${x.sub ? `<i>${esc(x.sub)}</i>` : ''}</em></button>`;
 function vSemana() {
   const dia = rotDiaAtual(), modelo = S.cfg.modeloDoDia[dia], bs = S.cfg.blocos || [], itens = rotItens(dia), W = ($('tela') && $('tela').clientWidth) || 412, POR = Math.max(3, Math.min(8, Math.floor(W / 88)));
   const X = (k) => W * (k + 0.5) / POR, pers = itens.filter((x) => x.per); let nl = 0;
@@ -2222,7 +2223,7 @@ function vSemana() {
     const ini = xs.length ? Math.min(23 * 60 + 30, xs[xs.length - 1].m + xs[xs.length - 1].dur) : iniDoBloco(bl.id), fim = M.hm(bl.ate === '24:00' ? '23:59' : bl.ate), h = Math.ceil((ini < fim ? ini : xs[xs.length - 1].m) / 5) * 5;
     return `<section class="rot-trecho" data-bloco="${esc(bl.id)}" data-ini="${iniDoBloco(bl.id)}"><div class="rt-topo">${vBlocoCab(bl)}${V.editBloco === bl.id ? '' : `<span class="rt-vaga" data-v="${esc(bl.id)}" data-h="${minHora(h)}" aria-hidden="true"><i class="vr-prend"></i></span>`}</div>${ls.length ? ls.map(linha).join('') : `<div class="rt-linha is-vazia"><svg aria-hidden="true">${Novelo.la('vem', `M-6 8Q${W / 2} 30 ${W + 6} 8`)}</svg></div>`}</section>`; }).join('');
   return `${topo('O que se repete', 'Rotina')}
-    <div class="nv-dias rt-sem" role="group" aria-label="Dia da semana">${ordemSemana().map((d) => { const n = rotItens(d).filter((x) => !x.off).length; return `<button class="nv-dia ${d === dia ? 'is-on' : ''}" aria-pressed="${d === dia}" data-a="dia" data-v="${d}" aria-label="${M.NOME_DIA[d]}, ${M.NOME_MODELO[S.cfg.modeloDoDia[d]]}, ${n} ${n === 1 ? 'foto pendurada' : 'fotos penduradas'}">${DIA_CURTO[d]}<small>${n}</small></button>`; }).join('')}</div>
+    <div class="nv-dias rt-sem" role="group" aria-label="Dia da semana">${ordemSemana().map((d) => { const n = rotItens(d).filter((x) => !x.off && !x.guarda).length; return `<button class="nv-dia ${d === dia ? 'is-on' : ''}" aria-pressed="${d === dia}" data-a="dia" data-v="${d}" aria-label="${M.NOME_DIA[d]}, ${M.NOME_MODELO[S.cfg.modeloDoDia[d]]}, ${n} ${n === 1 ? 'foto pendurada' : 'fotos penduradas'}">${DIA_CURTO[d]}<small>${n}</small></button>`; }).join('')}</div>
     <div class="rot-tipo" role="group" aria-label="${M.NOME_DIA[dia]} é dia de"><span class="t-legenda muted">${diaMin(dia)} é dia de</span><div class="nv-escolhas">${modelos.map(([k, n]) => `<button class="nv-chip is-escolha ${k === modelo ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${k === modelo}" data-a="modeloDoDia" data-d="${dia}" data-v="${k}">${esc(n)}</button>`).join('')}</div></div>
     <p class="nv-fala rot-dica">o que tu mudar aqui vale pra ${dia === 0 || dia === 6 ? 'todo' : 'toda'} ${diaMin(dia)}. toca na foto, ou segura e leva pra outro dia.</p>
     <div class="rot-fio" id="rot-fio">${corpo}</div>
@@ -2237,8 +2238,9 @@ function vRotFolha() {
     <header class="area-${esc(x.area || 'pessoal')} ${per ? 'is-per' : ''}"><button type="button" class="rt-capa" data-a="rotEmoji" aria-label="Trocar o emoji"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(r.tit) || iconeArea(x.area)}</span><span class="rt-capa-lapis" aria-hidden="true">✎</span></button><div><h2>${esc(semEmo(r.tit))}</h2><p class="muted u-m-0">${esc([(areaDe(x.area) || {}).nome, x.k === 'v' ? 'volta' : x.k === 'a' && x.raiz.volta ? 'ida' : per ? '' : x.dur + ' min', x.k === 'p' && x.o.ativo === false ? 'desligada' : ''].filter(Boolean).join(' · '))}</p></div></header>
     <span class="rot">Em que dias?</span><div class="rt-dias" role="group" aria-label="Em que dias">${ordemSemana().map((d) => `<button type="button" data-a="rotDia" data-v="${d}" aria-pressed="${r.dias.includes(d)}" aria-label="${M.NOME_DIA[d]}">${DIA_CURTO[d]}</button>`).join('')}</div>
     ${x.junto ? `<p class="nv-fala u-m-0">vai junto com ${esc(Novelo.falaBaixa(tiraEmoji(x.junto.nome || 'um horário fixo')))}, ${Math.abs(x.o.rel.min)} min ${x.o.rel.min < 0 ? 'antes' : 'depois'}. muda a hora de lá que ela vai atrás.</p>` : `<span class="rot">${per ? 'De que horas até que horas?' : 'Que horas?'}</span>${per ? `<div class="rt-horas-2">${hora('hora', 'Começa', r.hora)}${hora('fim', 'Termina', r.fim)}</div>` : hora('hora', 'Hora', r.hora)}`}
+    ${rcDe(r.id) ? `<div class="rc-ta"><p class="nv-fala u-m-0">tá recolhida. ${rcDe(r.id).ate ? 'volta ' + rcData(rcDe(r.id).ate + 12 * M.HORA) + '.' : 'volta quando tu chamar.'}</p><button type="button" class="link" data-a="rcVolta" data-v="${esc(r.id)}">Voltar agora</button></div>` : ''}
     <button type="button" class="nv-btn nv-btn-principal u-w100" data-a="rotPronto" ${r.dias.length ? '' : 'disabled'}>${r.dias.length ? 'Pronto' : 'Escolhe um dia'}</button>
-    <div class="rt-duas"><button type="button" class="link" data-a="rotFicha">Mudar o resto</button>${x.dias.includes(dia) && !(so && x.k !== 'p') ? `<button type="button" class="link" data-a="${so ? 'passoPraFila' : 'rotTira'}" data-p="${esc(r.id)}">${so ? 'Tirar da rotina' : 'Tirar ' + daDia(dia)}</button>` : ''}</div></div></div>`;
+    <div class="rt-duas"><button type="button" class="link" data-a="rotFicha">Mudar o resto</button><button type="button" class="link" data-a="recolhe" data-v="${esc(r.id)}">${rcDe(r.id) ? 'Mudar a volta' : 'Recolher'}</button>${x.dias.includes(dia) && !(so && x.k !== 'p') ? `<button type="button" class="link" data-a="${so ? 'passoPraFila' : 'rotTira'}" data-p="${esc(r.id)}">${so ? 'Tirar da rotina' : 'Tirar ' + daDia(dia)}</button>` : ''}</div></div></div>`;
 }
 const rotSalva = (r, extra) => { const x = rotAcha(r.id), nm = semEmo(r.tit), quando = [r.dias.slice().sort().join() !== x.dias.slice().sort().join() ? falaDias(r.dias) : '', r.hora && (r.hora !== x.hora || r.fim !== x.fim) ? (r.fim ? 'das ' + hTxt(r.hora) + ' às ' + hTxt(r.fim) : 'às ' + hTxt(r.hora)) : ''].filter(Boolean).join(', ');
   mudarCfg((extra || '') + nm + (quando ? ' agora é ' + quando : ' de emoji novo') + '.', () => rotPoe(r.id, { dias: r.dias.slice().sort().join() !== x.dias.slice().sort().join() ? r.dias : null, hora: r.hora !== x.hora ? r.hora : null, fim: r.fim !== x.fim ? r.fim : null, tit: r.tit !== x.tit ? r.tit : null })); };
@@ -2379,6 +2381,47 @@ function tcAnima() {
   const f = document.querySelector('.tc-folha'); if (!f || vrQuieto()) return; const v = f.parentElement.cloneNode(true); v.classList.add('tc-indo'); v.removeAttribute('data-a'); v.setAttribute('aria-hidden', 'true'); v.querySelectorAll('[data-a]').forEach((e) => e.removeAttribute('data-a')); v.querySelectorAll('[id]').forEach((e) => e.removeAttribute('id'));
   const y = f.scrollTop; document.body.append(v); v.firstElementChild.scrollTop = y; setTimeout(() => v.remove(), 900);
 }
+
+// ---------- Recolher do varal (97) ----------
+// Férias, pausa, obra: a foto some dos dias até uma data e volta sozinha. Nada conta como deixado, e a Rotina guarda o lugar dela.
+const rcData = (ms) => { const d = new Date(ms); return d.getDate() + ' de ' + HZ_CURTO[d.getMonth()]; };
+const rcDe = (id) => { const x = rotAcha(id); if (!x) return null; const g = x.o.guarda || (x.raiz && x.raiz.guarda) || null, h = M.inicioDoDia(agora()); return g && (g.ate === null || g.ate === undefined || g.ate > h) ? g : null; }; // tá recolhida agora (ou a partir de amanhã)
+const rcFala = (g) => g.ate ? 'volta ' + (g.ate - M.inicioDoDia(agora()) < 7 * DIA ? DIA_CURTO[M.diaSemana(g.ate + 12 * M.HORA)] + ' ' : '') + rcData(g.ate + 12 * M.HORA).replace(' de ', ' ') : 'recolhida';
+function rcAte(q) { const h = M.inicioDoDia(agora()), d = new Date(h + 12 * M.HORA); if (q.modo === 'chamar') return null; if (q.modo === 'dia') return q.dia ? M.inicioDoDia(new Date(q.dia + 'T12:00').getTime()) : null;
+  if (q.modo === 'mes') { const m = d.getMonth(); d.setMonth(m + 1); if (d.getMonth() !== (m + 1) % 12) d.setDate(0); } else d.setDate(d.getDate() + 7); return M.inicioDoDia(d.getTime()); }
+// Quem costuma ir junto: a volta e o que tá preso nela vão sempre; o que tem o mesmo nome próprio, ou é da mesma área nos mesmos dias, vira sugestão.
+function rcJunto(id) {
+  const x = rotAcha(id); if (!x) return { vai: [], sug: [] }; const vai = [], sug = [], raiz = x.k === 'v' ? null : x.raiz;
+  if (raiz && raiz.volta) vai.push(raiz.id + '-volta');
+  S.cfg.passos.filter((p) => p.id !== id && p.rel && (p.rel.a === id || (raiz && p.rel.a === raiz.id + '-volta'))).forEach((p) => vai.push(p.id));
+  const nomes = (tt) => semEmo(tt).split(/[^\p{L}]+/u).slice(1).filter((w) => w.length > 2 && /^\p{Lu}/u.test(w)), meus = nomes(x.tit), ds = x.dias.slice().sort().join();
+  S.cfg.passos.filter((p) => !p.data && p.ativo !== false).map((p) => p.id).concat(S.cfg.ancoras.filter((a) => !a.data).map((a) => a.id)).filter((k) => k !== id && !(x.k === 'v' && x.raiz.id === k) && !vai.includes(k) && !rcDe(k)).forEach((k) => { const y = rotAcha(k), nm = nomes(y.tit).some((w) => meus.includes(w)), mesma = y.area === x.area && x.area !== 'pessoal' && x.area !== 'casa' && y.dias.slice().sort().join() === ds; if (nm || mesma) sug.push([nm ? 0 : 1, k]); });
+  return { vai, sug: sug.sort((a, b) => a[0] - b[0]).slice(0, 5).map((y) => y[1]) };
+}
+function vRecolhe() {
+  const q = V.recolhe, x = rotAcha(q.id); if (!x) return ''; const g = rcDe(q.id), j = rcJunto(q.id), ate = rcAte(q), t = agora(), min = dataIso(M.inicioDoDia(t) + DIA + 12 * M.HORA), W = ($('tela') && $('tela').clientWidth) || 412, LW = Math.min(560, W), so = (id) => { const y = rotAcha(id); return (pegaEmoji(y.tit) ? pegaEmoji(y.tit) + ' ' : '') + esc(semEmo(y.tit)); };
+  const chip = (m, n) => `<button type="button" class="nv-chip is-escolha ${q.modo === m ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${q.modo === m}" data-a="rcModo" data-v="${m}">${n}</button>`, certo = q.modo === 'chamar' || !!ate;
+  const y = (v) => 8 + 22 * 4 * (v / LW) * (1 - v / LW); let d = ''; for (let v = -8; v <= LW + 8; v += 14) d += (d ? 'L' : 'M') + v + ' ' + y(v).toFixed(1);
+  return `<div class="veu nv-veu" data-a="rcFecha"><div class="folha nv-folha folha-rola tc-folha rc-folha" role="dialog" aria-label="Recolher do varal"><div class="tc-cab"><h2 class="t-titulo u-m-0">${g ? 'Tá recolhida' : 'Recolher do varal'}</h2><p class="t-corpo muted u-m-0">${g ? (g.ate ? 'volta sozinha, ' + rcData(g.ate + 12 * M.HORA) + '.' : 'volta quando tu chamar.') : 'some do dia e volta sozinha. nada conta como deixado.'}</p></div>
+    <div class="rt-linha tc-linha rc-linha"><svg aria-hidden="true">${Novelo.la('vem', d)}</svg><span class="rt-foto area-${esc(x.area || 'pessoal')} ${x.fim ? 'is-per' : ''} ${g ? 'is-guarda' : ''}" style="left:50%;top:${(y(LW / 2) + 7).toFixed(1)}px"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.tit) || iconeArea(x.area)}</span><small class="nv-num">${hMin(tcHora(q.id))}</small><em><b>${esc(semEmo(x.tit))}</b></em></span></div>
+    ${g ? `<button type="button" class="nv-btn nv-btn-principal u-w100" data-a="rcVolta" data-v="${esc(q.id)}">Voltar agora</button>` : ''}
+    <span class="nv-rotulo">${g ? 'Ou muda até quando' : 'Até quando?'}</span><div class="nv-escolhas rc-quando" role="group" aria-label="Até quando">${chip('semana', '1 semana')}${chip('mes', '1 mês')}${chip('dia', 'num dia')}${chip('chamar', 'até eu chamar')}</div>
+    ${q.modo === 'dia' ? `<label class="rc-dia"><span class="rot">Volta em</span><input class="campo" type="date" id="rc-dia" value="${q.dia || ''}" min="${min}"></label>` : ''}
+    ${j.vai.length || j.sug.length ? `<span class="nv-rotulo">Recolhe junto?</span><div class="nv-escolhas rc-junto" role="group" aria-label="Recolhe junto">${j.vai.map((id) => `<button type="button" class="rc-c is-on is-preso" aria-pressed="true" data-a="rcPreso"><i aria-hidden="true">✓</i>${so(id)}</button>`).join('')}${j.sug.map((id) => { const on = q.junto.includes(id); return `<button type="button" class="rc-c ${on ? 'is-on' : ''}" aria-pressed="${on}" data-a="rcJunta" data-v="${esc(id)}"><i aria-hidden="true">${on ? '✓' : ''}</i>${so(id)}</button>`; }).join('')}</div>` : ''}
+    ${g && certo && (g.ate || null) === ate && !q.junto.length ? '' : `<button type="button" class="nv-btn ${g ? 'nv-btn-quieto' : 'nv-btn-principal'} u-w100 rc-vai" data-a="rcVai" ${certo ? '' : 'disabled'}>${!certo ? 'Escolhe o dia da volta' : ate ? 'Recolher até ' + rcData(ate + 12 * M.HORA) : 'Recolher até eu chamar'}</button>`}</div></div>`;
+}
+function rcAbre(id) { const x = rotAcha(id); if (!x) return; const g = rcDe(id); V.quando = null; V.rotFolha = null; V.lemFolha = null; V.recolhe = { id, modo: g ? (g.ate ? 'dia' : 'chamar') : 'semana', dia: g && g.ate ? dataIso(g.ate + 12 * M.HORA) : '', junto: [] }; render(true); }
+function rcFaz(ids, ate) { // o de hoje já foi feito? então recolhe a partir de amanhã
+  const t = agora(), h = M.inicioDoDia(t), k = M.chaveDia(t), ok = new Set(M.validos(S.eventos).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou') && M.chaveDia(e.em) === k).map((e) => e.pid)), dono = rotAcha(ids[0]);
+  mudarCfg(semEmo(dono.tit) + (ids.length > 1 ? ' e mais ' + (ids.length - 1) : '') + (ate ? ': recolhi até ' + rcData(ate + 12 * M.HORA) + '. Volta sozinha.' : ': recolhi. Volta quando tu chamar.'), () => ids.forEach((id, i) => { const x = rotAcha(id); if (!x || (ate && ate <= h)) return; const v = x.o.guarda, de = v && v.de <= h && (!v.ate || v.ate > h) ? v.de : ok.has(id) || (x.k === 'a' && ok.has(x.raiz.id)) ? h + DIA + 6 * M.HORA : h; x.o.guarda = Object.assign({ de: M.inicioDoDia(de + (de === h ? 12 * M.HORA : 6 * M.HORA)), ate }, i ? { com: ids[0] } : {}); }));
+  V.janCache = null;
+}
+function rcVolta(id) { // volta agora, e quem foi recolhido junto volta também
+  const h = M.inicioDoDia(agora()), x = rotAcha(id); if (!x) return; const g = rcDe(id), lider = (g && g.com) || (x.k === 'v' && !x.o.guarda ? x.raiz.id : id), todos = S.cfg.passos.map((p) => p.id).concat(...S.cfg.ancoras.map((a) => [a.id, a.id + '-volta'])).filter((k) => { const y = rotAcha(k); return y && y.o && y.o.guarda && (k === lider || k === id || y.o.guarda.com === lider); });
+  mudarCfg(semEmo(rotAcha(lider).tit) + ' voltou pro fio.', () => todos.forEach((k) => { const o = rotAcha(k).o; if (o.guarda.de < h) o.guarda.ate = h; else delete o.guarda; })); V.janCache = null;
+}
+// Duas semanas depois da volta, o aviso de recolhido já não serve pra nada (até lá, os dias que passaram continuam contando a história certa).
+function rcLimpa() { const lim = M.inicioDoDia(agora()) - 14 * DIA; let n = 0; S.cfg.passos.concat(S.cfg.ancoras, S.cfg.ancoras.map((a) => a.volta)).forEach((o) => { if (o && o.guarda && o.guarda.ate && o.guarda.ate < lim) { delete o.guarda; n++; } }); return n; }
 
 const diaExc = () => M.chaveDia(agora() + (V.exc || 0) * DIA);
 function vExcecao() {
@@ -2581,7 +2624,7 @@ function vLembretes() {
     return `<div class="ct-vez hz-vez"><svg aria-hidden="true">${Novelo.la('vem', q)}${Novelo.la('foi', v)}</svg><span class="hz-hoje" aria-hidden="true" style="top:${(y(34) - 15).toFixed(1)}px">${Novelo.novelo({ tamanho: 'sm', parado: true })}<small>hoje</small></span>
       <article class="pt-hero hz-hero area-${esc(prox.area || 'pessoal')} ${hzLembra(prox) ? 'is-lembra' : ''} ${prox.n <= 1 ? 'is-perto' : ''}" aria-label="O mais perto: ${esc(hzNome(prox))}"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i>
       <button class="pt-hero-abre" ${hzAbre(prox)} aria-label="${esc(hzNome(prox))}. Abrir"><span class="ct-im"><span class="vr-emo">${hzEmo(prox)}</span></span><span class="ct-txt"><span class="hz-hero-chip">${prox.n > 1 && prox.n < 7 ? 'daqui a ' + prox.n + ' dias' : hzFalta({ data: prox.dia }, hoje)}${prox.ate ? ', ou antes' : ''}</span><span class="cartao-tit">${esc(hzNome(prox))}</span><span class="ct-sub">${DIA_CURTO[d.getDay()]}, ${d.getDate()} de ${HZ_CURTO[d.getMonth()]}${prox.hora ? ' · ' + hTxt(prox.hora) : ''}</span></span></button>
-      ${hzLembra(prox) ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="lemAntesTarefa" data-v="${esc(prox.id)}">+ Tarefa antes</button><button class="nv-btn nv-btn-quieto" data-a="lemVirar" data-v="${esc(prox.id)}">Virar tarefa</button></div>` : String(prox.id).startsWith('cap-') ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="hzHoje" data-p="${esc(prox.id)}">Trazer pra hoje</button><button class="nv-btn nv-btn-quieto" data-a="quandoAbrir" data-p="${esc(prox.id)}">Mudar o dia</button></div>` : ''}</article></div>`; })() : '';
+      ${prox.k === 'volta' ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="rcVolta" data-v="${esc(prox.id)}">Voltar agora</button><button class="nv-btn nv-btn-quieto" data-a="recolhe" data-v="${esc(prox.id)}">Mudar o dia</button></div>` : hzLembra(prox) ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="lemAntesTarefa" data-v="${esc(prox.id)}">+ Tarefa antes</button><button class="nv-btn nv-btn-quieto" data-a="lemVirar" data-v="${esc(prox.id)}">Virar tarefa</button></div>` : String(prox.id).startsWith('cap-') ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="hzHoje" data-p="${esc(prox.id)}">Trazer pra hoje</button><button class="nv-btn nv-btn-quieto" data-a="quandoAbrir" data-p="${esc(prox.id)}">Mudar o dia</button></div>` : ''}</article></div>`; })() : '';
   return `<p class="hz-sub">foto é pra fazer. bilhete é só pra lembrar.</p>
     ${!ls.length && !comData.length ? Novelo.vazio({ titulo: 'nada no horizonte', texto: 'Médico, aniversário, tarefa com dia: toca no + e pendura aqui.' }) : ''}
     ${hero}<div class="hz-tela" id="hz-fio">${trecho('nos próximos dias', resto.filter((x) => x.n < 7))}${trecho('mais pra frente', resto.filter((x) => x.n >= 7 && x.n < 31), 'is-medio')}${trecho('lá longe', resto.filter((x) => x.n >= 31), 'is-longe')}${trecho('toda semana', semana.map((l) => ({ k: 'lembrete', id: l.id, titulo: l.texto, area: l.area, dias: l.dias, hora: l.hora || null })))}</div>
@@ -2843,6 +2886,7 @@ function vFolhaAberta() {
   if (V.jaVolto) return vJaVolto();
   if (V.editEtapa) return vEditorEtapa();
   if (V.editTimer !== null && V.editTimer !== undefined) return vEditorTimer();
+  if (V.recolhe) return vRecolhe();
   if (V.troca) return vTroca();
   if (V.exc !== null && V.exc !== undefined) return vExcecao();
   if (V.captura) return vMais();
@@ -3010,7 +3054,7 @@ function trilhar() { // V.trilha: as telas por onde se passou até aqui (a prime
 }
 // Etapas da ficha já andadas (a ficha de editar pode abrir direto numa etapa: dali pra trás é fechar)
 function etapasAtras(f) { let p = +f.dataset.passo || 1, n = 0; const q = f.querySelector('input[name=f-quando]:checked'), ini = f.dataset.form === 'ficha' ? V.fichaIni || 1 : 1; while (p > ini && n < 6) { p = p === 4 && q && q.value === 'mira' ? 2 : p - 1; n++; } return n; }
-const FOLHAS = ['bilhetes', 'rotFolha', 'troca', 'pinFolha', 'fioCurto', 'fioLongo', 'pausa', 'editMissao', 'ciclo', 'ativasFolha', 'areaEd', 'kitEd', 'atrito', 'motivo', 'confirma', 'quando', 'maisCartao', 'item', 'lemFolha', 'timerVivo', 'regMeta', 'verRegistros', 'verDia', 'editHoje', 'kitExtra', 'kitFolha', 'noite', 'jaVolto', 'editEtapa', 'captura'];
+const FOLHAS = ['bilhetes', 'rotFolha', 'troca', 'recolhe', 'pinFolha', 'fioCurto', 'fioLongo', 'pausa', 'editMissao', 'ciclo', 'ativasFolha', 'areaEd', 'kitEd', 'atrito', 'motivo', 'confirma', 'quando', 'maisCartao', 'item', 'lemFolha', 'timerVivo', 'regMeta', 'verRegistros', 'verDia', 'editHoje', 'kitExtra', 'kitFolha', 'noite', 'jaVolto', 'editEtapa', 'captura'];
 const veuDeCima = () => [...document.querySelectorAll('#camada .veu')].pop() || null;
 const versoNoPainel = () => S.aba === 'hoje' && V.verso && document.querySelector('#tela #cartao.is-verso, #tela #cartao .is-verso');
 function camadas() { // quantos degraus tem por cima da tela
@@ -3887,6 +3931,13 @@ document.addEventListener('click', (ev) => {
     tcVai: () => { const q = V.troca, f = tcFinal(q), k = M.NOME_MODELO[tcPadrao(q.ms)] + '>' + M.NOME_MODELO[q.para], junta = (velho, viu, agoraSim) => (velho || []).filter((id) => !viu.includes(id)).concat(agoraSim), l = (S.cfg.trocaLembra || {})[k] || {}, noDia = tcNoDia(q.ms).map((x) => x.id);
       S.cfg.trocaLembra = Object.assign({}, S.cfg.trocaLembra, { [k]: { fica: junta(l.fica, q.sai, q.sai.filter((id) => q.vira.includes(id))), nao: junta(l.nao, q.entra, q.entra.filter((id) => q.vira.includes(id))), sai: junta(l.sai, noDia, q.mais) } }); salvarCfg();
       vibrar(12); tcAnima(); tcFaz(q.ms, q.para, f.sai, f.entra); },
+    recolhe: () => rcAbre(el.dataset.v || el.dataset.p),
+    rcFecha: () => { V.recolhe = null; render(true); },
+    rcModo: () => { V.recolhe.modo = el.dataset.v; vibrar(6); render(true); if (el.dataset.v === 'dia' && !V.recolhe.dia) { const i = $('rc-dia'); if (i) { i.focus(); try { i.showPicker(); } catch (e) {} } } },
+    rcPreso: () => aviso('Essa anda junto com ela. Vai e volta com ela.'),
+    rcJunta: () => { const q = V.recolhe, id = el.dataset.v; q.junto = q.junto.includes(id) ? q.junto.filter((x) => x !== id) : q.junto.concat(id); vibrar(6); render(true); },
+    rcVai: () => { const q = V.recolhe, ate = rcAte(q), j = rcJunto(q.id), x = rotAcha(q.id), ids = [q.id].concat(x.k === 'a' && x.raiz.volta ? [x.raiz.id + '-volta'] : [], j.vai.filter((k) => S.cfg.passos.some((p) => p.id === k)), q.junto); vibrar(12); tcAnima(); V.recolhe = null; rcFaz(ids.concat(...q.junto.map((k) => rcJunto(k).vai)).filter((k, i, l) => l.indexOf(k) === i), ate); },
+    rcVolta: () => { const id = el.dataset.v; V.recolhe = null; V.rotFolha = null; vibrar(12); rcVolta(id); },
     fecharAnc: () => { V.editarAnc = null; V.preAnc = null; render(true); },
     removerAnc: () => {
       const a = S.cfg.ancoras.find((x) => x.id === el.dataset.v); if (!a) return;
@@ -4147,6 +4198,7 @@ document.addEventListener('change', (ev) => { if (ev.target && ev.target.name ==
   previaFicha(); }, true));
 document.addEventListener('change', (ev) => {
   if (ev.target.id === 'trazerArq') { const f = ev.target.files && ev.target.files[0]; if (!f) return; const r = new FileReader(); r.onload = () => trazerPacote(r.result); r.onerror = () => aviso('não consegui ler esse arquivo'); r.readAsText(f); ev.target.value = ''; return; }
+  if (ev.target.id === 'rc-dia' && V.recolhe) { const v = ev.target.value; V.recolhe.dia = v && M.inicioDoDia(new Date(v + 'T12:00').getTime()) > M.inicioDoDia(agora()) ? v : ''; render(true); return; }
   if (ev.target.dataset && ev.target.dataset.rth && V.rotFolha) { if (ev.target.value) V.rotFolha[ev.target.dataset.rth] = ev.target.value; render(true); return; }
   if (ev.target.name === 'ed-rep') { const box = ev.target.closest('.repete'); if (box) box.dataset.modo = ev.target.value; const fi = ev.target.closest('.ficha'); if (fi) fi.dataset.rep = ev.target.value; return; }
   if (ev.target.name === 'f-quando') { const f = ev.target.closest('form.em-etapas'); if (f && f.dataset.passo === '2') setTimeout(() => etPasso(f, ev.target.value === 'mira' ? 4 : 3), 160); }
@@ -4354,7 +4406,7 @@ document.addEventListener('submit', (ev) => {
     document.activeElement.blur(); salvarCfg(); voltaCfg(nome + ' entrou na agenda.');
   }
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (emojisFecha()) return; V.bilhetes = false; if (V.troca) { V.troca = null; render(true); return; } if (V.rotFolha) { const f = document.querySelector('.rt-folha'); if (f) f.parentElement.click(); return; } V.lemFolha = null; V.confirma = null; V.motivo = null; V.ativasFolha = false; V.avisoFim = null; V.avisoHora = null; V.areaEd = null; V.areaRasc = null; V.maisCartao = null; V.captura = false; V.editar = null; V.editarAnc = null; V.exc = null; V.editCap = null; V.editTimer = null; V.kitFolha = null; V.noite = null; V.jaVolto = null; V.editEtapa = null; V.editEvento = null; V.editHoje = null; V.kitExtra = null; V.verDia = false; V.timerVivo = null; V.verRegistros = false; V.regMeta = null; V.corrigir = null; V.ciclo = null; V.editProjeto = null; V.editMissao = null; V.capVirar = null; V.pausa = null; if (V.item) { const y = V.item.y; V.item = null; setTimeout(() => window.scrollTo(0, y), 0); } render(true); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (emojisFecha()) return; V.bilhetes = false; if (V.recolhe) { V.recolhe = null; render(true); return; } if (V.troca) { V.troca = null; render(true); return; } if (V.rotFolha) { const f = document.querySelector('.rt-folha'); if (f) f.parentElement.click(); return; } V.lemFolha = null; V.confirma = null; V.motivo = null; V.ativasFolha = false; V.avisoFim = null; V.avisoHora = null; V.areaEd = null; V.areaRasc = null; V.maisCartao = null; V.captura = false; V.editar = null; V.editarAnc = null; V.exc = null; V.editCap = null; V.editTimer = null; V.kitFolha = null; V.noite = null; V.jaVolto = null; V.editEtapa = null; V.editEvento = null; V.editHoje = null; V.kitExtra = null; V.verDia = false; V.timerVivo = null; V.verRegistros = false; V.regMeta = null; V.corrigir = null; V.ciclo = null; V.editProjeto = null; V.editMissao = null; V.capVirar = null; V.pausa = null; if (V.item) { const y = V.item.y; V.item = null; setTimeout(() => window.scrollTo(0, y), 0); } render(true); } });
 
 if (S.pronto) passivo('app.aberto', {}); // uma vez por abertura real da página
 // ---------- Alarme do timer: som, vibração e tela acesa ----------
@@ -4387,6 +4439,6 @@ function segurarTela(precisa) { // com timer de fogo ligado, a tela não apaga: 
   try { if (precisa && !document.hidden && !travaTela && !travaNao && navigator.wakeLock) { travaNao = true; navigator.wakeLock.request('screen').then((w) => { travaTela = w; travaNao = false; w.addEventListener('release', () => { travaTela = null; }); }).catch(() => { setTimeout(() => { travaNao = false; }, 60000); }); }
     else if (!precisa && travaTela) { const w = travaTela; travaTela = null; w.release().catch(() => {}); } } catch (e) {}
 }
-render(true); alarmeDoTimer();
+if (rcLimpa()) salvarCfg(); render(true); alarmeDoTimer();
 setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); }, 1000);
 }

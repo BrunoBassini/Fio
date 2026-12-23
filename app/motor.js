@@ -657,7 +657,7 @@
     capturas(eventos).filter((c) => !c.feita && c.prazo !== null && !noDia.has('cap-' + c.cid)).forEach((c) => poe('tarefa', 'cap-' + c.cid, c.titulo, c.prazo, c.hora, c.area, { ate: !!c.ate }));
     (CFG.passos || []).filter((p) => p.data && p.ativo !== false).forEach((p) => poe('tarefa', p.id, p.titulo, p.data, p.hora, p.area));
     (CFG.ancoras || []).filter((a) => a.data).forEach((a) => poe('saida', a.id, a.nome, a.data, a.hora, a.area));
-    const volta = (id, nome, x, hora, area) => { if (x && x.guarda && x.guarda.ate && !x.guarda.com) poe('volta', id, nome, x.guarda.ate, hora, area); }; // o que tá recolhido: o dia em que volta
+    const volta = (id, nome, x, hora, area) => { if (!x || !x.guarda || !x.guarda.ate || x.guarda.com) return; let q = x.guarda.ate; const ds = x.dias || null; if (ds && ds.length) for (let i = 0; i < 7 && !ds.includes(diaSemana(q + VIRADA)); i++) q = inicioDoDia(q + DIA + 2 * VIRADA); poe('volta', id, nome, q, hora, area); }; // o que tá recolhido: o dia em que volta
     (CFG.passos || []).filter((p) => !p.data && p.ativo !== false).forEach((p) => volta(p.id, p.titulo, p, p.hora, p.area)); (CFG.ancoras || []).filter((a) => !a.data).forEach((a) => { volta(a.id, a.nome, a, a.hora, a.area); volta(a.id + '-volta', (a.volta || {}).nome, a.volta, (a.volta || {}).hora, a.area); });
     for (let i = 1; i < 7; i++) { const dia = base + i * DIA + VIRADA; // o que se repete toda semana: só a próxima vez
       (CFG.lembretes || []).filter((l) => !l.data && lembreteNoDia(l, dia)).forEach((l) => poe('lembrete', l.id, l.texto, inicioDoDia(dia), l.hora, l.area, { semanal: true }));

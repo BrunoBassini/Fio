@@ -1535,3 +1535,19 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .tc-volta .nv-fala{flex:1;min-width:0;font-size:16px;line-height:21px}.tc-volta .link-quieto{flex:none;padding:0;margin:0}
 .troca-modelo>span{margin-left:4px}
 @media (prefers-reduced-motion:reduce){.tc-foto.virou{animation:none}}
+
+/* ---------- (97) Recolher do varal ---------- */
+.rt-foto.is-guarda{background:color-mix(in srgb,var(--papel) 24%,var(--bg));color:var(--ink-muted);box-shadow:none}
+.rt-foto.is-guarda .vr-emo{filter:grayscale(1) brightness(.72);opacity:.6}.rt-foto.is-guarda em b{color:var(--ink-muted)}.rt-foto.is-guarda em i,.rt-foto.is-guarda.is-per em i{color:var(--ink)}
+.rc-linha{height:134px}.rc-linha span.rt-foto{cursor:default}
+.rc-quando .nv-chip{flex:1 1 auto;justify-content:center}
+.rc-dia{display:grid;gap:6px}
+.rc-junto{display:flex;flex-wrap:wrap;gap:8px}
+.rc-c{display:inline-flex;align-items:center;gap:9px;min-height:46px;padding:0 16px 0 13px;border:0;border-radius:23px;background:var(--surface-raised);color:var(--ink);font:inherit;font-size:15px;font-weight:700;cursor:pointer}
+.rc-c i{width:18px;height:18px;border-radius:6px;box-shadow:inset 0 0 0 2px var(--ink-muted);display:grid;place-items:center;font-size:12px;font-style:normal;font-weight:900;line-height:1}
+.rc-c.is-on i{background:var(--ink);color:var(--bg);box-shadow:none}
+.rc-c.is-preso{color:var(--ink-muted)}.rc-c.is-preso i{background:var(--ink-muted)}
+.rc-vai{margin-top:6px}
+.rc-ta{display:flex;align-items:center;justify-content:space-between;gap:12px}
+.tc-indo .rc-linha .rt-foto{animation:rcSobe .5s cubic-bezier(.6,0,.8,.3) both}
+@keyframes rcSobe{0%{transform:none}30%{transform:translateY(8px) rotate(-4deg)}100%{transform:translateY(-120px) rotate(10deg);opacity:0}}
