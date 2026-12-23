@@ -1,0 +1,48 @@
+name: teste do aviso
+on:
+  push:
+    branches: [android]
+permissions:
+  contents: write
+jobs:
+  monta:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with: { distribution: temurin, java-version: '17' }
+      - uses: actions/cache@v4
+        with: { path: chave, key: chave-teste-1 }
+      - name: monta
+        id: monta
+        shell: bash
+        run: |
+          mkdir -p provas; ls "$ANDROID_HOME/platforms" "$ANDROID_HOME/build-tools" > provas/sdk.txt 2>&1 || true
+          bash monta.sh ${{ github.run_number }} 2>&1 | tee provas/monta.txt; exit ${PIPESTATUS[0]}
+      - name: liga o acelerador
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
+      - name: prova num Android de mentira
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 36
+          target: google_apis
+          arch: x86_64
+          profile: pixel_7
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          disable-animations: true
+          script: bash -c "python3 prova.py 2>&1 | tee provas/prova.txt; exit \${PIPESTATUS[0]}"
+      - name: guarda o app
+        if: success()
+        env: { GH_TOKEN: '${{ github.token }}' }
+        run: |
+          gh release view teste-aviso >/dev/null 2>&1 || gh release create teste-aviso --target android --prerelease --title "fio · teste do aviso" --notes "Só um teste: vê se o aviso toca com o celular bloqueado."
+          gh release upload teste-aviso fio-teste.apk --clobber
+      - name: guarda as provas
+        if: always()
+        run: |
+          git config --global user.name fio; git config --global user.email fio@users.noreply.github.com
+          mkdir -p /tmp/p && cp -r provas /tmp/p/ && cd /tmp/p && git init -q -b android-provas && git add -A && git commit -qm "provas ${{ github.run_number }}"
+          git push -qf "https://x-access-token:${{ github.token }}@github.com/${{ github.repository }}.git" android-provas
