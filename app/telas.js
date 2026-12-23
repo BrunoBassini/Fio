@@ -210,7 +210,6 @@ function quemCostuma() {
   const l = (S.cfg.lembretes || []).find((x) => x.efeito && ok(x.efeito.quem)); if (l) return l.efeito.quem;
   const a = (S.cfg.ancoras || []).find((x) => x.volta && ok(x.volta.outro)); return a ? a.volta.outro : 'outra pessoa';
 }
-function lemQuemVai(v) { V.lemQuem = v; }
 function nomeDaFamilia() { const n = Object.values(M.nomesDaCasa()).filter((x) => x.area === 'familia').sort((a, b) => b.n - a.n)[0]; return n ? n.nome : ''; }
 if (!S.cfg.areaAntiga) { S.cfg.areaAntiga = true; const lim = new Date(2026, 11, 15).getTime(); // anotado antigo com área que não existe mais: vai pra Família (uma vez)
   S.eventos.forEach((e) => { if (e.area && e.em < lim && !AREAS[e.area] && !NOME_AREA[e.area] && AREAS.familia) e.area = 'familia'; }); }
@@ -1451,22 +1450,26 @@ function botaoDosKits(ids, t, rotuloFalta) {
   if (ks.every((k) => k.pronto)) return `<div class="nv-btn nv-btn-secundario kit-ok" role="status"${w}>Tudo certo. Boa!</div>`;
   return `<button class="nv-btn nv-btn-principal"${w} data-a="pronto" data-v="${ids.join(',')}">Pronto, pode ir</button>`;
 }
-// Lembrete com efeito: "hoje é com outra pessoa" tira a perna (busca) do seu dia naquela data.
-function vLemEfeito() {
-  const ivs = S.cfg.ancoras.filter((a) => a.volta);
-  if (!ivs.length) return '';
-  return `<span class="nv-rotulo">Muda alguém da rotina nesse dia?</span><div class="nv-escolhas cap-quando" role="group" aria-label="Muda a rotina">${chipSel(!V.lemEf, 'data-a="lemEf" data-v=""', 'Não')}${ivs.map((a) => chipSel(V.lemEf === a.id, `data-a="lemEf" data-v="${a.id}"`, esc(a.volta.nome))).join('')}</div>
-    ${V.lemEf ? `<label class="rot" for="lemQuem">Quem faz nesse dia</label><input class="campo" id="lemQuem" value="${esc(V.lemQuem || quemCostuma())}" oninput="lemQuemVai(this.value)">` : ''}`;
-}
 // O lembrete é um bilhete de papel: escreve em cima dele, e a frase embaixo diz quando (100). Mesmo jeito da tarefa.
 const LEM_ANTES = [[3, '3 dias antes'], [7, 'uma semana antes'], [30, 'um mês antes']], lemAntesTxt = (n) => (LEM_ANTES.find((x) => x[0] === n) || [0, n + ' dias antes'])[1];
 function lemEntra(l) { if (V.lemEd && V.lemEd.id === l.id) return;
   V.lemEd = { id: l.id, texto: tiraEmoji(l.texto) || l.texto, emo: pegaEmoji(l.texto) || (l.semEmoji ? '' : undefined), modo: l.data ? 'data' : 'semana', data: l.data ? hzDiaDe(l) : M.inicioDoDia(agora()) + DIA, hora: l.hora || '', dias: (l.dias || (l.data ? [new Date(l.data).getDay()] : [])).slice(), antes: l.antes || 6, area: l.area || '', vou: l.vou ? l.vouModo || 'idaVolta' : 'nao', desloc: l.desloc === undefined ? 20 : l.desloc, ef: l.efeito ? l.efeito.aid : '', quem: l.efeito ? l.efeito.quem : '', aba: null, mexeu: false }; }
+// Bilhete novo (107): V.lemNovo guarda só o que o dedo escolheu; o resto segue o que a pessoa escreve.
+function lemDoMais(q) { const N = V.lemNovo = V.lemNovo || {}, d = (k, v) => (N[k] !== undefined ? N[k] : v), ef = d('ef', '');
+  return { texto: V.capTexto || '', emo: (V.pd || {}).emo, modo: d('modo', q.lem.modo), data: d('data', q.lem.data), hora: d('hora', q.hora || ''), dias: d('dias', q.lem.dias).slice(), antes: d('antes', 7), area: d('area', V.capArea || (q.area !== 'casa' ? q.area || '' : '')), vou: d('vou', 'nao'), desloc: d('desloc', 20), ef, quem: d('quem', ef ? quemCostuma() : ''), aba: N.aba || null }; }
+const lemGuarda = () => V.lemEd || (V.captura ? (V.lemNovo = V.lemNovo || {}) : null), lemVale = () => V.lemEd || (V.captura ? lemDoMais(capLer()) : null);
+function lemPoeNo(l, E) { // grava as escolhas no lembrete; o que ele tinha a mais (nota, já virou tarefa) fica
+  if (E.emo === '') l.semEmoji = true; else delete l.semEmoji; if (E.area) l.area = E.area; ['dias', 'data', 'hora', 'antes', 'vou', 'vouModo', 'desloc', 'efeito'].forEach((k) => { delete l[k]; });
+  if (E.hora) l.hora = E.hora; if (E.ef) l.efeito = { aid: E.ef, perna: 'volta', quem: String(E.quem || '').trim() || quemCostuma() };
+  if (E.modo === 'semana') { l.dias = E.dias.slice(); return; } l.data = E.data; l.antes = E.antes; if (E.hora && E.vou !== 'nao') { l.vou = true; if (E.vou === 'periodo') l.vouModo = 'periodo'; l.desloc = E.desloc; }
+}
 function lemSolta() { const E = V.lemEd; V.lemEd = null; if (!E.mexeu || E.salvou) return; V.toast = { texto: 'Fechei sem mudar o bilhete.', acao: 'Voltar pra ele', ate: Date.now() + 6000 }; V.desfazerFn = () => { V.lemEd = E; V.lemFolha = E.id; render(true); }; }
 function lemFrase(E) {
   const b = edParte(E.aba), L = [], ivs = S.cfg.ancoras.filter((a) => a.volta), ef = ivs.find((a) => a.id === E.ef), pt = /^(sábado|domingo)/.test(falaDias(E.dias)) ? 'todo ' : /^todo dia/.test(falaDias(E.dias)) ? '' : /^segunda a sexta/.test(falaDias(E.dias)) ? 'de ' : 'toda ';
-  if (E.modo === 'semana') L.push(E.dias.length ? pt + b('quando', falaDias(E.dias)) : b('quando', 'escolhe um dia'));
-  else { L.push(b('quando', edDiaTxt(E.data)) + ', ' + (E.hora ? 'às ' + b('hora', hTxt(E.hora)) : b('hora', 'sem hora'))); L.push('te lembro ' + b('antes', lemAntesTxt(E.antes))); if (E.hora) L.push(b('vou', E.vou === 'nao' ? 'não preciso ir até lá' : 'vou até lá' + (E.vou === 'periodo' ? ' e fico' : ', vou e volto'))); if (ivs.length) L.push(ef ? b('efeito', (E.quem || 'outra pessoa') + ' faz "' + semEmo(ef.volta.nome) + '"') : 'a rotina ' + b('efeito', 'não muda') + ' nesse dia'); }
+  const hora = E.hora ? ', às ' + b('hora', hTxt(E.hora)) : ', ' + b('hora', 'sem hora');
+  if (E.modo === 'semana') L.push((E.dias.length ? pt + b('quando', falaDias(E.dias)) : b('quando', 'escolhe um dia')) + hora);
+  else { L.push(b('quando', edDiaTxt(E.data)) + hora); L.push('te lembro ' + b('antes', lemAntesTxt(E.antes))); if (E.hora) L.push(b('vou', E.vou === 'nao' ? 'não preciso ir até lá' : 'vou até lá' + (E.vou === 'periodo' ? ' e fico' : ', vou e volto'))); }
+  if (ivs.length && (ef || E.modo !== 'semana' || E.dias.length)) L.push(ef ? b('efeito', (E.quem || 'outra pessoa') + ' faz "' + semEmo(ef.volta.nome) + '"') : 'a rotina ' + b('efeito', 'não muda') + (E.modo === 'semana' && E.dias.length > 1 ? ' nesses dias' : ' nesse dia'));
   if (AREAS[E.area]) L.push('é de ' + b('area', AREAS[E.area])); else L.push(b('area', 'sem área'));
   return L.map((x) => `<p>${x}</p>`).join('');
 }
@@ -1474,19 +1477,29 @@ function lemFrase(E) {
 const lemEmoDe = (escolhido, texto, nome) => (escolhido !== undefined ? escolhido : pegaEmoji(texto || '') || emojiDoTexto(nome === undefined ? texto || '' : nome)), comEmoji = (emo, texto) => ((emo ? emo + ' ' : '') + tiraEmoji(texto)).trim();
 const blEmo = (id, a, emo) => `<button type="button" class="bl-emo ${emo ? '' : 'is-vazio'}" id="${id}" data-a="${a}" aria-haspopup="dialog" aria-label="${emo ? 'Trocar o emoji' : 'Escolher um emoji'}">${emo || '+'}</button>`;
 function blEmoPoe(id, emo) { const b = $(id); if (!b) return; if (b.textContent !== (emo || '+')) { b.textContent = emo || '+'; if (emo) rtAnima(b, [{ scale: 0.5 }, { scale: 1.18, offset: 0.6 }, { scale: 1 }], { duration: 320, easing: 'ease-out' }); } b.classList.toggle('is-vazio', !emo); b.setAttribute('aria-label', emo ? 'Trocar o emoji' : 'Escolher um emoji'); }
-function lemSync() { const E = V.lemEd; if (!E || !$('leFrase')) return; $('leFrase').innerHTML = lemFrase(E); blEmoPoe('leEmo', lemEmoDe(E.emo, E.texto)); const ok = $('leOk'), pode = !!tiraEmoji(E.texto).trim() && (E.modo === 'data' || E.dias.length > 0); ok.disabled = !pode; ok.textContent = pode ? 'Pronto' : E.texto.trim() ? 'Escolhe um dia' : 'Escreve o bilhete'; const f = document.querySelector('.lem-folha'); if (f) f.classList.toggle('mexeu', E.mexeu); }
-function vLemFolha() {
-  const l = (S.cfg.lembretes || []).find((x) => x.id === V.lemFolha); if (!l) { V.lemFolha = null; return ''; } lemEntra(l);
-  const E = V.lemEd, id = esc(l.id), ch = (k, v, txt, on) => `<button type="button" class="nv-chip is-escolha ${on ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${on}" data-a="lemPoe" data-k="${k}" data-v="${v}">${txt}</button>`, ivs = S.cfg.ancoras.filter((a) => a.volta);
+// Só troca a frase quando ela muda mesmo: sair de um campo tocando nela não pode comer o toque.
+function fraseMuda(id, html) { const el = $(id), d = document.createElement('div'); d.innerHTML = html; if (el.innerHTML !== d.innerHTML) el.innerHTML = d.innerHTML; }
+const lemPode = (E) => !!tiraEmoji(E.texto).trim() && (E.modo === 'data' || E.dias.length > 0), LEM_DICA = 'só pra lembrar: sem botão e sem cobrança.';
+const lemLeu = (E, titulo) => (tiraEmoji(E.texto).trim() ? `<b>${esc(tiraEmoji(titulo))}</b> · ${esc(E.modo === 'semana' ? (E.dias.length ? falaDias(E.dias) : 'escolhe um dia') : edDiaTxt(E.data))}${E.hora ? ', às ' + hTxt(E.hora) : ''}` : 'escreve do teu jeito: “prova sexta às 10h”');
+function lemNovoSync(escrevendo) { const q = capLer(), f = document.querySelector('form.lem-novo'); if (!f || q.dest !== 'lembrete') return; const N = V.lemNovo || {}; if (escrevendo && N.aba) { N.aba = null; const a = f.querySelector('.ed-ab'); if (a) a.outerHTML = '<p class="ed-dica"></p>'; } const E = lemDoMais(q), ok = $('capOk'), dica = f.querySelector('.ed-dica');
+  fraseMuda('leFrase', lemFrase(E)); $('lemLeu').innerHTML = lemLeu(E, q.titulo); blEmoPoe('capEmo', capEmoDe(q)); if (dica) dica.textContent = tiraEmoji(E.texto).trim() ? 'toca no que tu quer mudar.' : LEM_DICA; ok.disabled = !lemPode(E); ok.textContent = lemPode(E) || !tiraEmoji(E.texto).trim() ? 'Guardar lembrete' : 'Escolhe um dia'; }
+function lemSync() { const E = V.lemEd; if (!E) { lemNovoSync(); return; } if (!$('leFrase')) return; fraseMuda('leFrase', lemFrase(E)); blEmoPoe('leEmo', lemEmoDe(E.emo, E.texto)); const ok = $('leOk'), pode = lemPode(E); ok.disabled = !pode; ok.textContent = pode ? 'Pronto' : E.texto.trim() ? 'Escolhe um dia' : 'Escreve o bilhete'; const f = document.querySelector('.lem-folha'); if (f) f.classList.toggle('mexeu', E.mexeu); }
+function lemCorpo(E, dica) { // a frase, e embaixo só a parte que a pessoa tocou
+  const ch = (k, v, txt, on) => `<button type="button" class="nv-chip is-escolha ${on ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${on}" data-a="lemPoe" data-k="${k}" data-v="${v}">${txt}</button>`, ivs = S.cfg.ancoras.filter((a) => a.volta);
   const abas = { quando: () => `<div class="nv-escolhas" role="group" aria-label="Quando">${ch('modo', 'data', 'num dia', E.modo === 'data')}${ch('modo', 'semana', 'toda semana', E.modo === 'semana')}</div>${E.modo === 'data' ? diaCampo('le-data', dataIso(E.data)) : `<div class="rt-dias" role="group" aria-label="Dias">${ordemSemana().map((d) => `<button type="button" data-a="lemPoe" data-k="dia" data-v="${d}" aria-pressed="${E.dias.includes(d)}" aria-label="${M.NOME_DIA[d]}">${DIA_CURTO[d]}</button>`).join('')}</div>`}`,
     hora: () => horaCampo('le-hora', E.hora, '', { vazio: 'sem hora' }), antes: () => `<div class="nv-escolhas">${LEM_ANTES.map(([n, r]) => ch('antes', n, r, E.antes === n)).join('')}</div>`,
     vou: () => `<div class="nv-escolhas">${ch('vou', 'nao', 'não preciso ir', E.vou === 'nao')}${ch('vou', 'idaVolta', 'vou e volto', E.vou === 'idaVolta')}${ch('vou', 'periodo', 'vou e fico lá', E.vou === 'periodo')}</div>${E.vou === 'nao' ? '' : `<span class="rot">Quanto tempo de caminho?</span><div class="nv-escolhas">${[0, 10, 20, 30, 45].map((n) => ch('desloc', n, n ? n + ' min' : 'sem caminho', E.desloc === n)).join('')}</div>`}`,
     efeito: () => `<div class="nv-escolhas">${ch('ef', '', 'não muda', !E.ef)}${ivs.map((a) => ch('ef', a.id, esc(semEmo(a.volta.nome)), E.ef === a.id)).join('')}</div>${E.ef ? `<label class="rot" for="le-quem">Quem faz nesse dia?</label><input class="campo" id="le-quem" value="${esc(E.quem)}" placeholder="quem busca">` : ''}`,
     area: () => `<div class="pd-areas ed-areas">${Object.entries(AREAS).map(([k, n]) => `<button type="button" class="pd-op area-${k} ${E.area === k ? 'is-on' : ''}" aria-pressed="${E.area === k}" data-a="lemPoe" data-k="area" data-v="${k}"><i class="ar-dot" aria-hidden="true"></i>${esc(n)}</button>`).join('')}</div>` };
+  return `<div class="ed-frase" id="leFrase">${lemFrase(E)}</div>${E.aba && abas[E.aba] ? `<div class="ed-ab is-aberta" data-ab="${E.aba}">${abas[E.aba]()}</div>` : `<p class="ed-dica">${dica}</p>`}`;
+}
+function vLemFolha() {
+  const l = (S.cfg.lembretes || []).find((x) => x.id === V.lemFolha); if (!l) { V.lemFolha = null; return ''; } lemEntra(l);
+  const E = V.lemEd, id = esc(l.id);
   return `<div class="veu nv-veu" data-a="fecharLem"><form class="folha nv-folha pd-folha lem-folha ${E.mexeu ? 'mexeu' : ''}" data-form="bilhete" data-v="${id}" aria-label="Bilhete">
     <div class="pd-topo"><span class="nv-rotulo">bilhete, só pra lembrar</span><button type="button" class="ic-btn" data-a="fecharLem" aria-label="Fechar">✕</button></div>
     <div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete le-papel" id="pdFoto"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i><div class="bl-linha">${blEmo('leEmo', 'leEmoji', lemEmoDe(E.emo, E.texto))}<label class="sr" for="le-texto">O que é pra lembrar</label><textarea class="campo" id="le-texto" rows="1" enterkeyhint="done">${esc(E.texto)}</textarea></div>${l.nota ? `<p class="le-nota">${esc(l.nota)}</p>` : ''}</div></div>
-    <div class="ed-frase" id="leFrase">${lemFrase(E)}</div>${E.aba && abas[E.aba] ? `<div class="ed-ab is-aberta" data-ab="${E.aba}">${abas[E.aba]()}</div>` : '<p class="ed-dica">toca no que tu quer mudar.</p>'}
+    ${lemCorpo(E, 'toca no que tu quer mudar.')}
     ${l.virouTarefa ? '<p class="ed-dica">já virou tarefa desta vez. continua aqui porque repete toda semana.</p>' : ''}
     <div class="acoes-2 ${l.data ? 'de-2' : 'de-1'} le-acoes"><button type="button" class="nv-btn nv-btn-secundario" data-a="lemVirar" data-v="${id}">Virar tarefa</button>${l.data ? `<button type="button" class="nv-btn nv-btn-secundario" data-a="lemAntesTarefa" data-v="${id}">Tarefa antes</button>` : ''}</div>
     <div class="pd-pe"><button class="nv-btn nv-btn-principal u-w100" type="submit" id="leOk">Pronto</button><div class="ed-links"><button type="button" class="link" data-a="tirarLembrete" data-v="${id}">Rasgar o bilhete</button></div></div></form></div>`;
@@ -1653,7 +1666,7 @@ function edFrase(P) {
 }
 function edSync(P) {
   const E = V.ed, f = document.querySelector('form.ed-folha'), fi = f && f.querySelector('.pd-ficha'); if (!fi) return; if (P.quando === 'mira' && ['hora', 'jeito', 'volta', 'caminho'].includes(E.aba)) E.aba = 'quando'; if ((E.aba === 'volta' && P.formato !== 'idaVolta') || (E.aba === 'caminho' && P.formato === 'simples')) E.aba = 'jeito';
-  fi.dataset.aba = E.aba || ''; $('edFrase').innerHTML = edFrase(P); f.querySelectorAll('input[name="f-pinicio"]').forEach((i) => { i.checked = i.value === (V.pd.pinicio || 'toque'); });
+  fi.dataset.aba = E.aba || ''; fraseMuda('edFrase', edFrase(P)); f.querySelectorAll('input[name="f-pinicio"]').forEach((i) => { i.checked = i.value === (V.pd.pinicio || 'toque'); });
   const mod = E.mod && P.quando === 'semana' && P.formato === 'simples' && P.dias.slice().sort().join() === E.dias0; $('ed-rep-modelo').checked = mod; $('ed-rep-dias').checked = !mod;
   const c = V.pd.campos || {}, marc = (n) => [...f.querySelectorAll(`input[name="${n}"]:checked`)].map((i) => { const l = f.querySelector(`label[for="${i.id}"]`); return l ? l.textContent.trim().toLowerCase() : ''; }).filter(Boolean), so = P.formato === 'simples' || P.quando === 'mira';
   const tem = [c['ed-porque'] ? 'porquê' : '', c['ed-passo'] ? 'primeiro passo' : '', so && +c['ed-timer'] ? 'timer de ' + c['ed-timer'] + ' min' : '', so && c['ed-par'] ? 'junto com algo bom' : ''].concat(marc('ed-kit'), marc('ed-meta')).filter(Boolean);
@@ -3063,7 +3076,7 @@ function render(forcar) {
   document.querySelectorAll('details summary').forEach((s) => { if (abertos.includes(s.textContent)) s.parentElement.open = true; });
   { const tr = document.querySelector('.passou-trilho'); if (tr && V.passouIdx) { tr.scrollLeft = V.passouIdx * tr.clientWidth; pontosPassou(tr); } } // o deslize do "Passou" não volta pro começo
   if (V.ed) edLiga(); if (V.lemEd) { const s = $('pdFio'), W = s ? s.clientWidth : 0; if (W) s.innerHTML = Novelo.la('vem', `M-6 14C${W * 0.18} 28,${W * 0.3} 32,${W / 2} 33S${W * 0.82} 28,${W + 6} 14`); }
-  if (V.captura) { const c = $('capTexto'); if (c) { if (document.activeElement !== $('capData')) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } ligarCaptura(); } }
+  if (V.captura) { const c = $('capTexto'); if (c) { if (document.activeElement !== $('capData') && !(V.lemNovo && V.lemNovo.dedo)) { c.focus(); c.setSelectionRange(c.value.length, c.value.length); } ligarCaptura(); } }
   document.querySelectorAll('.hc-input').forEach(hcSync); document.querySelectorAll('.dc-input').forEach(dcSync); document.querySelectorAll('.nc-input').forEach(ncSync); previaFicha();
   V.ultimo = dev + tela + nav + camada; tickCrono(); vrDepois();
   viradaDeBloco();
@@ -3164,7 +3177,7 @@ function capLer() {
   const pronto = (S.cfg.timersProntos || []).find((x) => x.tipo === (maquina ? 'maquina' : 'cozinha'));
   const min = V.capMin || r.min || (pronto ? pronto.min : 10);
   const timerLido = lido0 === 'timer';
-  const lem = { modo: V.lemModo || (r.dias ? 'semana' : 'data'), dias: V.lemDias || r.dias || (r.prazo !== null ? [new Date(r.prazo).getDay()] : [new Date(t).getDay()]), data: V.capData || r.prazo || hoje + DIA };
+  const lem = { modo: r.dias ? 'semana' : 'data', dias: r.dias || (r.prazo !== null ? [new Date(r.prazo).getDay()] : [new Date(t).getDay()]), data: V.capData || r.prazo || (ctx.prazo > hoje ? ctx.prazo : hoje + DIA) };
   const fio = dest === 'tarefa' && prazo === hoje ? (V.capFio !== undefined ? V.capFio : ctx.fio || null) : null;
   const bloco = V.capBloco || (r.hora ? M.blocoDaHora(hoje + M.hm(r.hora) * MIN).id : M.blocoDaHora(t).id);
   return Object.assign(r, { pre, ateLido, lido: soLido !== null ? soLido : ctx.prazo !== undefined ? ctx.prazo : null, dest, quando: tipo, prazo, maquina, minTimer: Math.min(240, min), timerLido, lem, fio, bloco });
@@ -3184,7 +3197,6 @@ function capDica(q) {
   if (q.dest === 'tarefa') return '';
   if (!V.capTexto) return 'Escreve ou fala. Eu entendo o resto.';
   if (q.dest === 'timer') return q.maquina ? 'Avisa no fim e já põe "estender a roupa" no teu dia.' : 'Toca até tirar do fogo.';
-  if (q.dest === 'lembrete') return 'No dia, aparece no topo do Hoje. Antes, uma linha No horizonte. Sem botão e sem cobrança.';
   if (q.dest === 'meta') return 'Depois tu liga as tarefas que contam. Ligada, a meta aparece na tarefa, no cartão de agora e na Agenda.';
   if (q.quando === 'fila') return 'Sem data: espera no cesto, sem cobrança, até puxar.';
   return q.prazo === M.inicioDoDia(agora()) ? (q.fio ? 'Entra no fio, antes de sair.' : 'Entra no teu dia, na ordem.') : 'Aparece no teu dia ' + dataBr(q.prazo) + '.';
@@ -3334,34 +3346,28 @@ function pdCampo(i) {
   else { d.campos = d.campos || {}; if (n === 'nv-vdia') d.campos['nv-vdia:' + v] = i.checked; else if ((i.type === 'radio' && n !== 'f-pinicio') || i.id === 'ed-bloco') return; else if (i.id && i.type !== 'radio') d.campos[i.id] = i.type === 'checkbox' ? i.checked : v; if (!V.ed && !['ed-dur', 'nv-vdia'].includes(i.id || n)) return; }
   pdSync();
 }
-['input', 'change'].forEach((e) => document.addEventListener(e, (ev) => { const i = ev.target, E = V.lemEd; if (!E || !i || !i.closest || !i.closest('form.lem-folha')) return; const v = i.value; // o bilhete
+['input', 'change'].forEach((e) => document.addEventListener(e, (ev) => { const i = ev.target; if (!i || !i.closest || !i.closest('form.lem-folha') || !/^le-/.test(i.id)) return; const E = lemGuarda(), v = i.value; if (!E) return; // o bilhete, novo ou já pendurado
   if (i.id === 'le-texto') { const pe = pegaEmoji(v); if (pe) E.emo = pe; if (pe && ev.type === 'change') i.value = tiraEmoji(v); else if (E.texto === v) return; E.texto = i.value.replace(/\n/g, ' '); } else if (i.id === 'le-data') { if (!v) return; E.data = M.inicioDoDia(new Date(v + 'T12:00').getTime()); } else if (i.id === 'le-hora') { if (E.hora === v) return; E.hora = v; if (!v) E.vou = 'nao'; } else if (i.id === 'le-quem') E.quem = v; else return; E.mexeu = true; lemSync(); }));
 ['input', 'change'].forEach((e) => document.addEventListener(e, (ev) => { const i = ev.target; if (i && i.closest && i.closest('form.pd-folha') && document.querySelector('.pd-ficha')) pdCampo(i); }));
 // Pendurou: a foto voa pro lugar dela (o varal, a Agenda, o cesto).
 function pdVoa(P) {
   const f = $('pdFoto'); if (!f || vrQuieto() || !f.animate) return () => {}; const b = f.getBoundingClientRect(), c = f.cloneNode(true); c.removeAttribute('id'); c.querySelectorAll('[id]').forEach((x) => x.removeAttribute('id')); c.classList.remove('is-verso'); c.className += ' pd-voa'; c.setAttribute('aria-hidden', 'true'); c.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px`; const inp = c.querySelector('input.campo'); if (inp) inp.value = P.titulo;
-  return () => { document.body.append(c); const doDia = P.quando === 'hoje' && S.aba === 'hoje', alvo = doDia ? vrEl() : P.quando === 'semana' && S.aba === 'semana' ? document.querySelector('.rt-sem') : document.querySelector(`#nav [data-v="${P.quando === 'mira' ? 'radar' : P.quando === 'hoje' ? 'hoje' : 'agenda'}"]`), r = alvo ? alvo.getBoundingClientRect() : { left: window.innerWidth / 2, top: 0, width: 0, height: 60 };
+  return () => { document.body.append(c); const doDia = P.quando === 'hoje' && S.aba === 'hoje', alvo = P.alvo ? document.querySelector(P.alvo) || document.querySelector('#nav [data-v="hoje"]') : doDia ? vrEl() : P.quando === 'semana' && S.aba === 'semana' ? document.querySelector('.rt-sem') : document.querySelector(`#nav [data-v="${P.quando === 'mira' ? 'radar' : P.quando === 'hoje' ? 'hoje' : 'agenda'}"]`), r = alvo ? alvo.getBoundingClientRect() : { left: window.innerWidth / 2, top: 0, width: 0, height: 60 };
     const x = doDia ? window.innerWidth - 34 : r.left + r.width / 2, y = doDia ? r.top + 70 : r.top + r.height / 2, a = c.animate([{ transform: 'none', opacity: 1 }, { transform: `translate(${x - b.left - b.width / 2}px,${y - b.top - b.height / 2}px) scale(.16) rotate(8deg)`, opacity: 0.85 }], { duration: 520, easing: 'cubic-bezier(.5,0,.3,1)', fill: 'forwards' });
     const fim = () => { if (!c.isConnected) return; c.remove(); if (!doDia) rtAnima(alvo, [{ scale: 1 }, { scale: 1.16 }, { scale: 1 }], { duration: 320, easing: 'ease-out' }); }; a.onfinish = fim; setTimeout(fim, 700); };
 }
+// O bilhete guardado voa pra onde vai morar: do lado da foto, se é de hoje; senão, o Horizonte.
+function lemVoa(E, titulo) { const t = agora(), h = E.modo === 'semana' ? E.dias.includes(M.diaSemana(t)) : E.data === M.inicioDoDia(t); return pdVoa({ titulo, alvo: h ? '.bilhete, .avatar' : S.aba === 'hoje' ? '#tela .hz-faixa .hz-linha' : '#nav [data-v="hoje"]' }); }
 function vMais() {
-  const q = capLer(), tar = q.dest === 'tarefa', ctx = V.capCtx || {}, tipos = TIPOS_MAIS.concat(q.timerLido || q.dest === 'timer' ? [['timer', 'Timer']] : []); let corpo = '';
-  if (q.dest === 'lembrete') {
-    corpo = `<span class="nv-rotulo">Quando</span>
-      <div class="nv-escolhas cap-quando" role="group" aria-label="Quando">${chipSel(q.lem.modo === 'data', 'data-a="lemModo" data-v="data"', 'Uma data')}${chipSel(q.lem.modo === 'semana', 'data-a="lemModo" data-v="semana"', 'Toda semana')}</div>
-      ${vLemEfeito()}
-      ${q.lem.modo === 'data' ? `<span class="sr">Dia</span>${diaCampo('capData', dataIso(q.lem.data))}
-        ${horaCampo('lemHora', esc(V.lemHora || q.hora || M.lerTexto(V.capTexto || '', agora()).hora || ''), 'Hora', { vazio: 'sem hora' })}
-        <span class="rot">Aparecer No horizonte</span><div class="nv-escolhas cap-quando" role="group" aria-label="Aparecer antes">${[[3, '3 dias antes'], [7, '1 semana antes'], [30, '1 mês antes']].map(([n, r]) => chipSel((V.lemAntes || 7) === n, `data-a="lemAntes" data-v="${n}"`, r)).join('')}</div>`
-        : `<div class="nv-escolhas cap-quando" role="group" aria-label="Dias">${[1, 2, 3, 4, 5, 6, 0].map((d) => chipSel(q.lem.dias.includes(d), `data-a="lemDia" data-v="${d}"`, DIAS_CURTOS[d])).join('')}</div>`}`;
-  } else if (q.dest === 'meta') {
+  const q = capLer(), tar = q.dest === 'tarefa', lem = q.dest === 'lembrete' ? lemDoMais(q) : null, ctx = V.capCtx || {}, tipos = TIPOS_MAIS.concat(q.timerLido || q.dest === 'timer' ? [['timer', 'Timer']] : []); let corpo = '';
+  if (q.dest === 'meta') {
     corpo = `<span class="nv-rotulo">Como conta</span><div class="nv-escolhas cap-quando" role="group" aria-label="Como conta">${chipSel((V.metaModo || 'dias') === 'dias', 'data-a="metaModo" data-v="dias"', 'Dias que fiz')}${chipSel(V.metaModo === 'vezes', 'data-a="metaModo" data-v="vezes"', 'Vezes (ex.: episódios)')}</div>`;
   }
-  return `<div class="veu nv-veu" data-a="fecharCaptura"><form class="folha nv-folha pd-folha ${tar ? '' : 'is-bilhete'}" data-form="captura" aria-label="Novo">
+  return `<div class="veu nv-veu" data-a="fecharCaptura"><form class="folha nv-folha pd-folha ${tar ? '' : 'is-bilhete'} ${lem ? 'lem-folha lem-novo' : ''}" data-form="captura" aria-label="Novo">
     <div class="pd-topo"><div class="pd-tipos" role="group" aria-label="Tipo">${tipos.map((o) => `<button type="button" aria-pressed="${q.dest === o[0]}" data-a="capDest" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><button type="button" class="ic-btn" data-a="fecharCaptura" aria-label="Fechar">✕</button></div>
     ${ctx.rotulo ? `<p class="nv-fala muted u-m-0">${esc(ctx.rotulo)}</p>` : ''}
-    ${tar ? vPendura(q) : `<div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete" id="pdFoto"><i class="vr-prend" aria-hidden="true"></i>${pdNome(q.dest === 'lembrete' ? capEmoDe(q) : undefined)}</div></div><div id="capLeitura" class="cap-bloco">${capChips(q)}</div>${corpo}<p class="t-legenda muted u-m-0 u-min-18" id="capDica">${capDica(q)}</p>`}
-    <div class="pd-pe"><button class="nv-btn nv-btn-principal u-w100" type="submit" id="capOk" ${V.capTexto ? '' : 'disabled'}>${tar ? 'Pendurar' : capBotao(q)}</button></div>
+    ${tar ? vPendura(q) : lem ? `<div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete le-papel" id="pdFoto"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i>${pdNome(capEmoDe(q))}<p class="pd-leu" id="lemLeu">${lemLeu(lem, q.titulo)}</p></div></div>${lemCorpo(lem, tiraEmoji(lem.texto).trim() ? 'toca no que tu quer mudar.' : LEM_DICA)}` : `<div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete" id="pdFoto"><i class="vr-prend" aria-hidden="true"></i>${pdNome()}</div></div><div id="capLeitura" class="cap-bloco">${capChips(q)}</div>${corpo}<p class="t-legenda muted u-m-0 u-min-18" id="capDica">${capDica(q)}</p>`}
+    <div class="pd-pe"><button class="nv-btn nv-btn-principal u-w100" type="submit" id="capOk" ${(lem ? lemPode(lem) : V.capTexto) ? '' : 'disabled'}>${tar ? 'Pendurar' : lem && V.capTexto && !lemPode(lem) ? 'Escolhe um dia' : capBotao(q)}</button></div>
   </form></div>`;
 }
 function ligarCaptura() {
@@ -3372,9 +3378,9 @@ function ligarCaptura() {
     V.capTexto = c.value; V.capMin = null;
     const q = capLer();
     if (q.dest === 'tarefa' && antes.dest === 'tarefa') { pdSync(); return; }
-    if (q.dest !== antes.dest || q.quando !== antes.quando || !!q.fio !== !!antes.fio || q.lem.modo !== antes.lem.modo) { render(true); return; }
-    $('capLeitura').innerHTML = capChips(q); $('capDica').textContent = capDica(q); if (q.dest === 'lembrete') blEmoPoe('capEmo', capEmoDe(q));
-    if (q.dest === 'lembrete') { const cd = $('capData'), lh = $('lemHora'), lido = M.lerTexto(V.capTexto || '', agora()); if (cd && !V.capData && q.lem.data) cd.value = dataIso(q.lem.data); if (lh && !V.lemHora && lido.hora) lh.value = lido.hora; } // o lembrete acompanha o que você escreve (dia e hora)
+    if (q.dest === 'lembrete' && antes.dest === 'lembrete') { lemNovoSync(true); return; }
+    if (q.dest !== antes.dest || q.quando !== antes.quando || !!q.fio !== !!antes.fio ) { render(true); return; }
+    $('capLeitura').innerHTML = capChips(q); $('capDica').textContent = capDica(q);
     const b = $('capOk'); b.textContent = capBotao(q); b.disabled = !V.capTexto;
   };
   if (d) d.onchange = () => { const v = d.value; V.capData = v ? new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)).getTime() : null; if (capLer().dest === 'tarefa') V.capTipo = 'data'; render(true); };
@@ -3384,7 +3390,7 @@ function abrirMais(ctx) { V.toast = null; V.captura = true; V.capCtx = ctx || nu
 // Lembrete que virou tarefa: com data, sai dos lembretes (a tarefa toma o lugar); toda semana, fica e marca que virou desta vez
 function levaLembrete() { const id = V.capLembrete; V.capLembrete = null; if (!id) return; const l = (S.cfg.lembretes || []).find((x) => x.id === id); if (!l) return;
   if (l.data) S.cfg.lembretes = S.cfg.lembretes.filter((x) => x.id !== id); else l.virouTarefa = true; salvarCfg(); }
-function limparMais() { V.pd = null; V.capAreaAberta = false; V.capLembrete = null; V.captura = false; V.capTexto = ''; V.capDest = null; V.capTipo = null; V.capData = null; V.capCtx = null; V.capSem = null; V.capArea = null; V.capTpl = null; V.capMin = null; V.capFio = undefined; V.capBloco = null; V.capRep = null; V.lemModo = null; V.lemEf = null; V.lemQuem = null; V.capPasso = null; V.lemDias = null; V.metaModo = null; }
+function limparMais() { V.pd = null; V.capAreaAberta = false; V.capLembrete = null; V.captura = false; V.capTexto = ''; V.capDest = null; V.capTipo = null; V.capData = null; V.capCtx = null; V.capSem = null; V.capArea = null; V.capTpl = null; V.capMin = null; V.capFio = undefined; V.capBloco = null; V.capRep = null; V.lemNovo = null; V.capPasso = null; V.metaModo = null; }
 // Salvar: cada tipo faz uma coisa só, com Desfazer.
 function salvarMais() {
   const t = agora(), q = capLer(); if (!V.capTexto) return;
@@ -3395,15 +3401,11 @@ function salvarMais() {
     return;
   }
   if (q.dest === 'lembrete') {
-    const escolheu = (V.pd || {}).emo, texto = comEmoji(capEmoDe(q), titulo) || titulo, data = q.lem.modo === 'data' ? q.lem.data : null, lido = M.lerTexto(V.capTexto, t), explicita = V.capData || lido.prazo, efeito = V.lemEf ? { aid: V.lemEf, perna: 'volta', quem: (($('lemQuem') || {}).value || V.lemQuem || quemCostuma()).trim() } : null;
-    limparMais(); document.activeElement.blur();
+    const E = lemDoMais(q), texto = comEmoji(capEmoDe(q), titulo) || titulo; if (!lemPode(E)) return; const voa = lemVoa(E, titulo);
+    limparMais(); document.activeElement.blur(); vibrar([8, 30, 12]);
     // Viagem, médico, aniversário: tudo é lembrete (com hora e aviso antes). Se precisar fazer algo, vira tarefa.
-    const lemHora = (($('lemHora') || {}).value || V.lemHora || q.hora || lido.hora || '').trim(), lemAntes = V.lemAntes || 7; V.lemHora = null; V.lemAntes = null;
-    mudarCfg('Guardado. ' + (data !== null ? 'No dia ' + dataBr(data) + ' aparece no topo.' : 'Toda ' + q.lem.dias.map((d) => DIAS_CURTOS[d].toLowerCase()).join(', ') + ' aparece no topo.'),
-      () => { const nl = data !== null ? Object.assign({ id: uidMais('l'), texto, data, antes: lemAntes }, lemHora ? { hora: lemHora } : {}) : { id: uidMais('l'), texto, dias: q.lem.dias.slice() }; if (escolheu === '') nl.semEmoji = true;
-        if (q.area) nl.area = q.area; if (efeito) nl.efeito = efeito;
-        S.cfg.lembretes = (S.cfg.lembretes || []).concat([nl]); });
-    render(true); return;
+    mudarCfg('Guardado. Aparece no topo ' + (E.modo === 'data' ? 'no dia ' + dataBr(E.data) : (E.dias.length === 1 ? (E.dias[0] % 6 ? 'toda ' : 'todo ') : '') + falaDias(E.dias)) + '.', () => { const nl = { id: uidMais('l'), texto }; lemPoeNo(nl, E); S.cfg.lembretes = (S.cfg.lembretes || []).concat([nl]); });
+    V.janCache = null; render(true); voa(); return;
   }
   if (q.dest === 'meta') {
     const id = uidMais('m'), modo = V.metaModo || 'dias';
@@ -3765,16 +3767,13 @@ document.addEventListener('click', (ev) => {
     },
     fecharCaptura: () => { V.captura = false; render(true); },
     capQuando: () => { V.capTipo = el.dataset.v; if (V.capTipo === 'data' && !V.capData) V.capData = capLer().prazo; render(true); if (V.capTipo === 'data') { const d = $('capData'); if (d) d.focus(); } },
-    capDest: () => { V.capDest = el.dataset.v; render(true); },
+    capDest: () => { V.capDest = el.dataset.v; if (V.lemNovo) { V.lemNovo.dedo = false; V.lemNovo.aba = null; } render(true); },
     capFio: () => { V.capFio = el.dataset.v || null; render(true); },
     capBloco: () => { V.capBloco = el.dataset.v; render(true); },
     capRep: () => { V.capRep = el.dataset.v ? [M.diaSemana(t)] : null; render(true); },
     capRepDia: () => { const d = +el.dataset.v, ds = (V.capRep || []).slice(), i = ds.indexOf(d); if (i >= 0) { if (ds.length > 1) ds.splice(i, 1); } else ds.push(d); V.capRep = ds.sort(); render(true); },
-    lemModo: () => { V.lemModo = el.dataset.v; render(true); },
-    lemAntes: () => { V.lemHora = $('lemHora') ? $('lemHora').value : V.lemHora; V.lemAntes = +el.dataset.v; render(true); },
     lemAntesTarefa: () => { const l = (S.cfg.lembretes || []).find((x) => x.id === el.dataset.v); if (!l) return; V.lemFolha = null; const d = Math.max(M.inicioDoDia(t), M.inicioDoDia(l.data) - 2 * DIA);
       abrirMais({ prazo: d, rotulo: 'Antes de ' + l.texto }); V.capDest = 'tarefa'; render(true); },
-    lemDia: () => { const d = +el.dataset.v, ds = capLer().lem.dias.slice(), i = ds.indexOf(d); if (i >= 0) { if (ds.length > 1) ds.splice(i, 1); } else ds.push(d); V.lemDias = ds; render(true); },
     metaModo: () => { V.metaModo = el.dataset.v; render(true); },
     capArea: () => { const ks = Object.keys(AREAS), k = ks.indexOf(capLer().area); V.capArea = ks[(k + 1) % ks.length]; render(true); },
     capSem: () => { V.capSem = Object.assign({}, V.capSem, { [el.dataset.v]: true }); render(true); },
@@ -3876,7 +3875,6 @@ document.addEventListener('click', (ev) => {
     kitNoCartao: () => { V.kitCartao = V.kitCartao === el.dataset.p ? null : el.dataset.p; render(true); },
     lemFolha: () => { V.lemFolha = el.dataset.v; render(true); },
     fecharLem: () => { V.lemFolha = null; render(true); },
-    lemEf: () => { V.lemEf = el.dataset.v || null; render(true); },
     lemVirar: () => { // vira tarefa com data (próxima vez que o lembrete aparece), já com título e área; salvou a tarefa, o lembrete sai do horizonte
       const l = (S.cfg.lembretes || []).find((x) => x.id === el.dataset.v); if (!l) return;
       let d = l.data; if (!d) { const b = M.inicioDoDia(t); for (let i = 0; i < 8; i++) if (l.dias.includes(M.diaSemana(b + i * DIA + 12 * 60 * MIN))) { d = b + i * DIA; break; } }
@@ -3915,8 +3913,9 @@ document.addEventListener('click', (ev) => {
     edDia: () => { const d = +el.dataset.v, ds = (V.edDias || []).slice(), i = ds.indexOf(d); if (i >= 0) { if (ds.length > 1) ds.splice(i, 1); } else ds.push(d); V.edDias = ds.sort(); render(true); },
     pdEmoji: () => { emojisAbre(null, (e) => { V.pd = V.pd || {}; V.pd.emo = e; edMexe(); pdSync(); blEmoPoe('capEmo', e); }); },
     leEmoji: () => { emojisAbre(null, (e) => { const E = V.lemEd; if (!E) return; E.emo = e; E.mexeu = true; lemSync(); }); },
-    edAbre: () => { const E = V.ed || V.lemEd, k = el.dataset.v; if (!E) return; const a = document.activeElement; if (a && a.blur) a.blur(); E.aba = E.aba === k ? null : k; vibrar(6); if (V.ed) pdSync(); else render(true); const ab = document.querySelector(V.ed ? `.ed-ab[data-ab="${E.aba}"]` : '.ed-ab.is-aberta'); if (ab) { const f = ab.closest('.folha'), r = ab.getBoundingClientRect(), fr = f.getBoundingClientRect(), pe = f.querySelector('.pd-pe').offsetHeight; if (r.bottom > fr.bottom - pe) f.scrollBy({ top: r.bottom - fr.bottom + pe + 8, behavior: vrQuieto() ? 'auto' : 'smooth' }); } },
-    lemPoe: () => { const E = V.lemEd, k = el.dataset.k, v = el.dataset.v; if (!E) return; E.mexeu = true; vibrar(6); if (k === 'dia') { const d = +v; E.dias = E.dias.includes(d) ? E.dias.filter((x) => x !== d) : E.dias.concat(d).sort(); } else if (k === 'antes' || k === 'desloc') E[k] = +v; else E[k] = v; if (k === 'ef' && v && !E.quem) E.quem = quemCostuma(); render(true); },
+    edAbre: () => { const E = V.ed || lemGuarda(), k = el.dataset.v; if (!E) return; if (!V.ed && !V.lemEd) E.dedo = true; const a = document.activeElement; if (a && a.blur) a.blur(); E.aba = E.aba === k ? null : k; vibrar(6); if (V.ed) pdSync(); else render(true); const ab = document.querySelector(V.ed ? `.ed-ab[data-ab="${E.aba}"]` : '.ed-ab.is-aberta'); if (ab) { const f = ab.closest('.folha'), r = ab.getBoundingClientRect(), fr = f.getBoundingClientRect(), pe = f.querySelector('.pd-pe').offsetHeight; if (r.bottom > fr.bottom - pe) f.scrollBy({ top: r.bottom - fr.bottom + pe + 8, behavior: vrQuieto() ? 'auto' : 'smooth' }); } },
+    lemPoe: () => { const G = lemGuarda(), E = lemVale(), k = el.dataset.k, v = el.dataset.v; if (!E) return; if (V.lemEd) G.mexeu = true; else G.dedo = true; vibrar(6);
+      if (k === 'dia') { const d = +v; G.dias = E.dias.includes(d) ? E.dias.filter((x) => x !== d) : E.dias.concat(d).sort(); } else G[k] = k === 'antes' || k === 'desloc' ? +v : v; if (k === 'ef' && v && !E.quem) G.quem = quemCostuma(); render(true); },
     pdAreas: () => { const f = el.closest('form'), on = f.classList.toggle('areas-abertas'); el.setAttribute('aria-expanded', on); },
     pdVira: () => { const f = $('pdFoto'); f.classList.toggle('is-verso'); vibrar(8); if (!f.classList.contains('is-verso')) return; const c = document.activeElement; if (c && c.blur) c.blur(); },
     pdSemHora: () => { edMexe(); V.pd.hora = ''; vibrar(6); pdSync(); },
@@ -4405,8 +4404,7 @@ document.addEventListener('submit', (ev) => {
   else if (tipo === 'bilhete') {
     const E = V.lemEd, l = E && (S.cfg.lembretes || []).find((x) => x.id === E.id); if (!l) return; document.activeElement.blur(); if (!E.mexeu) { V.lemFolha = null; render(true); return; }
     const emo = lemEmoDe(E.emo, E.texto), texto = comEmoji(emo, E.texto); if (!tiraEmoji(texto) || (E.modo === 'semana' && !E.dias.length)) return; E.salvou = true; V.lemFolha = null; vibrar([8, 30, 12]);
-    mudarCfg('Bilhete mudado: ' + semEmo(texto) + '.', () => { l.texto = texto; if (E.emo === '') l.semEmoji = true; else delete l.semEmoji; if (E.area) l.area = E.area; ['dias', 'data', 'hora', 'antes', 'vou', 'vouModo', 'efeito'].forEach((k) => { delete l[k]; });
-      if (E.modo === 'semana') l.dias = E.dias.slice(); else { l.data = E.data; l.antes = E.antes; if (E.hora) l.hora = E.hora; if (E.hora && E.vou !== 'nao') { l.vou = true; if (E.vou === 'periodo') l.vouModo = 'periodo'; l.desloc = E.desloc; } if (E.ef) l.efeito = { aid: E.ef, perna: 'volta', quem: E.quem.trim() || quemCostuma() }; } }); V.janCache = null;
+    mudarCfg('Bilhete mudado: ' + semEmo(texto) + '.', () => { l.texto = texto; lemPoeNo(l, E); }); V.janCache = null;
   }
   else if (tipo === 'comp') {
     const nome = val('cp-nome'); if (!nome) return;

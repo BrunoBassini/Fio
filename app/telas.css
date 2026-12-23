@@ -1616,6 +1616,7 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .le-papel>.vr-prend.e{left:14%}.le-papel>.vr-prend.d{left:auto;right:14%}
 .bl-linha{display:flex;align-items:flex-start;gap:8px}.bl-emo{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:11px;background:color-mix(in srgb,var(--papel-ink) 9%,transparent);color:inherit;font:inherit;font-size:27px;line-height:1;cursor:pointer}.bl-emo.is-vazio{border:2px dashed color-mix(in srgb,var(--papel-ink) 38%,transparent);background:none;font-size:24px;font-weight:700;color:var(--papel-ink-muted)}.bl-emo:focus-visible{outline:3px solid var(--papel-ink);outline-offset:2px}.bl-linha .bl-emo{margin:-6px 0 -4px -6px}
 .le-papel textarea.campo{display:block;flex:1;width:auto;min-width:0;min-height:34px;max-height:140px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font-size:25px;line-height:34px;font-weight:800;resize:none;field-sizing:content;overflow:hidden}.le-papel textarea.campo:focus{outline:0;box-shadow:0 2.5px 0 var(--papel-ink)}
+.le-papel .pd-leu{margin:4px 0 0;color:var(--papel-ink-muted)}.le-papel .pd-leu b{color:var(--papel-ink)}.le-papel .pd-nome{margin:-6px 0 0 -6px}
 .le-nota{margin:6px 0 0;font-size:15px;line-height:20px;color:var(--papel-ink-muted)}
 .lem-folha .rt-dias button{cursor:pointer}
 .lem-folha .hc-linha{justify-content:center}
