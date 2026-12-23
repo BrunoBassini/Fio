@@ -576,7 +576,8 @@
     const ancs = ancorasDoDia(agora, true, eventos), futuras = ancs.filter((a) => a.ms > agora);
     if (!futuras.length) return null;
     const ancsSaida = ancs.map((x) => Object.assign(x, { saida: x.ms - (x.desloc || 0) * MIN }));
-    const futuras2 = ancsSaida.filter((x) => x.saida > agora).sort((p, q) => p.saida - q.saida);
+    const k = chaveDia(agora), ido = new Set((eventos || []).filter((e) => (e.t === 'passo.feito' || e.t === 'passo.deixado' || e.t === 'periodo.comecou') && chaveDia(e.em) === k).map((e) => e.pid)); // já saiu (ou hoje não vai): não é mais a próxima saída
+    const futuras2 = ancsSaida.filter((x) => x.saida > agora && !ido.has(x.id)).sort((p, q) => p.saida - q.saida);
     if (!futuras2.length) return null;
     const a = futuras2[0], anteriores = ancs.filter((x) => x.ms + x.dur * MIN <= agora);
     const ult = anteriores[anteriores.length - 1];

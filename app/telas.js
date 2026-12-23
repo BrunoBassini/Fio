@@ -240,7 +240,7 @@ function simplificar() {
   try { localStorage.setItem(CHAVE, JSON.stringify(S)); } catch (e) {}
 }
 simplificar();
-const V = { portaFora: new Set(), realOk: new Set(), jaVolto: null, animando: false, toast: null, captura: false, energia: false, liberado: false, vibrados: new Set(), ultimo: '', previa: null, editar: null,
+const V = { realOk: new Set(), jaVolto: null, animando: false, toast: null, captura: false, energia: false, liberado: false, vibrados: new Set(), ultimo: '', previa: null, editar: null,
   ob: 0, dia: null, junto: null, pausa: null, escolha: null, cargaOk: new Set(), statsMes: false, novoEvento: false, novoProjeto: false, novoComp: false, exc: null };
 // Marcas do "já perguntei / já avisei / dica recusada": moram em S.marcas (no estado, no backup e no modo teste), não soltas no navegador.
 const mget = (k) => { S.marcas = S.marcas || {}; if (!(k in S.marcas)) { try { const v = localStorage.getItem(k); if (v !== null) { S.marcas[k] = v; localStorage.removeItem(k); } } catch (e) {} } return k in S.marcas ? S.marcas[k] : null; };
@@ -597,13 +597,18 @@ function pontasQueCabem(t, livre) {
   return M.capturas(S.eventos, t).filter((c) => M.noRadar(c, t) && c.prazo === null).filter((c) => { const d = (c.x && c.x.dur) || 15; return d <= livre && (!baixa || d <= 15) && cabeNoContexto(c.area, ctx, d) && !M.areaPausada(c.area, t); }).sort((a, b) => a.em - b.em);
 }
 // Reta final: "12 min pra sair · escola às 7h40" grande e o kit em contas ("falta garrafa e lanche"); tocar numa conta marca o item.
+const SAI_SABE = [[/celular|telefone/, '📱'], [/carregador|cabo\b/, '🔌'], [/bateria|powerbank/, '🔋'], [/cracha|identidade|\brg\b|cnh|documento/, '🪪'], [/carteira|dinheiro/, '👛'], [/chave/, '🔑'], [/fone/, '🎧'], [/notebook|laptop|computador/, '💻'], [/lanche|marmita|almoco|comida/, '🍱'], [/fruta/, '🍎'], [/garrafa|agua\b/, '💧'], [/mochila/, '🎒'], [/bolsa/, '👜'], [/quimono|kimono/, '🥋'], [/tenis\b/, '👟'], [/roupa|camisa|uniforme/, '👕'], [/casaco|agasalho|blusa/, '🧥'], [/toalha/, '🧖'], [/remedio/, '💊'], [/oculos/, '👓'], [/guarda.?chuva/, '☂️'], [/caderno|livro|agenda\b/, '📓'], [/caneta|estojo/, '✏️'], [/brinquedo/, '🧸'], [/fralda/, '👶'], [/escova/, '🪥'], [/protetor/, '🧴'], [/cigarro|isqueiro|seda\b/, '🔥'], [/coleira|guia\b/, '🦮']];
+const saiEmo = (nome) => { const k = semAcento(nome), r = pegaEmoji(nome) || (SAI_SABE.find((x) => x[0].test(k)) || [])[1] || emojiDoTexto(nome); return r || ''; };
+// O que levar mora na própria foto (98): cada coisa é uma fotinha num segundo fio. Tocou, tá na mochila; quando tá tudo, o fio acende inteiro.
 function vReta(p, t, sr, kitsP) {
-  const falta = Math.ceil((sr.ms - t) / MIN), nome = Novelo.falaBaixa(sr.nome).replace(/^(o|a|os|as) /, '');
-  const itens = kitsP.flatMap((id) => M.kit(S.eventos, t, id).itens.map((i) => Object.assign({ kit: id }, i)));
-  const faltam = itens.filter((i) => !i.ok).map((i) => Novelo.falaBaixa(i.nome));
+  const falta = Math.ceil((sr.ms - t) / MIN), nome = Novelo.falaBaixa(sr.nome).replace(/^(o|a|os|as) /, ''), W = ($('tela') && $('tela').clientWidth) || 412, POR = W < 372 ? 4 : 5, MAX = POR * 2;
+  const itens = kitsP.flatMap((id) => M.kit(S.eventos, t, id).itens.map((i) => Object.assign({ kit: id }, i))).map((i, n) => Object.assign(i, { n })), faltam = itens.filter((i) => !i.ok), foi = itens.length - faltam.length, novo = V.saiNovo; V.saiNovo = null;
+  const lista = itens.length > MAX ? faltam.concat(itens.filter((i) => i.ok)).slice(0, MAX - 1).sort((a, b) => a.n - b.n) : itens, sobra = itens.length - lista.length, linhas = []; for (let i = 0; i < lista.length + (sobra ? 1 : 0); i += POR) linhas.push(lista.slice(i, i + POR));
+  const fio = (r, l) => { const y = (x) => 7 + 9 * 4 * (x / 100) * (1 - x / 100) + (r % 2 ? -1 : 1) * Math.sin(x / 14), cv = (a, z) => { let d = ''; for (let i = 0; i <= 8; i++) { const x = a + (z - a) * i / 8; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + y(x).toFixed(1); } return d; }; // cada coisa que entrou acende o pedaço de fio dela
+    const ok = !faltam.length ? cv(-1, 50) + cv(50, 101) : l.map((i, k) => (i.ok ? cv(k ? k * 100 / POR : -1, (k + 1) * 100 / POR) : '')).join(''); return `<svg viewBox="0 0 100 22" preserveAspectRatio="none" aria-hidden="true">${Novelo.la('vem', cv(-1, 50) + cv(50, 101))}${ok ? Novelo.la('foi', ok) : ''}</svg>`; };
   return `<p class="reta-tempo">${falta > 0 ? `<b class="nv-num">${falta} min</b> pra sair` : '<b>hora de sair</b>'} · ${esc(nome)} às ${hFala(sr.hora)}</p>
-    ${itens.length ? `<div class="reta-kit"><span class="nv-fala">${faltam.length ? (faltam.length > 4 ? 'faltam ' + faltam.length + ' coisas' : 'falta ' + esc(juntaE(faltam))) : 'tá tudo na mochila'}</span>
-      <div class="reta-contas" role="group" aria-label="Kit">${itens.filter((i) => !i.ok).slice(0, 6).map((i) => `<button class="reta-conta ${i.ok ? 'is-ok' : ''}" data-a="item" data-k="${esc(i.kit)}" data-v="${esc(i.nome)}" data-on="${!i.ok}" aria-pressed="${!!i.ok}"><i aria-hidden="true"></i>${esc(Novelo.falaBaixa(i.nome))}</button>`).join('')}${faltam.length > 6 ? `<button class="reta-conta is-mais" data-a="kitNoCartao" data-p="${esc(p.id)}" aria-label="Ver o kit inteiro">+${faltam.length - 6}</button>` : ''}</div></div>` : ''}`;
+    ${itens.length ? `<div class="sai-leva ${faltam.length ? '' : 'is-tudo'}"><p class="nv-fala sai-falta" role="status">${!faltam.length ? 'tudo na mochila. pode ir.' : !foi ? 'toca no que já tá na mochila' : faltam.length > 1 ? 'faltam ' + faltam.length + ' coisas' : 'só falta: ' + esc(Novelo.falaBaixa(semEmo(faltam[0].nome)))}</p>
+      ${linhas.map((l, r) => `<div class="sai-linha" style="--por:${POR}" role="group" aria-label="O que levar">${fio(r, l)}${l.map((i) => { const e = saiEmo(i.nome), nm = semEmo(i.nome); return `<button type="button" class="sai-it ${i.ok ? 'is-ok' : ''} ${novo === i.kit + '|' + i.nome ? 'novo' : ''}" data-a="item" data-k="${esc(i.kit)}" data-v="${esc(i.nome)}" data-on="${!i.ok}" aria-pressed="${!!i.ok}" ${i.extra ? 'aria-description="Só hoje. Segura pra tirar." data-segurar="tirarExtra"' : ''}><i class="vr-prend" aria-hidden="true"></i><span class="sai-papel"><span class="${e ? '' : 'is-letra'}">${e || esc(nm[0] || '·').toUpperCase()}</span></span><b>${esc(nm)}</b></button>`; }).join('')}${sobra && r === linhas.length - 1 ? `<button type="button" class="sai-it is-mais" data-a="kitNoCartao" data-p="${esc(p.id)}" aria-label="Ver as outras ${sobra} coisas"><i class="vr-prend" aria-hidden="true"></i><span class="sai-papel"><span class="is-letra">+${sobra}</span></span><b>o resto</b></button>` : ''}</div>`).join('')}</div>` : ''}`;
 }
 // Hora vaga (Carretel Etapa 3): o cartão é o vão. Fio frouxo do agora até o próximo, a ponta que cabe pendurada dentro,
 // "Pendurar no vão" (vira nó) e "outra"; sempre com a saída "ou só respira". Segue o contexto (janela, respiro).
@@ -651,7 +656,9 @@ function vHoje() {
   // Voltar depois de sumir: 2 dias ou mais sem abrir → um cartão só, sem culpa, uma vez. O que passou não vira lista.
   if (S.ultimaVisita && M.inicioDoDia(t) - M.inicioDoDia(S.ultimaVisita) >= 2 * DIA && !V.voltou) V.voltou = Math.round((M.inicioDoDia(t) - M.inicioDoDia(S.ultimaVisita)) / DIA);
   if (!S.ultimaVisita || t > S.ultimaVisita) S.ultimaVisita = t;
-  const pt = M.porta(S.eventos, t); if (pt && !V.portaFora.has(pt.chave)) { if (pt.passo) marcarExibido(pt.passo, t); return vPorta(pt, t); }
+  // Faltam 10 min pra sair e ainda tem coisa pra pôr na mochila (ou fogo aceso): a foto da saída vem pra frente. Quem quiser ver outra, puxa o fio.
+  const pt = M.porta(S.eventos, t), saiPt = pt && pt.ancora.tipo !== 'compromisso' && pt.ancora.perna !== 'volta' ? pt : null;
+  if (saiPt && !V.vibrados.has('sai' + saiPt.chave)) { V.vibrados.add('sai' + saiPt.chave); V.deckId = null; V.fioBloco = null; vibrar([10, 60, 10]); }
   const chegou = chegadaNoPainel(t);
   const v = M.agoraEProximo(S.eventos, t), anc = M.proximaAncora(t, S.eventos), en = M.energia(S.eventos, t), b = M.baseados(S.eventos, t), hz = M.horizonte(S.eventos, t).slice(0, 3);
   // Ordem: cabeçalho → tempo → cartão do agora → depois → horizonte. O trio do cartão precisa caber acima da barra.
@@ -704,7 +711,8 @@ function vHoje() {
   // As fotos do dia: a do agora, a que a pessoa puxou (V.deckId) e o bloco de cada uma. Horário fixo também é foto.
   const agKit = qd.agora && String(qd.agora.id).endsWith('-kit') && qd.agora.rel ? qd.agora.rel.a : null, agId = qd.agora ? agKit || qd.agora.id : null, paradas = vrParadas(t, agId);
   const acha = (id) => { const p = todosHoje.find((x) => x.id === id); if (p) return p; const x = paradas.find((y) => y.id === id && y.k === 'ancora'), an = x && M.ancorasDoDia(t, true, S.eventos).find((y) => y.id === id); return an ? fixoComoPasso(an) : null; };
-  if (V.deckId && (V.deckId === agId || !paradas.some((x) => x.id === V.deckId))) V.deckId = null;
+  const saiP = saiPt ? todosHoje.find((p) => p.id === saiPt.ancora.id && p.estado === 'pendente') || null : null;
+  if (V.deckId && ((saiP ? V.deckId === saiP.id : V.deckId === agId) || !paradas.some((x) => x.id === V.deckId))) V.deckId = null;
   const vendo = V.deckId ? acha(V.deckId) : null, blVendo = V.deckId ? (paradas.find((x) => x.id === V.deckId) || {}).bl || null : null;
   const blVer = blVendo || V.fioBloco, fb = blVer && blVer !== fb0.bloco.id ? M.fioDoBloco(S.eventos, t, blVer) : fb0;
   if (qd.agora) v.agora = qd.agora;
@@ -733,6 +741,7 @@ function vHoje() {
   else if (vendo) h += vCartao(vendo, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
   else if (doOutro) h += vCartao(doOutro, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
   else if (V.fioBloco) h += `<section class="bloco"><span class="nv-rotulo">${esc(fb.bloco.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado neste bloco</h2><p class="t-corpo muted u-m-0">As setas levam pros outros blocos.</p><button class="nv-btn nv-btn-quieto encaixar u-w100 u-mt-3" data-a="captura" data-ctx="livre">+ Encaixar aqui</button></section>`;
+  else if (saiP) { marcarExibido(saiP, t); h += vCartao(saiP, t, { saida: true, proxima: true, deck, agoraId: v.agora && v.agora.id, kitsSai: saiPt.passo && saiPt.passo.id !== saiP.id && !String(saiPt.passo.id).endsWith('-kit') ? saiPt.passo.kits || [saiPt.passo.kit] : [] }); }
   else if (v.agora) { const ida = String(v.agora.id).endsWith('-kit') && v.agora.rel ? todosHoje.find((p) => p.id === v.agora.rel.a && p.estado === 'pendente') : null; marcarExibido(v.agora, t); h += vCartao(ida || v.agora, t, { deck, saida: !!ida }); }
   else if (fimDaVez) h += vCartaoFim(fimDaVez, t, { deck }); // chegou a hora de fechar: a foto do fim vem pra frente
   else if (janV) { // dentro da janela, sem tarefa marcada: o cartão é o vão (até a próxima ou o fim da janela)
@@ -774,7 +783,7 @@ function vHoje() {
   const cId = (h.slice(h0).match(/id="cartao" data-arrasta="([^"]*)"/) || [])[1] || null, cPar = cId ? paradas.find((x) => esc(x.id) === cId) : null;
   const perV = janV || janelasDoDia(t).find((j) => (j.comToque || j.periodo) && j.ativa) || null, noPano = !!(perV && (janV || (cPar && (cPar.id === perV.id || cPar.pai === perV.id || (cPar.ms >= perV.ini && cPar.ms < perV.fim)))));
   if (noPano) { if (!janV || (cPar && cPar.k === 'fim')) perV.fase = null; h = h.slice(0, h0) + molduraJanela(perV, t, h.slice(h0)); }
-  { const mostrado = vendo || doOutro || v.agora || (vaoAte ? null : proxDoFio) || null;
+  { const mostrado = vendo || doOutro || (!V.fioBloco && saiP) || v.agora || (vaoAte ? null : proxDoFio) || null;
     const reta = /class="nv-card[^"]*is-reta/.test(h.slice(hCar)), fechado = /class="bloco fim-dia dia-fechado/.test(h.slice(h0));
     // Chegou a hora: se é a do cartão, ele chega balançando; se tem outra na frente, a linha de baixo avisa e leva até ela.
     const pc = chegou ? todosHoje.find((p) => p.id === chegou.pid && p.estado === 'pendente' && p.ms <= t) : null, anima = !!(pc && chegou.anima), noCartao = pc && mostrado && mostrado.id === pc.id; if (chegou) chegou.anima = false;
@@ -1155,7 +1164,7 @@ function vCartao(p, t, o) {
   const tempo = p.prazoTexto || ('Leva ' + p.dur + ' min');
   const daRotina = S.cfg.passos.some((x) => x.id === p.id), pid = esc(p.id);
   // Kit na bancada: só aparece se a tarefa tem kit; enquanto falta coisa, o botão principal é conferir.
-  const kitsP = (p.kits || (p.kit ? [p.kit] : [])).filter((k) => S.cfg.kits[k]), kitAberto = V.kitCartao === p.id;
+  const kitsP = [...new Set((p.kits || (p.kit ? [p.kit] : [])).map((k) => (typeof k === 'string' ? k : k.id)).concat(o.kitsSai || []))].filter((k) => S.cfg.kits[k]), kitAberto = V.kitCartao === p.id;
   const kits = kitsP.map((id) => M.kit(S.eventos, t, id)), kitFalta = kits.some((k) => k.falta), kitOk = kits.reduce((n, k) => n + k.itens.filter((x) => x.ok).length, 0), kitTot = kits.reduce((n, k) => n + k.itens.length, 0);
   const kitHoje = p.fixo && p.ms && M.chaveDia(p.ms) === M.chaveDia(t) && p.ms > t; // horário fixo de hoje que ainda vem: o kit de saída é conferido no próprio cartão
   const kitLinha = kitsP.length && ((p.estado === 'pendente' && !o.vendo) || kitHoje) ? `<button class="kit-linha" data-a="kitNoCartao" data-p="${pid}" aria-expanded="${kitAberto}">${kitsP.map((id, i) => { const k = kits[i], tot = k.itens.length, ok = k.itens.filter((x) => x.ok).length; return `<span class="kit-linha-item"><span>${esc(S.cfg.kits[id].nome)}${ok >= tot && tot ? ' · tudo na mochila' : ''}</span><span class="nv-trilho" aria-hidden="true"><span style="width:${tot ? Math.round(ok / tot * 100) : 0}%"></span></span></span>`; }).join('')}<span class="kit-linha-seta" aria-hidden="true">${kitAberto ? '▴' : '▾'}</span></button>${kitAberto ? kitsP.map((id) => { const kc = kitCorpo(id, true); return (kitsP.length > 1 ? `<span class="nv-rotulo u-bloco u-mt-3 u-mr-0 u-mb-2 u-ml-0">${esc(kc.k.nome)}</span>` : '') + kc.html; }).join('') : ''}` : '';
@@ -1220,9 +1229,9 @@ function vCartao(p, t, o) {
   else if (false && precisaComecar) principal = `<div class="acoes-feito"><button class="nv-btn nv-btn-principal" data-a="feito" data-p="${pid}">Feito</button><button class="nv-btn nv-btn-secundario conta-tempo" data-a="comecarTarefa" data-p="${pid}" aria-label="Contar o tempo${p.timerMin ? ' e ligar o timer de ' + p.timerMin + ' min' : ''}">${ICO_CRONO}<span>${p.timerMin ? 'Timer ' + p.timerMin + ' min' : 'Contar o tempo'}</span></button></div>` + segunda; // o cronômetro é escolha na hora: o Feito vem na frente
   else if (p.estado === 'pendente' && !o.vendo && ancorasComPeriodo().some((r) => r.id === p.id && ehPeriodo(r) && !periodoToque(r)) && janelasDoDia(t).some((j) => j.id === p.id && j.ativa)) principal = `<button class="nv-btn nv-btn-principal" data-a="janelaFechaAgora" data-v="${pid}">Fechei</button>` + segunda; // Período sozinho: fecha no Fechei, igual ao de toque
   else principal = `<button class="nv-btn nv-btn-principal" data-a="feito" data-p="${pid}">Feito</button>` + segunda;
-  if (reta) { const kits = kitsP.map((id) => M.kit(S.eventos, t, id)), fogo = kits.some((k) => k.fogo && k.fogo.length);
-    principal = fogo ? `<button class="nv-btn nv-btn-principal u-w100" disabled>Antes, desliga o fogo</button>` : `<button class="nv-btn nv-btn-principal is-sai" data-a="feito" data-p="${pid}">Saí</button>`;
-    principal += `<div class="acoes-2 ${kitsP.length ? 'de-2' : 'de-1'}">${kitsP.length ? `<button class="nv-btn nv-btn-secundario" data-a="kitNoCartao" data-p="${pid}">Ver o kit</button>` : ''}<button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button></div>`; }
+  if (reta) { const fogo = M.timers(S.eventos, t).filter((x) => x.tipo === 'cozinha')[0] || null; // fogo aceso vem antes de tudo: o botão é tirar
+    principal = fogo ? `<button class="nv-btn nv-btn-principal" data-a="tirar" data-t="${esc(fogo.tid)}">Tirei do fogo: ${esc(Novelo.falaBaixa(tiraEmoji(fogo.nome)))}</button>` : `<button class="nv-btn nv-btn-principal is-sai" data-a="feito" data-p="${pid}" ${(o.kitsSai || []).length && !kitFalta ? `data-kits="${esc(o.kitsSai.join(','))}"` : ''}>Saí</button>`;
+    principal += `<div class="acoes-2 ${kitsP.length ? 'de-2' : 'de-1'}">${kitsP.length ? `<button class="nv-btn nv-btn-secundario" data-a="kitExtra" data-v="${esc(kitsP[0])}">+ uma coisa</button>` : ''}<button class="nv-btn nv-btn-quieto" data-a="hojeNao" data-p="${pid}">Hoje não</button></div>`; }
   if (janFeita) principal += `<div class="jan-ajusta">${perguntaIni(hhmm(janFeita.inicioReal), 'começou às ' + hFala(janFeita.inicioReal) + '. foi outra hora?', 'Ajustar')}${(janFeita.voltaPid || janFeita.periodo) && janFeita.ativa ? `<button class="nv-btn nv-btn-secundario" data-a="janelaFechaAgora" data-v="${esc(janFeita.id)}">Fechei agora · rolando até ${hFala(janFeita.fim)}</button>` : ''}</div>`;
   // Meta e par: chips pequenos, só se tiver
   const ids = M.metasDoPasso(p.id).map((m) => m.id), metas = ids.length ? M.missoes(S.eventos, t).filter((m) => ids.includes(m.id)) : [];
@@ -1234,7 +1243,7 @@ function vCartao(p, t, o) {
   // A foto (só no varal): o emoji grande na cor da área. O que vem é cinza e vai ganhando cor conforme o tempo passa; feita, acende.
   const comFoto = !o.naFolha && !virado, revela = reta || p.estado === 'feito' ? 0 : p.estado === 'deixado' ? 0.85 : at ? 0.5 * (1 - Math.min(1, at.decorrido / Math.max(1, at.plano))) : !p.ms || tm < p.ms ? 0.88 : o.vendo ? 0.4 : 0.5 * pct, emoF = pegaEmoji(saidaDe ? saidaDe.nome : p.titulo) || pegaEmoji(p.titulo);
   const foto = comFoto ? `<div class="foto-img" aria-hidden="true"><span class="foto-emo">${emoF || iconeArea(p.area)}</span><span class="foto-cinza" style="opacity:${revela.toFixed(2)}"></span></div>` : '', horaF = p.ms ? hFala(p.ms) : 'Sem data';
-  return `<article class="nv-card ${reta ? 'is-reta' : ''} ${o.proxima ? 'is-proxima' : o.vendo ? 'is-vendo' : 'is-agora'} ${o.naFolha ? 'cartao-folha' : ''} area-${p.area} ${virado ? 'is-verso' : ''} ${comFoto ? 'tem-foto' + (seloExtra ? ' com-selo' : '') + (at || destaque || (kitLinha && kitFalta) || c.tipo !== 'rotina' || p.estado === 'feito' ? ' foto-baixa' : '') : ''} ${gira ? 'gira' : ''} u-w100 u-p-4" ${o.naFolha ? '' : `id="cartao" data-arrasta="${pid}"`} data-deck="${esc((o.deck || []).join(','))}" data-i="${iDeck}"${ultima ? ' data-ultima="1"' : ''} aria-label="${o.vendo ? '' : 'Agora: '}${esc(p.titulo)}"><div class="preenche"></div>
+  return `<article class="nv-card ${reta ? 'is-reta' : ''} ${o.proxima ? 'is-proxima' : o.vendo ? 'is-vendo' : 'is-agora'} ${o.naFolha ? 'cartao-folha' : ''} area-${p.area} ${virado ? 'is-verso' : ''} ${comFoto ? 'tem-foto' + (seloExtra ? ' com-selo' : '') + (reta || at || destaque || (kitLinha && kitFalta) || c.tipo !== 'rotina' || p.estado === 'feito' ? ' foto-baixa' : '') : ''} ${gira ? 'gira' : ''} u-w100 u-p-4" ${o.naFolha ? '' : `id="cartao" data-arrasta="${pid}"`} data-deck="${esc((o.deck || []).join(','))}" data-i="${iDeck}"${ultima ? ' data-ultima="1"' : ''} aria-label="${o.vendo ? '' : 'Agora: '}${esc(p.titulo)}"><div class="preenche"></div>
     ${o.naFolha ? `<span class="pavio is-${fase}" aria-hidden="true"><span style="width:${fase === 'pronto' ? 100 : Math.round(pct * 1000) / 10}%;animation-duration:${fase === 'corre' || fase === 'reta' ? Math.round(resta / 1000) : 0}s"></span></span>` : ultima ? '<span class="arrasta-dica esq ultima-dica nv-fala" role="note">última do dia</span>' : ''}${foto}
     ${o.faixa ? `<p class="faixa-agora"><span class="faixa-ponto" aria-hidden="true"></span>${esc(o.faixa)}</p>` : ''}<div class="nv-card-top u-mb-2">${reta ? '<span class="chip-agora">Hora de sair</span>' : o.proxima ? '<span class="chip-hora">Próxima</span>' : o.naFolha ? (p.fixo ? `<span class="chip-hora">${p.fixo.externo ? 'Compromisso' : 'Horário fixo'}</span>` : o.vendo ? `<span class="chip-hora nv-num">${p.ms ? M.fmtHora(p.ms) : 'Sem data'}</span>` : '<span class="chip-agora">Agora</span>') : saidaDe && !o.vendo ? '<span class="chip-agora">Hora de sair</span>' : o.vendo ? `<span class="chip-hora nv-num">${horaF}</span>` : `<span class="chip-agora nv-num"><span class="sr">Agora, </span>${horaF}</span>`}${seloExtra}${virado ? '' : noveloMeta}${reta ? '' : `<button class="icone-btn" data-a="virar" data-p="${pid}" aria-label="${virado ? 'Voltar pra frente' : 'Ver o verso do cartão'}" aria-pressed="${virado}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg></button>`}</div>
     ${virado ? vVerso(p, t, metas, !!o.naFolha) : `${c.tipo === 'rotina' && c.ciclo ? caraTipo(c, true) : ''}
@@ -1687,18 +1696,6 @@ function etPasso(f, p) { // troca de etapa sem redesenhar (o que você escolheu 
 function novelo(n) { // fim do dia: o mesmo novelo do fio, grande, com a pontinha solta
   return Novelo.novelo({ cls: 'novelo-fim', ponta: true, tam: Math.min(1.25, 0.95 + n * 0.03).toFixed(2) });
 }
-function vPorta(pt, t) {
-  const a = pt.ancora, k = pt.kitId ? kitCorpo(pt.kitId) : null, ids = pt.passo && pt.passo.kits ? pt.passo.kits : pt.kitId ? [pt.kitId] : [];
-  const ks = ids.map((id) => M.kit(S.eventos, t, id)), tudo = { id: 'porta', nome: '', itens: ks.flatMap((x) => x.itens) }, falta = ks.some((x) => x.falta);
-  return `<div class="porta-topo"><div><span class="nv-rotulo">Hora de sair</span><div class="linha u-itens-base u-gap-2 u-mt-1"><span class="t-numero nv-num">${pt.faltam}</span><span class="t-subtitulo">min</span></div>
-      <p class="t-corpo muted u-mt-1 u-mr-0 u-mb-0 u-ml-0">pra sair. ${esc(a.nome)} às ${M.fmtHora(a.ms)}.</p></div>${tudo.itens.length ? mochila(tudo) : ''}</div>
-    ${tudo.itens.length ? `<p class="nv-fala u-m-0">${falta ? 'toca no que já tá na mochila.' : 'tudo na mochila.'}</p>` : ''}
-    ${pt.fogo.map(faixaFogo).join('')}
-    ${ids.length > 1 ? ids.map((id) => { const kc = kitCorpo(id, true); return `<span class="nv-rotulo">${esc(kc.k.nome)}</span>${kc.html}`; }).join('') + (falta && !ks.some((x) => x.fogo.length) ? '' : botaoDosKits(ids, t, 'Pronto'))
-      : k ? `<span class="nv-rotulo">${esc(k.k.nome)}</span>${k.html}` : `<p class="t-corpo u-m-0">Tira do fogo e pode ir.</p>`}
-    <button class="link u-self-centro" data-a="portaFora" data-v="${pt.chave}">Ver o quadro</button>`;
-}
-
 // Já volto: guarda onde parou, pra não ter que lembrar na volta.
 function vJaVolto() {
   const p = M.passosDoDia(S.eventos, agora()).find((x) => x.id === V.jaVolto); if (!p) return '';
@@ -3457,6 +3454,7 @@ document.addEventListener('click', (ev) => {
       falaDoFeito(pid, t, el); // a fala do fio: eco, volta na meta ou virada (uma só)
       setTimeout(() => { V.animando = false; V.concluindo.delete(pid); if (p && M.temEtiqueta(p, 'casa')) { if (Novelo.viradaAberta()) V.noiteEspera = { capturas: [] }; else V.noite = { capturas: [] }; }
         const g = agir(p && p.timer ? 'Fechou. ' + p.timer.nome + ' ligada: ' + durTimer(p.timer.min) + '.' : 'Fechou.', 'Desfazer', () => {
+          if (el.dataset.kits) el.dataset.kits.split(',').forEach((k) => emitir('kit.pronto', { kit: k })); // saiu com tudo: a tarefa de arrumar a mochila fecha junto
           emitir('passo.feito', { pid }); // o Feito desliga o timer ligado de dentro da tarefa (motor: feitoDesligaTimer); timer solto do + segue
           if (p && p.timer) emitir('timer.iniciado', { tid: 'm' + Date.now().toString(36), nome: p.timer.nome, tipo: p.timer.tipo, fim: agora() + p.timer.min * MIN });
         }, () => { V.noite = null; });
@@ -3594,7 +3592,7 @@ document.addEventListener('click', (ev) => {
     noiteDesfazer: () => { const ids = V.noite && V.noite.ids; V.noite = null; anular(ids); aviso('Fechar a casa voltou pro quadro.'); },
     fecharNoite: () => { const q = V.noite ? V.noite.capturas.length : 0; V.noite = null; aviso(q ? 'Anotado pra amanhã. Boa noite.' : 'Boa noite.'); },
     retomarTarefa: () => { vibrar(10); agir('De volta: rodando de novo.', 'Desfazer', () => emitir('passo.retomado', { pid: el.dataset.p })); },
-    irAtiva: () => { V.ativasFolha = false; S.aba = 'hoje'; V.fioBloco = null; const ag = M.quadroDoAgora(S.eventos, t).agora; V.deckId = ag && ag.id === el.dataset.p ? null : el.dataset.p; render(true); },
+    irAtiva: () => { V.ativasFolha = false; S.aba = 'hoje'; V.fioBloco = null; V.deckId = el.dataset.p; render(true); },
     ativasFolha: () => { V.ativasFolha = true; render(true); },
     ativasFechar: () => { V.ativasFolha = false; render(true); },
     fimFechar: () => { V.avisoFim = null; render(true); },
@@ -3614,7 +3612,6 @@ document.addEventListener('click', (ev) => {
     }); },
     sugNao: () => { const sg = sugestao(t); if (!sg) return; emitir('sugestao.recusada', { id_sug: sg.tarefaId, faixa: sg.faixa }); aviso('Tudo bem. Fica pra outra hora.'); },
     sentido: () => { const s0 = V.toast && V.toast.sentido; if (!s0) return; passivo('passo.sentido', { pid: s0.pid, como: el.dataset.v, pergunta: s0.pergunta }); V.toast.sentido = null; V.toast.texto += el.dataset.v === 'leve' ? ' Anotado: leve.' : ' Anotado: pesou.'; render(true); },
-    portaFora: () => { V.portaFora.add(el.dataset.v); render(true); },
     manter: () => { try { mset('fio.importa', M.chaveDia(t)); } catch (e) {} emitir('captura.mantida', { cid: el.dataset.c }); aviso('Fechou, fica no cesto.'); }, // o fiozinho encurta: a espera recomeça
     soltar: () => { { const f = document.querySelector('.pt-lista .pt[data-c="' + CSS.escape(el.dataset.c) + '"]'); if (f) Novelo.cair(f); } try { mset('fio.importa', M.chaveDia(t)); } catch (e) {} agir('Solto. Saiu do cesto.', 'Desfazer', () => emitir('captura.solta', { cid: el.dataset.c })); },
     ajustarReal: () => { const p = S.cfg.passos.find((x) => x.id === el.dataset.p); if (!p) return; mudarCfg(p.titulo + ' agora leva ' + el.dataset.v + ' min.', () => { p.dur = +el.dataset.v; }); },
@@ -3626,7 +3623,7 @@ document.addEventListener('click', (ev) => {
     kitChip: () => { S.kit = el.dataset.v; salvar(); render(true); },
     kitTirar: () => { const k = S.cfg.kits[S.kit], nome = el.dataset.v, pos = k.itens.indexOf(nome); if (pos < 0) return; k.itens.splice(pos, 1); salvarCfg();
       desfazivel(nome + ' saiu do ' + k.nome + '.', () => { k.itens.splice(pos, 0, nome); salvarCfg(); }); },
-    item: () => { const on = el.dataset.on === 'true', pula = on ? pulaNaMochila(el) : null; vibrar(8); emitir('kit.item', { kit: el.dataset.k || S.kit, item: el.dataset.v, on }); if (pula) pula(); },
+    item: () => { const on = el.dataset.on === 'true', sai = el.classList.contains('sai-it'), pula = on && !sai ? pulaNaMochila(el) : null; if (sai && on) V.saiNovo = el.dataset.k + '|' + el.dataset.v; vibrar(sai && on && document.querySelectorAll('.sai-it:not(.is-ok)').length === 1 ? [12, 60, 24] : 8); emitir('kit.item', { kit: el.dataset.k || S.kit, item: el.dataset.v, on }); if (pula) pula(); },
     pronto: () => { const ids = (el.dataset.v || S.kit).split(','), id = ids[0], g = el.closest('.folha, main').querySelector('.nv-kit-grid'); if (g) g.classList.add('onda'); vibrar([10, 60, 10]); V.animando = true;
       setTimeout(() => { V.animando = false; const passo = M.agoraEProximo(S.eventos, agora()).todos.find((p) => (p.kits || [p.kit]).includes(id) && p.estado === 'pendente'); V.kitFolha = null; agir('tudo na mochila. pode ir', 'Desfazer', () => ids.forEach((k) => emitir('kit.pronto', { kit: k }))); }, 500); },
     tirar: () => {
@@ -3637,7 +3634,7 @@ document.addEventListener('click', (ev) => {
       if (el.dataset.ir) { S.aba = el.dataset.ir; render(true); return; }
       // Tirou do fogo com saída em até 15 min? O próximo passo é o kit.
       const anc = M.proximaAncora(agora(), S.eventos), kp = M.agoraEProximo(S.eventos, agora()).todos.find((p) => p.kit && p.estado === 'pendente' && !M.kit(S.eventos, agora(), p.kit).pronto);
-      const pt = M.porta(S.eventos, agora()), naPorta = pt && !V.portaFora.has(pt.chave);
+      const naPorta = !!M.porta(S.eventos, agora());
       if (doAlarme && !naPorta && anc && (anc.desloc ? anc.saida : anc.ms) - agora() <= 15 * MIN && kp) { S.aba = 'hoje'; V.kitFolha = kp.kit; salvar(); render(true); if (rodando) desfazivel('Fogo desligado. Agora o ' + S.cfg.kits[kp.kit].nome + '.', () => { V.kitFolha = null; anular(g); }, 'Ainda tá no fogo'); else aviso('Fogo desligado. Agora o ' + S.cfg.kits[kp.kit].nome + '.'); }
     },
     timer: () => { const p = S.cfg.timersProntos[+el.dataset.i]; emitir('timer.iniciado', { tid: 't' + Date.now().toString(36), nome: p.nome, tipo: p.tipo, fim: t + p.min * MIN }); aviso(p.nome + ': ' + durTimer(p.min) + '. Eu te chamo.'); },
@@ -3810,7 +3807,7 @@ document.addEventListener('click', (ev) => {
     comecarTarefa: () => { const p = M.passosDoDia(S.eventos, t).find((x) => x.id === el.dataset.p); if (!p) return; vibrar(12);
       agir('Começou: ' + p.titulo + (p.timerMin ? '. Timer de ' + p.timerMin + ' min ligado.' : '. Bora.'), 'Desfazer', () => { emitir('passo.comecou', { pid: p.id });
         if (p.timerMin) emitir('timer.iniciado', { tid: 't' + Date.now().toString(36), nome: p.titulo, tipo: 'cozinha', pid: p.id, fim: t + p.timerMin * MIN }); }); },
-    deckVer: () => { const ag = M.quadroDoAgora(S.eventos, t).agora; V.deckId = ag && ag.id === el.dataset.v ? null : el.dataset.v; render(true); },
+    deckVer: () => { V.deckId = el.dataset.v; render(true); }, // se for a que já tá na frente, o vHoje solta
     deckAgora: () => { V.deckId = null; V.fioBloco = null; render(true); },
     fioIr: () => { fioIrPara(el.dataset.v); vibrar(6); render(true); },
     agendaBloco: () => { const nome = el.dataset.v; S.aba = 'agenda'; V.dia = null; V.semana = 0; salvar(); render(true); // o nome do bloco leva pra Agenda de hoje, já nele
@@ -4147,7 +4144,7 @@ function vrSolta(cancela) { const g = VR.dedo; if (!g) return; VR.dedo = null; i
   V.arrastando = false; V.segurou = true; setTimeout(() => { V.segurou = false; }, 0); const el = vrEl(), D = el && vrDados(el), c = document.getElementById('cartao'); if (c) c.classList.remove('vai-esq');
   const f = g.f || 0, alvo = f + vrLim(g.v, -4, 4) * 0.12, ir = cancela || !D ? 0 : alvo > 0.32 ? 1 : alvo < -0.32 ? -1 : 0, prox = ir && D.n[D.c + ir] ? el.querySelector('.vr-mini[data-i="' + (D.c + ir) + '"]') : null;
   if (!ir || (!prox && D.c + ir !== D.a && !D.n[D.c + ir])) { vrAnda(); return; }
-  vibrar(8); const ag = M.quadroDoAgora(S.eventos, agora()).agora; V.fioBloco = null; V.deckId = prox && !prox.classList.contains('is-agora') && !(ag && ag.id === prox.dataset.v) ? prox.dataset.v : null; render(true); if (VR.f) vrAnda(); }
+  vibrar(8); V.fioBloco = null; V.deckId = prox ? prox.dataset.v : null; render(true); if (VR.f) vrAnda(); }
 document.addEventListener('pointerup', () => vrSolta(false)); document.addEventListener('pointercancel', () => vrSolta(true));
 let deslizaDia = null;
 document.addEventListener('pointerdown', (ev) => { const c = ev.target.closest('[data-desliza-dia]'); if (!c || ev.button > 0) return; deslizaDia = { x: ev.clientX, y: ev.clientY }; });
