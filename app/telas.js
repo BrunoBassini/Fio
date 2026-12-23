@@ -566,12 +566,51 @@ function contextoAgora(t, emMs) {
   return { janela: j, presencial, so: areaJ };
 }
 const cabeNoContexto = (area, ctx, dur) => (!ctx.curtoMax || (dur || 15) <= ctx.curtoMax) && (!ctx.so || (ehAreaTrabalho(ctx.so) ? ehAreaTrabalho(area) : area === ctx.so));
-// Uma ponta solta que cabe no tempo livre de agora (respeita o contexto e a energia). A mais antiga primeiro.
-function pontaQueCabe(t, livre) { return pontasQueCabem(t, livre)[0] || null; }
-function pontasQueCabem(t, livre) {
-  if (livre < 10 || M.emDescanso(t)) return []; // descanso protegido: o fio não oferece nada
-  const ctx = contextoAgora(t), baixa = M.energia(S.eventos, t) === 'baixa';
-  return M.capturas(S.eventos, t).filter((c) => M.noRadar(c, t) && c.prazo === null).filter((c) => { const d = (c.x && c.x.dur) || 15; return d <= livre && (!baixa || d <= 15) && cabeNoContexto(c.area, ctx, d) && !M.areaPausada(c.area, t); }).sort((a, b) => a.em - b.em);
+// ---------- O que cabe na hora vaga (104) ----------
+// Três baldes: o cesto, o que tem data chegando e a meta que não fecha sozinha. O lugar onde tu tá manda na escolha:
+// trabalho presencial (ou qualquer outro período): só o que é dele. Trabalho de casa: o que é dele e, no máximo, uma coisa rapidinha de fora.
+// Fora do expediente e na folga: nada do trabalho.
+// Pausa dentro do trabalho (o almoço): só rapidinhas de fora. Dia devagar: uma foto só, e curta.
+const durSabe = (x) => !!(x && x.dur && (x.dur !== 15 || x.durDita)); // 15 min é o padrão da ficha: só vale como tempo se a pessoa disse
+const RAPIDA = /^(ligar|liga|mandar|manda|responder|responde|marcar|marca|agendar|agenda|confirmar|confirma|avisar|avisa|enviar|envia|pagar|paga|reservar|reserva|perguntar|pergunta|cancelar|cancela)(?![a-z])/; // resolve do celular mesmo
+const ehRapida = (x) => (durSabe(x) ? x.dur <= 15 : RAPIDA.test(semAcento(tiraEmoji(String(x.titulo || ''))).toLowerCase().trim()));
+function lugarDeAgora(t) {
+  const j = janelasDoDia(t).find((x) => x.ativa && (x.comToque || x.periodo)) || null; if (!j) return { j: null };
+  const r = ancorasComPeriodo().find((a) => a.id === j.id), area = (r && r.area) || 'trabalho', trab = ehAreaTrabalho(area), m = M.modeloDe(S.eventos, t);
+  const px = trab ? M.passosDoDia(S.eventos, t).find((p) => (p.estado === 'feito' || p.estado === 'pendente') && !p.fixo && !p.idaVolta && !/-volta$|^lem-/.test(p.id) && p.id !== j.id && !ehAreaTrabalho(p.area) && p.ms > j.ini && p.ms <= t && t < p.ms + ((p.dur || 15) - 10) * MIN) : null, pausa = px ? px.ms + px.dur * MIN : 0; // até quando vai a pausa
+  return { j, area, trab, so: trab ? m === 'correria' || m === 'leve' : true, pausa };
+}
+const ehDoLugar = (area, l) => (l.trab ? ehAreaTrabalho(area) : area === l.area);
+function cabeNoVao(x, livre, l, t) { // x: { titulo, area, dur, durDita }
+  if (livre < 10 || M.emDescanso(t) || M.areaPausada(x.area, t)) return false;
+  if (durSabe(x) ? x.dur > Math.max(10, livre - 5) : livre < 30 && !ehRapida(x)) return false; // com folga pra não emendar; sem tempo dito, só em vão maior
+  if (M.energia(S.eventos, t) === 'baixa' && durSabe(x) && x.dur > 15) return false;
+  if (!l.j) return !ehAreaTrabalho(x.area) || !soNoExpediente(t); // na folga e fora do expediente, trabalho não aparece
+  return (l.pausa ? ehRapida(x) && !ehDoLugar(x.area, l) : ehDoLugar(x.area, l) || (!l.so && ehRapida(x)));
+}
+const soNoExpediente = (t) => M.modeloDe(S.eventos, t) === 'livre' || ancorasComPeriodo().some((a) => ehPeriodo(a) && ehAreaTrabalho(a.area)); // tem período de trabalho na rotina: trabalho mora dentro dele
+const DIA_INTEIRO = ['domingo', 'segunda', 'terça', 'quarta', 'quinta', 'sexta', 'sábado'];
+function metaQueFalta(t, noDia) { // a tarefa de uma meta que, do jeito que a semana tá marcada, não fecha
+  const hoje = M.inicioDoDia(t), out = [], resta = 6 - Math.round((hoje - M.inicioSemana(t)) / DIA);
+  M.missoes(S.eventos, t).filter((m) => !m.pausada && !m.completa).forEach((m) => { const cfg = (S.cfg.missoes || []).find((x) => x.id === m.id) || {}, da = (id) => M.metasDoPasso(id).some((x) => x.id === m.id);
+    const ps = S.cfg.passos.filter((p) => p.ativo !== false && !p.data && da(p.id) && !M.recolhida(p, hoje)), as = (S.cfg.ancoras || []).filter((a) => a.dias && da(a.id) && !M.recolhida(a, hoje)); if (ps.concat(as).some((p) => noDia.has(p.id))) return;
+    let vem = 0; for (let i = 1; i <= (cfg.janela === '4sem' ? 7 : resta); i++) if (ps.concat(as).some((p) => (p.dias || []).includes((M.diaSemana(t) + i) % 7))) vem++;
+    if (cfg.janela === '4sem' ? vem : m.feitos + vem >= m.meta) return; const p = ps.find((x) => !out.some((y) => y.v === x.id));
+    if (p) out.push({ k: 'meta', v: p.id, titulo: p.titulo, area: p.area, dur: p.dur, durDita: p.durDita, pq: 'pra tua meta' }); });
+  return out;
+}
+function opcoesDoVao(t, livre, l) {
+  const baixa = M.energia(S.eventos, t) === 'baixa', caps = M.capturas(S.eventos, t), noDia = new Set(M.passosDoDia(S.eventos, t).map((p) => p.id)), x = (c) => c.x || {};
+  const gira = Math.imul(Math.round((t / MIN + livre) / 30), 2654435761) >>> 0, roda = (a) => a.map((_, i) => a[(i + gira) % a.length]); // cada vão começa de um lugar do cesto: não é sempre a mesma foto
+  const sg = sugestao(t), ces = roda(caps.filter((c) => M.noRadar(c, t) && c.prazo === null).sort((a, b) => a.em - b.em).map((c) => ({ k: 'ces', v: c.cid, titulo: c.titulo, area: c.area, dur: x(c).dur, durDita: x(c).durDita, pq: c.deQuem ? c.deQuem + ' pediu' : durSabe(x(c)) ? fmtMin(x(c).dur) : '' })));
+  const nota = (c) => (sg && sg.ref && sg.ref.cid === c.v ? -1 : livre >= 90 ? (durSabe(c) && c.dur >= 30 ? 0 : 1) : livre < 30 ? (durSabe(c) ? 0 : 1) : 0); ces.sort((a, b) => nota(a) - nota(b)); // vão grande puxa coisa grande; vão curto, o que tem tempo certo
+  const data = M.adiante(S.eventos, t).filter((h) => h.k === 'tarefa' && h.id.startsWith('cap-') && h.n >= 1 && h.n <= 6 && !h.hora).map((h) => { const c = caps.find((q) => 'cap-' + q.cid === h.id); return c && { k: 'data', v: c.cid, n: h.n, titulo: c.titulo, area: c.area, dur: x(c).dur, durDita: x(c).durDita, pq: (h.ate ? 'até ' : 'é ') + (h.n === 1 ? 'amanhã' : DIA_INTEIRO[M.diaSemana(h.dia + 12 * M.HORA)]) }; }).filter(Boolean);
+  const todas = [ces, data, metaQueFalta(t, noDia)].map((g) => g.filter((o) => cabeNoVao(o, livre, l, t))), mistura = (gs) => { const r = []; for (let i = 0; gs.some((g) => g[i]); i++) gs.forEach((g) => g[i] && r.push(g[i])); return r; };
+  const em = (a, n) => a.reduce((r, o, i) => (i % n ? r[r.length - 1].push(o) : r.push([o]), r), []); let pags;
+  if (baixa) pags = em(mistura(todas).sort((a, b) => (b.n === 1) - (a.n === 1)), 1);
+  else if (l.j && !l.so && !l.pausa) { const D = mistura(todas.map((g) => g.filter((o) => ehDoLugar(o.area, l)))), F = mistura(todas.map((g) => g.filter((o) => !ehDoLugar(o.area, l)))); pags = D.length && F.length ? Array.from({ length: Math.max(D.length, F.length) }, (_, i) => [D[i], F[i]].filter(Boolean)) : em(D.length ? D : F, D.length ? 2 : 1); }
+  else pags = em(mistura(todas), l.j ? 2 : 3);
+  return pags;
 }
 // Reta final: "12 min pra sair · escola às 7h40" grande e o kit em contas ("falta garrafa e lanche"); tocar numa conta marca o item.
 const SAI_SABE = [[/celular|telefone/, '📱'], [/carregador|cabo\b/, '🔌'], [/bateria|powerbank/, '🔋'], [/cracha|identidade|\brg\b|cnh|documento/, '🪪'], [/carteira|dinheiro/, '👛'], [/chave/, '🔑'], [/fone/, '🎧'], [/notebook|laptop|computador/, '💻'], [/lanche|marmita|almoco|comida/, '🍱'], [/fruta/, '🍎'], [/garrafa|agua\b/, '💧'], [/mochila/, '🎒'], [/bolsa/, '👜'], [/quimono|kimono/, '🥋'], [/tenis\b/, '👟'], [/roupa|camisa|uniforme/, '👕'], [/casaco|agasalho|blusa/, '🧥'], [/toalha/, '🧖'], [/remedio/, '💊'], [/oculos/, '👓'], [/guarda.?chuva/, '☂️'], [/caderno|livro|agenda\b/, '📓'], [/caneta|estojo/, '✏️'], [/brinquedo/, '🧸'], [/fralda/, '👶'], [/escova/, '🪥'], [/protetor/, '🧴'], [/cigarro|isqueiro|seda\b/, '🔥'], [/coleira|guia\b/, '🦮']];
@@ -594,20 +633,31 @@ function vCaminho(p, t) {
   return `<p class="cam-txt">saiu ${hFala(p.saiu)}${t < ch ? ' · chega lá pelas ' + hFala(Math.round(ch / MIN) * MIN) : ''}</p>
     <div class="cam-fio" aria-hidden="true"><svg viewBox="0 0 100 26" preserveAspectRatio="none">${Novelo.la('vem', cv(-2, 102))}${Novelo.la('foi', cv(-2, x))}</svg><span class="cam-p" style="left:9%"><i class="vr-prend"></i><b>🏠</b></span><span class="cam-p" style="left:91%"><i class="vr-prend"></i><b>${pegaEmoji(p.titulo) || iconeArea(p.area)}</b></span><span class="cam-novelo" style="left:${x.toFixed(1)}%"><span class="nv-novelo-gira">${NOVELO_SVG}</span></span></div>`;
 }
-// Hora vaga (Carretel Etapa 3): o cartão é o vão. Fio frouxo do agora até o próximo, a ponta que cabe pendurada dentro,
-// "Pendurar no vão" (vira nó) e "outra"; sempre com a saída "ou só respira". Segue o contexto (janela, respiro).
+// Hora vaga (104): dois pregadores vazios no fio dizem quanto tempo tem, e o cesto aparece embaixo com o que cabe.
+// Tocou numa foto, ela voa pro fio e vira a foto de agora. "Só respira" vale pro vão inteiro (guardado: abrir o app de novo não insiste).
+const livreTxt = (m) => (m < 60 ? m + ' min livres' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') + (m < 120 ? ' livre' : ' livres'));
 function vVao(t, ate, o) {
-  o = o || {}; const livre = Math.floor((ate - t) / MIN), chave = M.chaveDia(t) + '|' + ate;
-  if (V.respira && V.respira.k === chave) return `<section class="bloco car-vao is-respira" aria-label="Hora vaga até ${hFala(ate)}"><span class="nv-rotulo">hora vaga · até ${hFala(ate)}${o.onde ? ' · ' + esc(o.onde) : ''}</span><p class="nv-fala t-subtitulo u-m-0">respira. eu te chamo ${o.ateNome ? 'pr' + (/^a /.test(o.ateNome) ? 'a ' + o.ateNome.slice(2) : 'o ' + o.ateNome.replace(/^o /, '')) : 'às ' + hFala(ate)}</p><button class="link u-self-inicio" data-a="vaoVolta">quero uma ponta</button></section>`;
-  // Um motor escolhe (as pontas que cabem, pelo contexto); a inteligência só põe a melhor na frente e empresta o porquê.
-  const sg = livre >= 10 ? sugestao(t) : null, lista0 = pontasQueCabem(t, livre), iSg = sg && sg.ref && sg.ref.cid ? lista0.findIndex((c) => c.cid === sg.ref.cid) : -1;
-  const lista = iSg > 0 ? [lista0[iSg]].concat(lista0.filter((_, k) => k !== iSg)) : lista0, pc = lista.length ? lista[(V.vaoIdx || 0) % lista.length] : null;
-  const ponta = pc ? { titulo: String(pc.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, ''), dur: (pc.x && pc.x.dur) || 15, dita: !!(pc.x && pc.x.dur && (pc.x.dur !== 15 || pc.x.durDita)), porque: sg && sg.ref && sg.ref.cid === pc.cid && sg.porque ? sg.porque : pc.x && pc.x.porque ? pc.x.porque : 'tá no cesto, sem pressa', bora: `data-a="cabeBora" data-c="${esc(pc.cid)}"`, outra: sg && sg.ref && sg.ref.cid === pc.cid ? 'data-a="sugNao"' : lista.length > 1 ? 'data-a="vaoOutra"' : '' } : null;
-  return `<section class="bloco car-vao" aria-label="Hora vaga até ${hFala(ate)}"><span class="nv-rotulo">${o.titulo || 'hora vaga'} · ${livre >= 60 ? Math.floor(livre / 60) + 'h' + (livre % 60 >= 10 ? livre % 60 : '') : livre + ' min'} até ${hFala(ate)}${o.onde ? ' · ' + esc(o.onde) : ''}</span>
-    ${ponta ? `<div class="vao-ponta">${Novelo.pontaSolta ? '' : ''}<span class="nv-rotulo">cabe aqui</span><p class="t-subtitulo u-m-0">${esc(ponta.titulo)}</p><p class="t-legenda muted u-m-0">${ponta.dita === false ? '' : `leva uns ${ponta.dur} min · `}${esc(Novelo.falaBaixa(ponta.porque))}</p>
-      <div class="acoes-2 ${ponta.outra ? 'de-2' : 'de-1'}"><button class="nv-btn nv-btn-principal" ${ponta.bora}>Pendurar no vão</button>${ponta.outra ? `<button class="nv-btn nv-btn-quieto" ${ponta.outra}>Outra</button>` : ''}</div></div>`
-    : M.emDescanso(t) ? '<p class="nv-fala u-m-0">teu descanso. nada pra encaixar aqui.</p>' : `<p class="nv-fala u-m-0">nada solto cabe aqui. <button class="link" data-a="captura" data-ctx="livre">+ encaixar</button></p>`}
-    <button class="link-quieto vao-respira" data-a="vaoRespira" data-v="${esc(chave)}">ou só respira</button></section>`;
+  o = o || {}; let l = lugarDeAgora(t); if (l.pausa && l.pausa < ate) { ate = l.pausa; o.ateNome = l.j.curto || l.j.nome; } else if (l.j && l.j.fim < ate) { if (l.j.fim > t + 10 * MIN) { ate = l.j.fim; o.ateNome = ''; } else l = { j: null }; } // o vão acaba quando o lugar muda; nos últimos minutos, já vale o depois
+  const dentro = l.j && !l.pausa, livre = Math.round((ate - Math.floor(t / MIN) * MIN) / MIN), chave = M.chaveDia(t) + '|' + ate, dep = o.ateNome ? Novelo.falaBaixa(tiraEmoji(o.ateNome).replace(/\s*\([^()]{1,24}\)\s*$/, '')).replace(/^(o|a) /, '') : '';
+  const cx = (cls, cab, sub, resto) => `<section class="bloco car-vao ${cls}" data-livre="${livre}" aria-label="Hora vaga até ${hFala(ate)}"><div class="vg-tempo"><b>${cab}</b><span>${sub}</span></div>${resto}</section>`;
+  if (M.emDescanso(t)) return cx('is-respira', 'teu descanso', 'nada pra encaixar aqui', '');
+  if (mget('fio.respira') === chave) return cx('is-respira', 'respira', 'te chamo às ' + hFala(ate) + (dep ? ', ' + esc(dep) : ''), '<div class="vg-pe"><button type="button" class="link" data-a="vaoVolta">quero uma foto</button></div>');
+  const cab = dentro ? 'nada marcado' : o.titulo || livreTxt(livre), sub = (dentro && !o.barra ? esc(noJan(l.j)) + ', até ' : o.titulo && !dentro ? 'nada marcado até ' : 'até ') + hFala(ate) + (dep ? '. depois, ' + esc(dep) : ''), pags = opcoesDoVao(t, livre, l), n = pags.length; // no trabalho não é "livre": só não tem nada marcado
+  if (!n) return cx('is-respira', cab, sub, `<p class="nv-fala vg-nada">${dentro && l.trab ? 'nada do trabalho esperando' : M.capturas(S.eventos, t).some((c) => M.noRadar(c, t)) ? 'nada no cesto cabe aqui' : 'nada esperando no cesto'}. respira.</p>`);
+  if (!V.vao || V.vao.k !== chave) V.vao = { k: chave, i: 0 }; const pag = pags[V.vao.i % n], TORTO = [-5, 3, -3], cai = V.vao.cai; V.vao.cai = false;
+  const foto = (x, i) => { const nome = semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')); return `<div class="pt is-cima" style="--torto:${TORTO[i]}deg;--i:${i}"><button type="button" class="ct-foto area-${esc(x.area)}" data-a="vaoPega" data-k="${x.k}" data-v="${esc(x.v)}" aria-label="${esc(nome)}${x.pq ? ', ' + esc(x.pq) : ''}. Pendurar agora"><span class="ct-papel"><span class="vr-emo">${pegaEmoji(x.titulo) || iconeArea(x.area)}</span></span><span class="pt-tit">${esc(nome)}</span>${x.pq ? `<span class="pt-cabe">${esc(x.pq)}</span>` : ''}</button></div>`; };
+  return cx(cai ? 'sobe' : '', cab, sub, `<div class="ct-cesto vg-cesto" role="group" aria-label="Cabe aqui"><div class="ct-borda" aria-hidden="true"></div><div class="ct-corpo"><div class="pt-lista" style="--por:${pag.length}">${pag.map(foto).join('')}</div></div></div>
+    <div class="vg-pe">${n > 1 ? '<button type="button" class="link" data-a="vaoOutra">outras</button>' : ''}<button type="button" class="link" data-a="vaoRespira" data-v="${esc(chave)}">só respira</button></div>`);
+}
+// A foto sai do cesto e cresce até o lugar dela no fio; aí o cartão de verdade entra.
+function vgVoa(papel, fim) {
+  const el = vrEl(); if (!papel || !el || vrQuieto() || !papel.animate) { fim(); return; }
+  const b = papel.getBoundingClientRect(), v = el.getBoundingClientRect(), cw = Math.min(360, v.width - 76), dx = v.left + v.width / 2 - b.left - b.width / 2, dy = v.top + 77 + 78 - b.top - b.height / 2, s = cw * 0.5 / b.width, c = papel.cloneNode(true); let foi = false;
+  c.className += ' vg-voa ' + ((papel.closest('.ct-foto') || papel).className.match(/area-\S+/) || [''])[0]; c.setAttribute('aria-hidden', 'true'); c.style.cssText = `left:${b.left}px;top:${b.top}px;width:${b.width}px;--torto:0deg`; document.body.append(c); papel.style.visibility = 'hidden';
+  const cx = papel.closest('.car-vao'); if (cx) rtAnima(cx, [{ opacity: 1, translate: '0 0' }, { opacity: 0, translate: '0 26px' }], { duration: 300, easing: 'ease-in', fill: 'forwards' });
+  c.animate([{ transform: 'rotate(-5deg)' }, { transform: `translate(${dx * 0.55}px,${dy * 0.8 - 20}px) scale(${1 + (s - 1) * 0.55}) rotate(7deg)`, offset: 0.55 }, { transform: `translate(${dx}px,${dy}px) scale(${s})` }], { duration: 440, easing: 'cubic-bezier(.4,.1,.3,1)', fill: 'forwards' });
+  const acaba = () => { if (foi) return; foi = true; V.vgPousa = true; try { fim(); } finally { V.vgPousa = false; } c.remove(); rtAnima(document.querySelector('#varal .vr-peca'), [{ scale: 0.7, opacity: 0.5 }, { scale: 1.03, opacity: 1, offset: 0.7 }, { scale: 1 }], { duration: 300, easing: 'ease-out' }); vrEmpurra(7); };
+  setTimeout(acaba, 430);
 }
 // "o trabalho presencial" → "no trabalho presencial" (a janela falada como lugar)
 const noJan = (j) => { const c = Novelo.falaBaixa(semNenhumEmoji(j.curto || j.nome)); return /^o /.test(c) ? 'no ' + c.slice(2) : /^a /.test(c) ? 'na ' + c.slice(2) : 'em ' + c; };
@@ -725,7 +775,7 @@ function vHoje() {
   if (fimVendo) h += vCartaoFim(fimVendo, t, { deck });
   else if (vendo) h += vCartao(vendo, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
   else if (doOutro) h += vCartao(doOutro, t, { vendo: true, deck, agoraId: v.agora && v.agora.id });
-  else if (V.fioBloco) h += `<section class="bloco"><span class="nv-rotulo">${esc(fb.bloco.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado neste bloco</h2><p class="t-corpo muted u-m-0">As setas levam pros outros blocos.</p><button class="nv-btn nv-btn-quieto encaixar u-w100 u-mt-3" data-a="captura" data-ctx="livre">+ Encaixar aqui</button></section>`;
+  else if (V.fioBloco) h += `<section class="bloco"><span class="nv-rotulo">${esc(fb.bloco.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado neste bloco</h2><p class="t-corpo muted u-m-0">As setas levam pros outros blocos.</p></section>`;
   else if (camP) h += vCartao(camP, t, { deck, agoraId: camP.id });
   else if (saiP) { marcarExibido(saiP, t); h += vCartao(saiP, t, { saida: true, proxima: true, deck, agoraId: v.agora && v.agora.id, kitsSai: saiPt.passo && saiPt.passo.id !== saiP.id && !String(saiPt.passo.id).endsWith('-kit') ? saiPt.passo.kits || [saiPt.passo.kit] : [] }); }
   else if (v.agora) { const ida = String(v.agora.id).endsWith('-kit') && v.agora.rel ? todosHoje.find((p) => p.id === v.agora.rel.a && p.estado === 'pendente') : null; marcarExibido(v.agora, t); h += vCartao(ida || v.agora, t, { deck, saida: !!ida }); }
@@ -733,30 +783,18 @@ function vHoje() {
   else if (janV) { // dentro da janela, sem tarefa marcada: o cartão é o vão (até a próxima ou o fim da janela)
     const prDentro = todosHoje.filter((p) => p.estado === 'pendente' && p.ms > t && p.ms < janV.fim && p.id !== janV.voltaPid && !String(p.id).endsWith('-kit')).sort((x, y) => x.ms - y.ms)[0] || null, ate = prDentro ? saiDe(prDentro) : janV.fim;
     if (naReta(prDentro)) h += vCartao(prDentro, t, { proxima: true, deck, agoraId: null }); else
-    h += vVao(t, ate, { onde: noJan(janV), ateNome: prDentro ? Novelo.falaBaixa(prDentro.titulo) : '' }).replace('class="bloco car-vao', 'class="bloco car-vao jan-livre');
+    h += vVao(t, ate, { barra: true, ateNome: prDentro ? Novelo.falaBaixa(prDentro.titulo) : '' }).replace('class="bloco car-vao', 'class="bloco car-vao jan-livre');
   }
   else if (proxDoFio && !naReta(proxDoFio) && Math.floor((saiDe(proxDoFio) - t) / MIN) >= 10) { vaoAte = proxDoFio; h += vVao(t, saiDe(proxDoFio), { ateNome: Novelo.falaBaixa(proxDoFio.titulo) }); }
   else if (proxDoFio && naReta(proxDoFio)) h += vCartao(proxDoFio, t, { proxima: true, deck, agoraId: null }); // saída sem kit: também vira Hora de sair (antes dizia "tempo livre")
   else if (proxDoFio) { // sem tarefa agora: a frente mostra a próxima tarefa do fio (o mesmo que a Agenda mostra), com uma faixa do que você está fazendo
-    const livreMin = Math.floor((proxDoFio.ms - t) / MIN), pc = pontaQueCabe(t, livreMin);
     h += vCartao(proxDoFio, t, { vendo: true, proxima: true, deck, faixa: 'Agora: ' + (ehTrab ? 'trabalhando' : 'tempo livre') + ' · até ' + M.fmtHora(proxDoFio.ms) });
-    const sg = livreMin >= 10 ? sugestao(t) : null;
-    if (sg) h += `<div class="cabe area-${sg.area}"><span class="nv-rotulo">Tempo livre até ${M.fmtHora(proxDoFio.ms)} · cabe agora · ${sg.durMin} min</span><p class="t-subtitulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">${esc(sg.titulo)}</p>
-        <p class="t-legenda muted sug-porque u-mt-0 u-mr-0 u-mb-3 u-ml-0">${esc(sg.porque)}</p>
-        <div class="nv-trio"><button class="nv-btn nv-btn-secundario" data-a="sugBora">Bora</button><button class="nv-btn nv-btn-quieto" data-a="sugNao">Agora não</button></div></div>`;
-    else { const dc = dicaTempoLivre(t, livreMin, proxDoFio.titulo, pc); h += dc || `<div class="livre-linha"><span>${livreMin >= 10 ? 'Tempo livre até ' + M.fmtHora(proxDoFio.ms) : 'Daqui a pouco: ' + esc(proxDoFio.titulo)}</span><button class="link" data-a="captura" data-ctx="livre">+ Encaixar</button></div>`; }
   }
   else if (v.livreAte && Math.floor((v.livreAte.ms - t) / MIN) >= 10) { h += vVao(t, v.livreAte.ms, { ateNome: Novelo.falaBaixa(v.livreAte.titulo || '') }); }
-  else if (v.livreAte) {
-    const sg = sugestao(t);
-    h += `<section class="bloco"><span class="nv-rotulo">Agora · ${esc(blA.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Tempo livre até ${M.fmtHora(v.livreAte.ms)}</h2><p class="t-corpo muted u-m-0">Depois: ${esc(v.livreAte.titulo)}. Eu te chamo.</p>${sg ? '' : dicaTempoLivre(t, Math.floor((v.livreAte.ms - t) / MIN), v.livreAte.titulo, pontaQueCabe(t, Math.floor((v.livreAte.ms - t) / MIN)))}<button class="nv-btn nv-btn-quieto encaixar u-w100 u-mt-3" data-a="captura" data-ctx="livre">+ Encaixar aqui</button>
-      ${sg ? `<div class="cabe area-${sg.area}"><span class="nv-rotulo">Cabe agora · ${sg.durMin} min</span><p class="t-subtitulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">${esc(sg.titulo)}</p>
-        <p class="t-legenda muted sug-porque u-mt-0 u-mr-0 u-mb-3 u-ml-0">${esc(sg.porque)}</p>
-        <div class="nv-trio"><button class="nv-btn nv-btn-principal" data-a="sugBora">Bora</button><button class="nv-btn nv-btn-quieto" data-a="sugNao">Agora não</button></div></div>` : ''}</section>`;
-  }
+  else if (v.livreAte) h += `<section class="bloco"><span class="nv-rotulo">Agora · ${esc(blA.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Tempo livre até ${M.fmtHora(v.livreAte.ms)}</h2><p class="t-corpo muted u-m-0">Depois: ${esc(v.livreAte.titulo)}. Eu te chamo.</p></section>`;
   else if (depois && !V.fioBloco && Math.floor((Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois)) - t) / MIN) >= 10) { const ate = Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois));
     if (ate === saiDe(depois)) vaoAte = depois; h += vVao(t, ate, { ateNome: ate === saiDe(depois) ? Novelo.falaBaixa(depois.titulo) : '' }); }
-  else if (depois) h += `<section class="bloco bloco-agora"><span class="nv-rotulo">Agora · ${esc(blA.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado agora</h2><p class="t-corpo muted u-m-0">Segue no teu ritmo. O próximo está logo abaixo, e eu te chamo.</p><button class="nv-btn nv-btn-quieto encaixar u-w100 u-mt-3" data-a="captura" data-ctx="livre">+ Encaixar aqui</button></section>`;
+  else if (depois) h += `<section class="bloco bloco-agora"><span class="nv-rotulo">Agora · ${esc(blA.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado agora</h2><p class="t-corpo muted u-m-0">Segue no teu ritmo. O próximo está logo abaixo, e eu te chamo.</p></section>`;
   else if (!ehNoite(t) && inicioDaNoite(t) - t >= 10 * MIN) h += vVao(t, inicioDaNoite(t), { titulo: M.inicioDoDia(t) + 12 * 60 * MIN > t ? 'manhã livre' : 'tarde livre', ateNome: '' });
   else { const nF = new Set(M.validos(S.eventos).filter((e) => e.t === 'passo.feito' && M.chaveDia(e.em) === M.chaveDia(t)).map((e) => e.pid)).size;
     const rdF = M.resumoDoDia(S.eventos, t), frs = diaFrases(rdF.feitos);
@@ -783,7 +821,8 @@ function vHoje() {
     const agoraNoFio = !vendo && !fimVendo && !V.fioBloco ? cId && v.agora ? agId : null : agId, iniBl = (id) => { const bs = S.cfg.blocos || [], i = bs.findIndex((x) => x.id === id); return M.inicioDoDia(t) + M.hm(i > 0 ? bs[i - 1].ate : iniDia()) * MIN; };
     const cena = h.slice(h0).replace(/(<article class="nv-card [\s\S]*?<\/article>)/, '<div class="vr-peca"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i>$1</div>');
     const varal = vVaral(cena, t, { paradas, id: cPar ? cPar.id : null, agId: agoraNoFio, per: perV && (perV.ativa || perV.fase || (cPar && cPar.pai === perV.id)) ? perV : janelasDoDia(t).find((j) => j.ativa) || null, reta, dormindo: fechado, ref: !cPar && V.fioBloco ? iniBl(V.fioBloco) : null, ate: M.inicioDoDia(t) + DIA });
-    let topo = vTopoFio(fb, fb0.bloco.id); if (reta || trocaSaida) topo = topo.replace(/<span class="fio-num nv-num">[^<]*<small>[^<]*<\/small><\/span>/, ''); // o tempo pra sair aparece uma vez só
+    let topo = vTopoFio(fb, fb0.bloco.id); const vg = (h.slice(h0).match(/car-vao[^>]*data-livre="(\d+)"/) || [])[1], fa = fb.ancora ? fb.ancora.faltam : 0;
+    if (reta || trocaSaida || (vg && Math.abs(+vg - fa) <= 1)) topo = topo.replace(/<span class="fio-num nv-num">[^<]*<small>[^<]*<\/small><\/span>/, ''); // o tempo pra sair aparece uma vez só
     const voltar = !fechado && !V.noveloNoFio ? `<button class="fio-agora-chip" data-a="deckAgora" aria-label="Voltar pro agora, ${M.fmtHora(t)}"><span class="nv-novelo-gira">${NOVELO_SVG}</span><span class="nv-num">agora · ${M.fmtHora(t)}</span></button>` : '';
     h = h.slice(0, hCar) + `<section class="carretel ${reta ? 'is-reta' : ''}" id="carretel">` + novelinhos + h.slice(hCar, h0).replace('<!--topo-->', () => topo + voltar) + varal + linhaChegou + vrSemHoje(fb, t) + `</section>`; }
   if (!h.includes('nv-dica') && !h.includes('class="cabe') && !h.includes('car-vao')) h += dicaAmigo(t, v.agora && !doOutro && !V.deckId ? v.agora : null); // no máximo uma dica por momento
@@ -888,9 +927,9 @@ function vVaral(cena, t, o) {
   const dados = { c, t: tm, n: ps.map((x) => [Math.round(x.ms / 1000), Math.round(x.fim / 1000)]), a: iN, per: dentro.length ? [Math.round(perDesde(j, ps) / 1000), Math.min(...dentro), Math.max(...dentro), j.comToque || j.periodo ? 1 : 0] : 0, reta: o.reta ? 1 : 0, leve: ps[c].vazio ? 1 : 0, pior: o.agId && ps[c].id === o.agId ? 1 : 0 };
   { const e = vrEl(), W = (e && e.clientWidth) || document.documentElement.clientWidth || 412; V.noveloNoFio = iN >= 0 && vrVe(vrXHora(dados, W, 0, Math.round(tm / 1000), iN), W); } // o novelo já diz a hora: o "agora" escrito só entra quando ele saiu da tela
   V.vrDeck = ps.filter((x) => !x.vazio).map((x) => x.id);
-  return `<div class="varal ${o.reta ? 'is-reta' : ''} ${dentro.includes(c) ? 'no-pano' : ''}" id="varal" data-centro="${esc(ps[c].id)}" data-ms="${ps[c].ms}" data-varal='${JSON.stringify(dados)}'>
+  return `<div class="varal ${o.reta ? 'is-reta' : ''} ${/car-vao[^"]*is-respira/.test(cena) ? 'respira' : ''} ${dentro.includes(c) ? 'no-pano' : ''}" id="varal" data-centro="${esc(ps[c].id)}" data-ms="${ps[c].ms}" data-varal='${JSON.stringify(dados)}'>
     <svg class="vr-svg" aria-hidden="true"><path class="vr-pano"/><g class="vr-dobras"></g>${['vem', 'foi', 'dentro'].map((e) => Novelo.la(e, '', { attrs: `data-l="${e}"` })).join('')}</svg>
-    <div class="vr-fotos">${ps.map((x, i) => (x.vazio || Math.abs(i - c) > 3 ? '' : vrMini(x, i))).join('')}</div>
+    ${/vg-cesto/.test(cena) ? '<i class="vr-prend vr-vago" data-lado="-1" aria-hidden="true"></i><i class="vr-prend vr-vago" data-lado="1" aria-hidden="true"></i>' : ''}<div class="vr-fotos">${ps.map((x, i) => (x.vazio || Math.abs(i - c) > 3 ? '' : vrMini(x, i))).join('')}</div>
     ${iN >= 0 ? `<button class="vr-novelo" data-a="deckAgora" data-segurar="atrito" data-segurar-ms="600" aria-label="Agora, ${M.fmtHora(tm)}${o.agId && ps[c].id !== o.agId ? '. Voltar pro agora' : ''}"><span class="nv-novelo-gira">${NOVELO_SVG}</span><span class="vr-hora nv-num">${M.fmtHora(tm)}</span></button>` : ''}
     <div class="vr-cena">${cena}</div></div>`;
 }
@@ -2082,7 +2121,7 @@ function vPontas() {
     livre = Math.floor((ate - t) / MIN); ateMs = ate; ateNome = prox ? (prox.titulo || prox.nome || '').toLowerCase() : 'o fim do bloco'; }
   const baixa = M.energia(S.eventos, t) === 'baixa', ctx = contextoAgora(t);
   if (ctx.respiro && !livre) { livre = Math.min(ctx.curtoMax, Math.floor((ctx.ateMs - t) / MIN)); ateMs = ctx.ateMs; ateNome = 'o fim do ' + Novelo.falaBaixa(ctx.respiro.titulo); } // respiro: um tempinho curto pra coisa pessoal
-  const descanso = M.emDescanso(t), cabe = (c) => !descanso && !M.areaPausada(c.area, t) && livre >= 10 && dur(c) <= livre && (!baixa || dur(c) <= 15) && cabeNoContexto(c.area, ctx, dur(c));
+  const lug = lugarDeAgora(t), cabe = (c) => cabeNoVao({ titulo: c.titulo, area: c.area, dur: (c.x || {}).dur, durDita: (c.x || {}).durDita }, livre, lug, t);
   const nCabe = todas.filter(cabe).length;
   const ars = [...new Set(todas.map((c) => c.area).filter((a) => AREAS[a]))];
   const filtro = ars.length > 1 && (todas.length > 8 || V.miraArea) ? `<div class="liga-chips ag-filtro" role="group" aria-label="Filtrar por área">${[['', 'Tudo']].concat(ars.map((a) => [a, AREAS[a]])).map(([k, n]) => `<button class="nv-chip is-escolha ${(V.miraArea || '') === k ? 'is-selecionado' : 'is-filtro'} ${k ? 'area-' + k : ''}" aria-pressed="${(V.miraArea || '') === k}" data-a="miraArea" data-v="${k}">${k ? '<span class="ponto"></span> ' : ''}${n}</button>`).join('')}</div>` : '';
@@ -2969,13 +3008,6 @@ function falaDoFeito(pid, t, el) {
 // A folha da noite espera a Virada terminar
 function viradaSaiu() { if (V.viradaNoite) { V.viradaNoite = false; if (V.noiteEspera) { V.noite = V.noiteEspera; V.noiteEspera = null; render(true); } } }
 const dicaRecusada = (id) => falaDia('fio.dicasNao').ids.includes(id);
-// Dica de tempo livre com ponta que cabe (COMUNICACAO §6): "sobrou 20 min até o almoço. cabe pagar a escola"
-function dicaTempoLivre(t, livreMin, ateTitulo, pc) {
-  if (!pc || livreMin < 10) return ''; const id = 'livre:' + pc.cid; if (dicaRecusada(id)) return '';
-  const dur = (pc.x && pc.x.dur) || 15, porque = pc.x && pc.x.porque ? pc.x.porque : 'leva uns ' + dur + ' min e tá solta nas pontas';
-  const limpo = (x) => Novelo.falaBaixa(String(x || '').replace(/\s*\([^()]{1,24}\)\s*$/, '')); // fala do fio: nome da tarefa no meio da frase, sem o "(Viagem)" grudado
-  return Novelo.dica({ id, texto: 'sobrou ' + (livreMin < 60 ? livreMin + ' min' : Math.floor(livreMin / 60) + 'h' + (livreMin % 60 >= 10 ? String(livreMin % 60) : '')) + ' até ' + limpo(ateTitulo) + '. cabe ' + limpo(pc.titulo), porque, acao: { rotulo: 'Bora', attrs: `data-a="cabeBora" data-c="${esc(pc.cid)}"` } });
-}
 // Virada de bloco (COMUNICACAO §5): quando um bloco acaba com o app aberto, o fio dá o nó final: "manhã fechada" e o próximo horário. Uma vez por bloco e dia.
 const hFala = (ms) => M.fmtHora(ms).replace(/h00$/, 'h'); // fala do fio: "9h", "7h20"
 const fechadaDe = (n) => { const c = nomeCurto(n).toLowerCase(); return c + (/o$/.test(c) ? ' fechado' : ' fechada'); }; // "manhã fechada", "trabalho fechado"
@@ -3623,11 +3655,6 @@ document.addEventListener('click', (ev) => {
     avisoHojeNao: () => { abreFoto(el.dataset.p, 'nao'); },
     jaVolto: () => { V.ativasFolha = false; V.jaVolto = el.dataset.p; render(true); setTimeout(() => { const c = $('jvNota'); if (c) c.focus(); }, 0); },
     fecharJaVolto: () => { V.jaVolto = null; render(true); },
-    sugBora: () => { const sg = sugestao(t); if (!sg) return; agir('Bora: tá no teu quadro.', 'Desfazer', () => {
-      emitir('sugestao.aceita', Object.assign({ id_sug: sg.tarefaId, faixa: sg.faixa }, sg.ref.tipo === 'bloco' ? { projeto: sg.ref.projeto } : {}));
-      if (sg.ref.tipo === 'radar') emitir('captura.puxada', { cid: sg.ref.cid });
-    }); },
-    sugNao: () => { const sg = sugestao(t); if (!sg) return; emitir('sugestao.recusada', { id_sug: sg.tarefaId, faixa: sg.faixa }); aviso('Tudo bem. Fica pra outra hora.'); },
     sentido: () => { const s0 = V.toast && V.toast.sentido; if (!s0) return; passivo('passo.sentido', { pid: s0.pid, como: el.dataset.v, pergunta: s0.pergunta }); V.toast.sentido = null; V.toast.texto += el.dataset.v === 'leve' ? ' Anotado: leve.' : ' Anotado: pesou.'; render(true); },
     manter: () => { try { mset('fio.importa', M.chaveDia(t)); } catch (e) {} emitir('captura.mantida', { cid: el.dataset.c }); aviso('Fechou, fica no cesto.'); }, // o fiozinho encurta: a espera recomeça
     soltar: () => { { const f = document.querySelector('.pt-lista .pt[data-c="' + CSS.escape(el.dataset.c) + '"]'); if (f) Novelo.cair(f); } try { mset('fio.importa', M.chaveDia(t)); } catch (e) {} agir('Solto. Saiu do cesto.', 'Desfazer', () => emitir('captura.solta', { cid: el.dataset.c })); },
@@ -3776,11 +3803,7 @@ document.addEventListener('click', (ev) => {
     amarrar: () => { const c = M.capturas(S.eventos, t).find((x) => x.cid === el.dataset.c); if (!c) return; V.ponta = null; vibrar([10, 30, 14]);
       const q = el.dataset.quando, prazo = q === 'amanha' ? M.inicioDoDia(t) + DIA : M.inicioDoDia(t), hora = q === 'livre' ? hhmm(+el.dataset.ms) : null;
       agir(c.titulo + ': pendurada ' + (q === 'amanha' ? 'amanhã' : 'hoje às ' + M.fmtHora(+el.dataset.ms)) + '.', 'Desfazer', () => emitir('captura.editada', Object.assign({ cid: c.cid, titulo: c.titulo, area: c.area, prazo, hora, ate: false }, q === 'livre' ? { bloco: M.blocoDaHora(+el.dataset.ms).id } : {}))); },
-    cabeBora: () => { const c = M.capturas(S.eventos, t).find((x) => x.cid === el.dataset.c), cid = el.dataset.c; if (V.amarrando) return; vibrar(12); V.miraIdx = 0;
-      const feito = () => { V.amarrando = false; agir('Pendurada.', 'Desfazer', () => emitir('captura.puxada', { cid })); setTimeout(() => Novelo.eco('pendurada às ' + hFala(agora()), document.querySelector('#tela')), 60); };
-      if (el.closest('.pt-hero')) { ctVoa(el.closest('.pt-hero'), '#varal .vr-peca, #varal'); V.deckId = null; trocaTela('hoje'); window.scrollTo(0, 0); agir('Pendurei agora: ' + tiraEmoji(c ? c.titulo : '') + '.', 'Desfazer', () => emitir('captura.puxada', { cid })); return; }
-      const hero = el.closest('.pt-hero, .car-vao'), vaoEl = hero && (hero.querySelector('.pt-vao-alvo') || document.querySelector('.vr-novelo'));
-      if (vaoEl) { V.amarrando = true; Novelo.amarrar(el, vaoEl, { min: c && c.x && c.x.dur, aoFim: feito }); } else feito(); },
+    cabeBora: () => { const cid = el.dataset.c, c = M.capturas(S.eventos, t).find((x) => x.cid === cid); vibrar(12); V.miraIdx = 0; ctVoa(el.closest('.pt-hero'), '#varal .vr-peca, #varal'); V.deckId = null; trocaTela('hoje'); window.scrollTo(0, 0); agir('Pendurei agora: ' + tiraEmoji(c ? c.titulo : '') + '.', 'Desfazer', () => emitir('captura.puxada', { cid })); },
     ptOutra: () => { V.ptIdx = (V.ptIdx || 0) + 1; V.ptAnda = 'esq'; vibrar(6); render(true); setTimeout(() => { V.ptAnda = null; }, 400); },
     miraDepois: () => { V.miraIdx = (V.miraIdx || 0) + 1; V.miraVai = 'esq'; render(true); },
     etProx: () => { const f = el.closest('form'), p = +f.dataset.passo, q = f.querySelector('input[name=f-quando]:checked'); etPasso(f, p === 2 && q && q.value === 'mira' ? 4 : Math.min(ET_N, p + 1)); },
@@ -3854,9 +3877,14 @@ document.addEventListener('click', (ev) => {
       let d = l.data; if (!d) { const b = M.inicioDoDia(t); for (let i = 0; i < 8; i++) if (l.dias.includes(M.diaSemana(b + i * DIA + 12 * 60 * MIN))) { d = b + i * DIA; break; } }
       V.lemFolha = null;
       abrirMais(); V.capLembrete = l.id; V.capTexto = l.texto; V.capDest = 'tarefa'; V.capTipo = d && d > M.inicioDoDia(t) ? 'data' : 'hoje'; V.capData = d || null; if (l.area) V.capArea = l.area; render(true); },
-    vaoOutra: () => { V.vaoIdx = (V.vaoIdx || 0) + 1; render(true); },
-    vaoRespira: () => { V.respira = { k: el.dataset.v }; render(true); },
-    vaoVolta: () => { V.respira = null; render(true); },
+    vaoOutra: () => { if (V.amarrando || !V.vao) return; vibrar(6); V.vao.i++; V.vao.cai = true; render(true); },
+    vaoPega: () => { if (V.amarrando) return; const k = el.dataset.k, id = el.dataset.v, dia = M.chaveDia(t); V.amarrando = true; vibrar(12);
+      vgVoa(el.querySelector('.ct-papel'), () => { V.amarrando = false; V.vao = null; V.deckId = null; const h = agora(), c = k === 'meta' ? null : M.capturas(S.eventos, h).find((x) => x.cid === id); if (k !== 'meta' && !c) { render(true); return; }
+        agir(k === 'meta' ? 'Pendurada, só hoje.' : k === 'data' ? 'Adiantou: pendurada hoje.' : 'Pendurada.', 'Desfazer', () => {
+          if (k === 'meta') { emitir('passo.mudado', { pid: id, de: 'extra-' + dia, para: dia }); emitir('passo.hoje', { dia, pid: id, muda: { hora: hhmm(h), bloco: M.blocoDaHora(h).id } }); return; } // mais uma vez, só hoje: a Rotina não muda e o feito conta pra meta
+          if (c.prazo !== null) emitir('captura.editada', { cid: id, titulo: c.titulo, area: c.area, prazo: M.inicioDoDia(h), hora: null }); emitir('captura.puxada', { cid: id }); }); }); },
+    vaoRespira: () => { mset('fio.respira', el.dataset.v); render(true); },
+    vaoVolta: () => { mset('fio.respira', ''); render(true); },
     pendAbrir: () => { V.pend = V.pend === el.dataset.v ? null : el.dataset.v; render(true); },
     passouFiz: () => { const pid = el.dataset.p; vibrar(12); V.pend = null; agir('Anotado: feito.', 'Desfazer', () => emitir('passo.feito', { pid })); },
     passouNao: () => { const pid = el.dataset.p; V.pend = null; agir('Tudo bem. Segue o dia.', 'Desfazer', () => emitir('passo.deixado', { pid })); },
@@ -4068,6 +4096,7 @@ function vrPinta() {
   const base = D.reta ? 47 : 77, pinta = (q, d) => { const k = Math.abs(d), g = grande(k), parado = k < 0.0005 && Math.abs(VR.ang) < 0.02; q.style.transform = parado ? '' : `translate(${(X(d) - W / 2).toFixed(1)}px,${(Y(X(d)) - base).toFixed(1)}px) rotate(${(VR.ang * tam(k)).toFixed(2)}deg) scale(${vrMix(0.18, 1, tam(k)).toFixed(3)})`; q.style.opacity = parado ? '' : g.toFixed(3); q.style.visibility = g < 0.02 ? 'hidden' : ''; };
   if (peca) pinta(peca, -f); else if (cena) { const o = grande(k0 * 1.2); cena.style.opacity = o > 0.99 ? '' : o.toFixed(3); }
   VR.fant.forEach((g) => pinta(g.el, g.d - f));
+  el.querySelectorAll('.vr-vago').forEach((q) => { const x = X(-f) + +q.dataset.lado * cw * 0.33 * tam(k0); q.style.transform = `translate(${(x - 4.5).toFixed(1)}px,${(Y(x) - 12).toFixed(1)}px) rotate(${(VR.ang * 1.2).toFixed(2)}deg)`; q.style.opacity = grande(k0 * 1.2).toFixed(3); });
   // o pano do período, atrás das fotos que caem dentro dele
   const pano = el.querySelector('.vr-pano'), dob = el.querySelector('.vr-dobras');
   if (D.per && D.per[3]) { const da = D.per[1] - D.c - f, db = D.per[2] - D.c - f, borda = (d, g) => (Math.abs(d) < 1 ? vrMix(cw / 2 + 13, g, vrSuave(Math.abs(d))) : g), L = Math.max(-16, X(da) - borda(da, 26)), R = Math.min(W + 16, X(db) + borda(db, 34));
@@ -4099,7 +4128,7 @@ function vrVizinha(d) { // a foto do lado, grande, pra ir aparecendo enquanto o 
 // Antes de trocar a tela: se a foto do meio vai mudar, guarda a cópia da que tá saindo.
 function vrAntes(tela) {
   VR.antes = null; const el = vrEl(), m = S.aba === 'hoje' && /id="varal" data-centro="([^"]*)" data-ms="(\d+)"/.exec(tela); if (!el || !m || V.abaDesenhada !== 'hoje') { if (!m) { vrLimpa(); VR.f = 0; VR.vf = 0; } return; }
-  if (esc(el.dataset.centro) === m[1]) return; const q = el.querySelector('.vr-peca'); VR.antes = { id: el.dataset.centro, ms: +el.dataset.ms, q: q ? q.cloneNode(true) : null, alt: el.querySelector('.vr-cena').offsetHeight };
+  if (esc(el.dataset.centro) === m[1] || V.vgPousa) return; const q = el.querySelector('.vr-peca'); // a foto que vem do cesto já chega voando: o fio não corre junto VR.antes = { id: el.dataset.centro, ms: +el.dataset.ms, q: q ? q.cloneNode(true) : null, alt: el.querySelector('.vr-cena').offsetHeight };
 }
 function vrDepois() {
   const el = vrEl(); if (!el) { if (VR.fant.length) vrLimpa(); return; }

@@ -799,12 +799,6 @@ html{scroll-padding-bottom:112px}
 .selo-timer .selo-nome{white-space:nowrap}
 
 /* Carretel Etapa 3: hora vaga (o cartão é o vão) e reta final (terracota, kit em contas, "Saí") */
-.car-vao{display:flex;flex-direction:column;gap:var(--space-2)}
-.vao-fio{width:100%;height:28px;overflow:visible}.vao-fio .pt-vao-alvo{fill:var(--ink-muted)}
-.vao-ponta{display:flex;flex-direction:column;gap:6px;padding:var(--space-3);border-radius:var(--radius-md,12px);border:1px dashed color-mix(in srgb,currentColor 25%,transparent)}
-.vao-ponta .acoes-2{margin-top:var(--space-2)}
-.vao-respira{align-self:center;min-height:40px;background:none;border:0;color:var(--ink-muted);font:inherit;text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.car-vao.is-respira .nv-fala{margin:var(--space-2) 0}
 .carretel.is-reta{box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--motivo) 60%,transparent)}
 .nv-card.is-reta{border-color:var(--motivo)!important;box-shadow:inset 0 0 0 2px var(--motivo)}
 .nv-card.is-reta .pavio span{background:var(--motivo)}
@@ -1226,7 +1220,7 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .vr-peca .ultima-dica{top:52px;right:14px}
 #cartao:not(.arrastando){transition:none}
 /* hora vaga e avisos: no meio do fio vazio, sem caixa */
-.vr-cena .car-vao,.vr-cena>.bloco,.jan-dentro>.bloco{background:none;box-shadow:none;border:0;padding:var(--space-2) 0;text-align:left}
+.vr-cena>.bloco,.jan-dentro>.bloco{background:none;box-shadow:none;border:0;padding:var(--space-2) 0;text-align:left}
 /* o pano do período: o rótulo e a barra ficam nele, embaixo da foto */
 .vr-cena .jan-moldura{padding:0 0 14px;gap:4px;background:none;box-shadow:none;border-radius:0}
 .vr-cena .jan-topo{width:calc(100% - 76px);max-width:360px;margin:0 auto;padding:4px 0 0;align-items:center;gap:7px;min-height:44px}
@@ -1665,3 +1659,16 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 /* a folha é a mesma foto, pendurada */
 .et-varal{position:relative;margin:0 calc(-1*var(--space-4));padding:26px 0 4px}.et-varal>svg{position:absolute;left:0;top:0;width:100%;height:40px;overflow:visible}.et-varal .cartao-folha{background:var(--surface-raised)}.et-varal .acoes-3 .nv-btn{background:var(--surface)}.et-varal .pavio{display:none}
 @media (prefers-reduced-motion:reduce){.et-abre,.et-diz.cai,.vr-peca>.nv-card[data-diz=naoDeu].caiu-et{animation:none}}
+
+/* (104) Hora vaga: dois pregadores vazios no fio e o cesto embaixo, com o que cabe */
+.car-vao{text-align:center}.vr-cena>.bloco.car-vao,.jan-dentro>.bloco.car-vao{width:100%;max-width:none;margin:0!important;padding:64px 0 0;text-align:center}
+.vr-vago{left:0;top:0;z-index:2;pointer-events:none;transform-origin:50% 4px}
+.vg-tempo{width:calc(100% - 128px);margin:0 auto}.vg-tempo b{display:block;font-size:26px;line-height:31px;font-weight:800;color:var(--ink);text-wrap:balance}.vg-tempo span{display:block;font-size:14.5px;line-height:20px;font-weight:600;color:var(--ink-muted);text-wrap:balance}
+.vg-cesto{width:calc(100% - 76px);max-width:336px;margin:66px auto 0}.vg-cesto .ct-borda{z-index:0;height:18px}.vg-cesto .ct-corpo{margin:-5px 8px 0;padding:0 6px 13px;border-radius:0 0 34px 34px}
+.vg-cesto .pt-lista{gap:0 4px!important;justify-content:center;grid-template-columns:repeat(var(--por),minmax(0,98px))!important}.vg-cesto .pt.is-cima{margin-top:-58px!important}.vg-cesto .ct-foto{min-height:0}.vg-cesto .pt-tit{-webkit-line-clamp:3}
+.vg-cesto .ct-papel{width:66px;transition:rotate .2s,transform .16s}.vg-cesto .ct-papel .vr-emo{height:52px;font-size:29px}.vg-cesto .ct-papel .cb-ico{width:29px;height:29px}.vg-cesto .ct-foto:active .ct-papel{transform:translateY(-8px)}.vg-cesto .ct-foto:focus-visible{outline:3px solid var(--focus);outline-offset:2px;border-radius:8px}
+.vg-pe{display:flex;justify-content:center;gap:var(--space-5,28px);padding-top:6px}.vg-pe .link{min-height:44px;padding:0 8px}.vg-nada{margin:14px 0 0;color:var(--ink-muted)}
+.car-vao.sobe .ct-papel{animation:vgSobe .42s cubic-bezier(.3,1.5,.5,1) backwards;animation-delay:calc(var(--i)*60ms)}@keyframes vgSobe{from{transform:translateY(46px);opacity:0}}
+.vg-voa{position:fixed;z-index:70;pointer-events:none;margin:0}.vg-voa .vr-emo{height:52px;font-size:29px}
+.varal.respira .vr-novelo svg{animation:vgRespira 8s ease-in-out infinite}@keyframes vgRespira{0%,100%{transform:scale(1)}45%,55%{transform:scale(1.3)}}
+@media (prefers-reduced-motion:reduce){.car-vao.sobe .ct-papel,.varal.respira .vr-novelo svg{animation:none}}
