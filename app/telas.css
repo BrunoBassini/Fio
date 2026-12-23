@@ -1590,3 +1590,39 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .ar-cor .ar-usada{position:absolute;right:0;bottom:0;width:20px;height:20px;border-radius:50%;background:var(--surface);color:var(--ink);display:grid;place-items:center;font-size:12px;line-height:1}.ar-usada .cb-ico{width:13px;height:13px;stroke:var(--ink)}
 .ar-diz{margin:-2px 0 0;font-size:15px;line-height:20px;min-height:20px}
 .ar-foto{height:128px}
+
+/* ---------- (100) Editar: a mesma foto do +, e uma frase que se toca ---------- */
+.ed-folha .pd-topo .nv-rotulo,.lem-folha .pd-topo .nv-rotulo{text-transform:none;letter-spacing:0;font-size:14px}
+.ed-folha .pd-cena,.lem-folha .pd-cena{padding-top:34px}
+.ed-folha .pd-frente{padding-bottom:6px}
+.ed-lapis{flex:none;width:34px;text-align:center;color:var(--ink-muted);font-size:17px;pointer-events:none}.pd-nome:focus-within .ed-lapis{visibility:hidden}
+.ed-corpo{display:flex;flex-direction:column;gap:var(--space-2)}
+.ed-folha:has(.pd-foto.is-verso) .ed-corpo{display:none}
+.ed-frase{text-align:center;color:var(--ink-muted);font-size:19px;line-height:26px;font-weight:700;padding:4px 0 0}
+.ed-frase p{margin:0;padding:3px 0}
+.ed-p{display:inline;margin:0;padding:5px 1px 1px;border:0;border-bottom:2.5px dashed color-mix(in srgb,var(--ink) 36%,transparent);border-radius:0;background:none;color:var(--ink);font:inherit;font-weight:800;line-height:inherit;text-align:center;cursor:pointer;position:relative}
+.ed-p::after{content:"";position:absolute;inset:-7px -5px}
+.ed-p.on{color:var(--la-foi);border-bottom:3px solid var(--la-foi)}
+.ed-p:focus-visible{outline:3px solid var(--focus);outline-offset:3px;border-radius:4px}
+.ed-dica{margin:0;text-align:center;color:var(--ink-muted);font-size:14.5px;line-height:20px;font-weight:600}.ed-dica[hidden]{display:none}
+.ed-ab{display:none}.ed-ab.is-aberta{display:flex}
+.pd-ficha[data-aba=quando] .ed-ab[data-ab=quando],.pd-ficha[data-aba=hora] .ed-ab[data-ab=hora],.pd-ficha[data-aba=dur] .ed-ab[data-ab=dur],.pd-ficha[data-aba=area] .ed-ab[data-ab=area],.pd-ficha[data-aba=jeito] .ed-ab[data-ab=jeito],.pd-ficha[data-aba=volta] .ed-ab[data-ab=volta],.pd-ficha[data-aba=caminho] .ed-ab[data-ab=caminho]{display:flex}
+.ed-ab{flex-direction:column;gap:var(--space-3);animation:edAbre .26s cubic-bezier(.2,.8,.3,1)}
+@keyframes edAbre{from{opacity:0;transform:translateY(-8px)}}
+.ed-ab .nc-linha,.ed-ab>.nv-escolhas{display:flex;flex-wrap:wrap;justify-content:center;gap:7px}.ed-ab .rot{margin:0}
+.ed-ab .pd-dica{text-align:center}.ed-ab .pd-dica:has([hidden]){display:none}
+.ed-ab[data-ab=hora]{gap:0}
+.ed-areas{display:flex;justify-content:center}.pd-op.is-on{background:var(--ink);color:var(--bg)}button.pd-op{border:0;color:var(--ink);font-family:inherit}
+.ed-verso{align-self:center;min-height:44px;padding:0 10px;border:0;background:none;color:var(--ink-muted);font:inherit;font-size:14.5px;font-weight:700;text-decoration:underline;text-underline-offset:4px;text-decoration-color:color-mix(in srgb,var(--ink) 25%,transparent);cursor:pointer}
+.ed-links{display:flex;justify-content:center;gap:26px;margin-top:2px}.ed-links .link{min-height:44px;color:var(--ink-muted)}
+.mexeu .ed-links,.mexeu .le-acoes{display:none}
+.ed-folha:has(.pd-ficha[data-formato=idaVolta]) .ed-so,.ed-folha:has(.pd-ficha[data-formato=periodo]) .ed-so{display:none}
+.ed-so{display:flex;flex-direction:column;gap:var(--space-2)}
+.lem-folha .le-papel{width:min(310px,calc(100% - 60px));padding:22px 20px 18px;background-image:repeating-linear-gradient(transparent 0 32.5px,color-mix(in srgb,var(--papel-ink) 13%,transparent) 32.5px 34px);background-position:0 20px}
+.le-papel>.vr-prend.e{left:14%}.le-papel>.vr-prend.d{left:auto;right:14%}
+.le-emo{display:block;height:34px;font-size:30px;line-height:34px}.le-emo .cb-ico{width:30px;height:30px}
+.le-papel textarea.campo{display:block;width:100%;min-height:34px;max-height:140px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font-size:25px;line-height:34px;font-weight:800;resize:none;field-sizing:content;overflow:hidden}.le-papel textarea.campo:focus{outline:0;box-shadow:0 2.5px 0 var(--papel-ink)}
+.le-nota{margin:6px 0 0;font-size:15px;line-height:20px;color:var(--papel-ink-muted)}
+.lem-folha .rt-dias button{cursor:pointer}
+.lem-folha .hc-linha{justify-content:center}
+@media (prefers-reduced-motion:reduce){.ed-ab{animation:none}}
