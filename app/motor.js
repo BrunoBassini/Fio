@@ -710,7 +710,7 @@
       if (!e.t.startsWith('baseado.')) return;
       const b = porId[e.bid] = porId[e.bid] || { bid: e.bid, aberto: null, pausas: 0, fechado: null, inferido: false, respondido: false, esperas: 0 };
       if (e.t === 'baseado.aberto') b.aberto = e.em;
-      if (e.t === 'baseado.pausa') b.pausas++;
+      if (e.t === 'baseado.pausa') { b.pausas++; if (!b.acendeu) b.acendeu = e.em; }
       if (e.t === 'baseado.esperou') b.esperas++;
       if (e.t === 'baseado.fechado') { b.fechado = e.em; b.inferido = !!e.inferido; }
       if (e.t === 'baseado.guardado') { b.fechado = null; b.inferido = false; b.respondido = true; b.continua = e.em; }

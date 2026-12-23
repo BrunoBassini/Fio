@@ -718,12 +718,6 @@ body:has(#nav .ativas) #tela{padding-bottom:56px} /* janela no trecho que já pa
 .ag-chip-neutro .ponto{width:8px;height:8px;border-radius:50%}
 
 /* Registro: o fio do ritmo e o fiozinho do limite (sem barra, sem vermelho) */
-.fio-ritmo{display:block;width:100%;height:auto;overflow:visible}
-.fio-ritmo .fr-dia{font-size:11px;font-weight:800;fill:var(--ink-muted)}.fio-ritmo .fr-dia.is-hoje{fill:var(--ink)}
-.fio-ritmo .fr-treino{fill:var(--progresso)}
-.fio-limite{display:block;overflow:visible}
-.fio-limite circle{fill:var(--surface);stroke:var(--ink-muted);stroke-width:2}
-.fio-limite circle.is-ocupado{fill:var(--progresso);stroke:var(--progresso)}
 
 /* Marca no topo do Painel (de dia; à noite sai) */
 .marca-painel{display:block;width:58px;align-self:center}.marca-painel .nv-marca{width:100%;height:auto}
@@ -1099,12 +1093,6 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .meta-num{width:76px;text-align:center}
 .meta-tarefas{max-height:168px;overflow:auto}
 /* registro */
-.desde{position:relative;display:flex;flex-direction:column;gap:var(--space-1)}
-.desde-num{font-size:var(--fs-destaque);font-weight:800;line-height:27px}
-.desde-fio{width:100%;height:auto;overflow:visible}
-.desde{--h:0}
-.desde-novelo{position:absolute;top:36px;transform:translateX(-50%);margin-left:0}
-.desde-costume{fill:var(--bg);stroke:var(--ink-muted);stroke-width:2}
 /* pin */
 .pin{display:flex;flex-direction:column;align-items:center;gap:var(--space-4);padding:var(--space-4) 0}
 .pin-bolas{display:flex;gap:var(--space-4)}.pin-bolas i{width:14px;height:14px;border-radius:50%;box-shadow:inset 0 0 0 2px var(--ink-muted)}.pin-bolas i.is-on{background:var(--agora-fill);box-shadow:none}
@@ -1115,7 +1103,6 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 @media (prefers-reduced-motion:no-preference){.en-op.is-on .nv-novelo,.en-op:active .nv-novelo{animation:enPulo .5s ease-out}.cesto-novelo .nv-cresce>.nv-novelo{animation:cestoCai .5s cubic-bezier(.2,1.4,.4,1) both}}
 @keyframes enPulo{40%{transform:translateY(-6px) rotate(40deg)}}
 @keyframes cestoCai{from{opacity:0;transform:translateY(-22px) scale(calc(.24 + .76*var(--pct,0)))}}
-.desde{margin:var(--space-4) 0}
 .voce-pe{grid-template-columns:1fr}
 
 .feito-volta{position:absolute;left:0;bottom:14px;width:32px;height:32px}
@@ -1494,3 +1481,25 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .av-pegar .av-cam{right:-7px;bottom:-6px;z-index:2;width:26px;height:26px;font-size:13px;rotate:-3deg}
 @media (prefers-reduced-motion:no-preference){.av-papel{animation:avBalanca 1.2s .15s cubic-bezier(.3,.7,.3,1) backwards}@keyframes avBalanca{0%{rotate:12deg}35%{rotate:-6deg}65%{rotate:6deg}100%{rotate:3deg}}}
 .topo-tela+.hz-sub{padding-right:60px}.topo-painel>h1{flex:none}
+
+/* (95) Registro no varal: o intervalo é que cresce; a semana pesa e o fio cede */
+.rg-varal{position:relative;height:150px;margin:0 calc(-1*var(--space-4))}.rg-varal.is-vazio{height:96px}.rg-fio{position:absolute;inset:0;width:100%;height:100%;overflow:visible}
+.rg-foto{position:absolute;width:62px;height:76px;margin-left:-31px;padding:5px;border:0;border-radius:7px;background:var(--papel);color:var(--papel-ink);font:inherit;text-align:center;rotate:var(--r);transform-origin:50% -6px;box-shadow:0 1px 5px rgba(32,36,44,.25);-webkit-touch-callout:none}button.rg-foto{cursor:pointer}
+.rg-foto .vr-prend{left:26px;top:-15px;height:22px}.rg-foto .rg-im{display:grid;place-items:center;height:46px;border-radius:4px;background:color-mix(in srgb,var(--progresso) 38%,#24232c)}.rg-foto b{display:block;font-size:13px;line-height:21px;font-weight:800}.rg-foto em{position:absolute;left:-10px;right:-10px;top:80px;font-style:normal;font-size:12px;line-height:15px;font-weight:700;color:var(--ink-muted)}
+.rg-toco{width:40px;height:24px}.rg-toco .pi{fill:var(--progresso)}.rg-toco .pa{fill:var(--papel)}.rg-toco .ci{fill:var(--fumaca)}[data-tema=claro] .rg-toco .pa{fill:#efe9db}
+.rg-novelo{position:absolute;width:30px;height:30px;margin:-15px 0 0 -15px;z-index:3;pointer-events:none}.rg-novelo svg,.rg-novelo .nv-novelo{display:block;width:30px;height:30px}
+.rg-hora{position:absolute;transform:translateX(-50%);padding:0 10px;border-radius:12px;background:var(--agora-fill);color:var(--agora-ink);font-size:13px;line-height:24px;font-weight:800;z-index:3;white-space:nowrap}
+.rg-costume{position:absolute;width:15px;height:15px;margin:-7.5px 0 0 -7.5px;border:3px solid var(--ink-muted);border-radius:50%;background:var(--bg)}.rg-legenda{position:absolute;width:64px;margin-left:-32px;text-align:center;font-size:12px;line-height:15px;font-weight:700;color:var(--ink-muted)}
+.rg-num{margin:var(--space-2) 0 0;text-align:center;font-size:58px;line-height:60px;font-weight:800;letter-spacing:-.02em}.rg-num small{display:block;font-size:var(--fs-corpo);line-height:22px;font-weight:600;letter-spacing:0;color:var(--ink-muted)}.rg-num.is-fala{font-size:32px;line-height:38px;letter-spacing:-.01em}
+.rg-fala{margin:var(--space-3) 0 0;text-align:center;font-size:var(--fs-corpo);line-height:21px;color:var(--ink-muted)}.rg-fala b{color:var(--ink)}
+.rg-botoes{display:grid;gap:var(--space-2);margin-top:var(--space-4)}.rg-botoes .acoes-2{margin:0}.nv-btn.rg-claro{width:100%;min-height:56px;background:var(--papel);color:var(--papel-ink)}[data-tema=claro] .nv-btn.rg-claro{background:var(--ink);color:var(--bg)}
+.rg-aceso{position:absolute;padding:0;border:0;background:none;transform-origin:50% 40%;cursor:pointer}.rg-aceso .nv-baseado-arte{margin:0;overflow:visible}.rg-aceso .frente{transition:transform var(--dur-celebra) ease-out,opacity .5s}.rg-aceso.is-inteiro .frente{opacity:0}
+.rg-p{margin-left:-4px;z-index:2}.rg-p2{transition:left var(--dur-celebra) ease-out,top var(--dur-celebra) ease-out,opacity .3s}.rg-p2.some{opacity:0}
+.rg-semana{margin-top:var(--space-6)}.rg-peso{position:relative;height:122px;margin:var(--space-2) calc(-1*var(--space-4)) 0}.rg-dia{position:absolute;top:0;height:122px;padding:0;border:0;background:none;font:inherit;color:inherit}button.rg-dia{cursor:pointer}
+.rg-dia b{position:absolute;left:0;right:0;top:100px;text-align:center;font-size:13px;line-height:17px;font-weight:700;color:var(--ink-muted)}.rg-dia b.is-hoje{color:var(--ink)}.rg-dia u{display:block;width:5px;height:5px;margin:1px auto 0;border-radius:50%;background:var(--progresso)}
+.rg-um{position:absolute;width:9px;height:38px;margin-left:-4.5px;border-radius:3px 3px 5px 5px;rotate:var(--r);transform-origin:50% 0;background:linear-gradient(#efe9db 0 27px,var(--progresso) 27px)}.rg-um::before{content:"";position:absolute;left:1.5px;top:-3px;width:6px;height:14px;border-radius:2px;background:linear-gradient(var(--cor-areia) 0 5px,color-mix(in srgb,var(--cor-areia) 55%,#000) 5px 7px,var(--cor-areia) 7px)}[data-tema=claro] .rg-um{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}
+.rg-linhas{margin-top:var(--space-4)}.rg-linhas .linhabotao{display:flex;align-items:center;justify-content:space-between;gap:var(--space-3);width:100%;min-height:52px;padding:0 var(--space-1);font-size:var(--fs-corpo);color:var(--ink-muted);text-align:left}.rg-linhas b{color:var(--ink)}
+.rg-ontem{margin:var(--space-5) 0 var(--space-2);flex-direction:column;align-items:stretch}.rg-ontem>div{display:grid;grid-template-columns:1fr 1fr}
+@media (prefers-reduced-motion:no-preference){.rg-foto{animation:rgBalanca 1.1s .1s cubic-bezier(.3,.7,.3,1) backwards}.rg-foto.is-nova{animation:rgCai .9s cubic-bezier(.3,1.3,.5,1) backwards}.rg-aceso{animation:rgPendura 1.2s cubic-bezier(.3,.7,.3,1) backwards}.rg-um{animation:rgBalanca2 1s calc(var(--i)*45ms) cubic-bezier(.3,.7,.3,1) backwards}
+@keyframes rgBalanca{0%{rotate:9deg}35%{rotate:-7deg}70%{rotate:3deg}100%{rotate:var(--r)}}@keyframes rgBalanca2{0%{rotate:16deg}40%{rotate:-10deg}75%{rotate:4deg}100%{rotate:var(--r)}}@keyframes rgCai{0%{translate:0 -46px;opacity:0;rotate:-18deg}55%{translate:0 5px;opacity:1;rotate:8deg}100%{translate:none;rotate:var(--r)}}@keyframes rgPendura{0%{rotate:-4deg;translate:0 -10px}40%{rotate:2.5deg;translate:none}75%{rotate:-1deg}100%{rotate:none}}}
+[data-tema=claro] .rg-aceso .papel{fill:#e4dac4}@media (prefers-color-scheme:light){[data-tema=auto] .rg-aceso .papel{fill:#e4dac4}[data-tema=auto] .nv-btn.rg-claro{background:var(--ink);color:var(--bg)}[data-tema=auto] .rg-toco .pa{fill:#efe9db}[data-tema=auto] .rg-um{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}}
