@@ -37,34 +37,10 @@
   --la-foi: var(--agora-fill); /* a lã do que já foi: separada do botão, pro tema claro não virar linha preta */
   --fio-ativo: var(--la-foi);
   --fio-reta-final: var(--motivo);
-  --cor-sol: #f2c14e;
-  --cor-sol-soft: #3e3520;
-  --cor-azul: #6f9ff2;
-  --cor-azul-soft: #242e41;
-  --cor-caramelo: #e0a060;
-  --cor-caramelo-soft: #3a2e24;
-  --cor-verde: #62c283;
-  --cor-verde-soft: #21352b;
-  --cor-rosa: #ef8fb4;
-  --cor-rosa-soft: #3d2b35;
-  --cor-ceu: #5cc0e8;
-  --cor-ceu-soft: #20353f;
-  --cor-turquesa: #43c3c1;
-  --cor-turquesa-soft: #1b3537;
   --cor-roxo: #ab8ef2;
   --cor-roxo-soft: #302b41;
   --cor-lilas: #d28be0;
   --cor-lilas-soft: #382a3e;
-  --cor-areia: #c9b08a;
-  --cor-areia-soft: #36322c;
-  --cor-terra: #b08a68;
-  --cor-terra-soft: #362c24;
-  --cor-pinho: #3fa880;
-  --cor-pinho-soft: #1b3229;
-  --cor-ardosia: #8fa4bf;
-  --cor-ardosia-soft: #2a3038;
-  --cor-framboesa: #e0679f;
-  --cor-framboesa-soft: #3d2231;
   --card: 0 1px 0 rgba(255,255,255,0.04), 0 10px 28px rgba(0,0,0,0.38);
   --sombra-flutua: 0 8px 24px rgba(0,0,0,0.45);
   --space-1: 4px;
@@ -101,6 +77,32 @@
   --novelo-lg: 88px;
   --font-sans: Nunito, system-ui, sans-serif;
   color-scheme: dark;
+  /* cores das áreas: pastel fosco. Fora daqui o limão, o roxo e o terracota, que são do app */
+  --cor-manteiga: #efdf94; --cor-manteiga-soft: #424034;
+  --cor-sol: #f2c14e; --cor-sol-soft: #433a26;
+  --cor-mostarda: #b5963f; --cor-mostarda-soft: #373123;
+  --cor-caramelo: #e0a060; --cor-caramelo-soft: #3f332a;
+  --cor-pessego: #f8bb9d; --cor-pessego-soft: #443936;
+  --cor-salmao: #e98a80; --cor-salmao-soft: #412f30;
+  --cor-rosa: #ef8fb4; --cor-rosa-soft: #42303a;
+  --cor-blush: #f0c4d6; --cor-blush-soft: #423a41;
+  --cor-framboesa: #d65f98; --cor-framboesa-soft: #3d2635;
+  --cor-ameixa: #b06a89; --cor-ameixa-soft: #362832;
+  --cor-terra: #a57b5d; --cor-terra-soft: #332c29;
+  --cor-areia: #cdc4a6; --cor-areia-soft: #3b3a38;
+  --cor-grafite: #868a94; --cor-grafite-soft: #2d2f34;
+  --cor-ardosia: #8fa4bf; --cor-ardosia-soft: #2f343d;
+  --cor-jeans: #5e87bd; --cor-jeans-soft: #252e3c;
+  --cor-azul: #6f9ff2; --cor-azul-soft: #293347;
+  --cor-ceu: #5cc0e8; --cor-ceu-soft: #253a45;
+  --cor-gelo: #b4d9f0; --cor-gelo-soft: #363f46;
+  --cor-petroleo: #40929f; --cor-petroleo-soft: #1f3036;
+  --cor-turquesa: #43c3c1; --cor-turquesa-soft: #203a3d;
+  --cor-menta: #a6e0c4; --cor-menta-soft: #34403e;
+  --cor-verde: #62c283; --cor-verde-soft: #263a31;
+  --cor-pinho: #39996f; --cor-pinho-soft: #1e322d;
+  --cor-salvia: #98ad90; --cor-salvia-soft: #313633;
+  --pregador: #c9b08a;
 }
 
 [data-tema="claro"] {
@@ -131,31 +133,37 @@
   --veu: rgba(26,27,31,0.42);
   --sombra-cor: #6b5a38;
   --fio: rgba(26,27,31,0.30);
-  --cor-sol: #d5aa45;
-  --cor-sol-soft: #fdf4df;
-  --cor-azul-soft: #e5eefd;
-  --cor-caramelo-soft: #f9eee2;
-  --cor-verde-soft: #e3f4e9;
-  --cor-rosa-soft: #fcebf2;
-  --cor-ceu: #59bae1;
-  --cor-ceu-soft: #e2f4fb;
-  --cor-turquesa: #42c1bf;
-  --cor-turquesa-soft: #ddf4f4;
   --cor-roxo-soft: #f0ebfd;
   --cor-lilas-soft: #f7eaf9;
-  --cor-areia: #c3ab86;
-  --cor-areia-soft: #f5f1ea;
-  --cor-terra: #a07a58;
-  --cor-terra-soft: #f6efe8;
-  --cor-pinho: #2f9670;
-  --cor-pinho-soft: #e1f3ec;
-  --cor-ardosia: #7d93b0;
-  --cor-ardosia-soft: #eaeff5;
-  --cor-framboesa: #d4558f;
-  --cor-framboesa-soft: #fbe9f1;
   --card: 0 1px 2px rgba(20,20,30,0.06), 0 10px 28px rgba(20,20,30,0.08);
   --sombra-flutua: 0 8px 24px rgba(107,90,56,0.22);
   color-scheme: light;
+  /* cores das áreas: pastel fosco. Fora daqui o limão, o roxo e o terracota, que são do app */
+  --cor-manteiga: #e2d17e; --cor-manteiga-soft: #f9f6e5;
+  --cor-sol: #d9ad3c; --cor-sol-soft: #f7efd8;
+  --cor-mostarda: #a68933; --cor-mostarda-soft: #ede7d6;
+  --cor-caramelo: #d3914a; --cor-caramelo-soft: #f6e9db;
+  --cor-pessego: #f2ab8c; --cor-pessego-soft: #fceee8;
+  --cor-salmao: #e07f76; --cor-salmao-soft: #f9e5e4;
+  --cor-rosa: #ef8fb4; --cor-rosa-soft: #fce9f0;
+  --cor-blush: #eab6cc; --cor-blush-soft: #fbf0f5;
+  --cor-framboesa: #c9508a; --cor-framboesa-soft: #f4dce8;
+  --cor-ameixa: #a8627f; --cor-ameixa-soft: #eee0e5;
+  --cor-terra: #9c7254; --cor-terra-soft: #ebe3dd;
+  --cor-areia: #bdb390; --cor-areia-soft: #f2f0e9;
+  --cor-grafite: #7c808a; --cor-grafite-soft: #e5e6e8;
+  --cor-ardosia: #7d93b0; --cor-ardosia-soft: #e5e9ef;
+  --cor-jeans: #547db4; --cor-jeans-soft: #dde5f0;
+  --cor-azul: #6f9ff2; --cor-azul-soft: #e2ecfc;
+  --cor-ceu: #59bae1; --cor-ceu-soft: #def1f9;
+  --cor-gelo: #a6cce6; --cor-gelo-soft: #edf5fa;
+  --cor-petroleo: #3a8996; --cor-petroleo-soft: #d8e7ea;
+  --cor-turquesa: #42c1bf; --cor-turquesa-soft: #d9f3f2;
+  --cor-menta: #93d3b4; --cor-menta-soft: #e9f6f0;
+  --cor-verde: #62c283; --cor-verde-soft: #e0f3e6;
+  --cor-pinho: #33906a; --cor-pinho-soft: #d6e9e1;
+  --cor-salvia: #85a07c; --cor-salvia-soft: #e7ece5;
+  --pregador: #c3ab86;
 }
 @media (prefers-color-scheme: light) {
   [data-tema="auto"] {
@@ -186,31 +194,37 @@
     --veu: rgba(26,27,31,0.42);
     --sombra-cor: #6b5a38;
     --fio: rgba(26,27,31,0.30);
-    --cor-sol: #d5aa45;
-    --cor-sol-soft: #fdf4df;
-    --cor-azul-soft: #e5eefd;
-    --cor-caramelo-soft: #f9eee2;
-    --cor-verde-soft: #e3f4e9;
-    --cor-rosa-soft: #fcebf2;
-    --cor-ceu: #59bae1;
-    --cor-ceu-soft: #e2f4fb;
-    --cor-turquesa: #42c1bf;
-    --cor-turquesa-soft: #ddf4f4;
     --cor-roxo-soft: #f0ebfd;
     --cor-lilas-soft: #f7eaf9;
-    --cor-areia: #c3ab86;
-    --cor-areia-soft: #f5f1ea;
-  --cor-terra: #a07a58;
-  --cor-terra-soft: #f6efe8;
-  --cor-pinho: #2f9670;
-  --cor-pinho-soft: #e1f3ec;
-  --cor-ardosia: #7d93b0;
-  --cor-ardosia-soft: #eaeff5;
-  --cor-framboesa: #d4558f;
-  --cor-framboesa-soft: #fbe9f1;
     --card: 0 1px 2px rgba(20,20,30,0.06), 0 10px 28px rgba(20,20,30,0.08);
     --sombra-flutua: 0 8px 24px rgba(107,90,56,0.22);
     color-scheme: light;
+  /* cores das áreas: pastel fosco. Fora daqui o limão, o roxo e o terracota, que são do app */
+  --cor-manteiga: #e2d17e; --cor-manteiga-soft: #f9f6e5;
+  --cor-sol: #d9ad3c; --cor-sol-soft: #f7efd8;
+  --cor-mostarda: #a68933; --cor-mostarda-soft: #ede7d6;
+  --cor-caramelo: #d3914a; --cor-caramelo-soft: #f6e9db;
+  --cor-pessego: #f2ab8c; --cor-pessego-soft: #fceee8;
+  --cor-salmao: #e07f76; --cor-salmao-soft: #f9e5e4;
+  --cor-rosa: #ef8fb4; --cor-rosa-soft: #fce9f0;
+  --cor-blush: #eab6cc; --cor-blush-soft: #fbf0f5;
+  --cor-framboesa: #c9508a; --cor-framboesa-soft: #f4dce8;
+  --cor-ameixa: #a8627f; --cor-ameixa-soft: #eee0e5;
+  --cor-terra: #9c7254; --cor-terra-soft: #ebe3dd;
+  --cor-areia: #bdb390; --cor-areia-soft: #f2f0e9;
+  --cor-grafite: #7c808a; --cor-grafite-soft: #e5e6e8;
+  --cor-ardosia: #7d93b0; --cor-ardosia-soft: #e5e9ef;
+  --cor-jeans: #547db4; --cor-jeans-soft: #dde5f0;
+  --cor-azul: #6f9ff2; --cor-azul-soft: #e2ecfc;
+  --cor-ceu: #59bae1; --cor-ceu-soft: #def1f9;
+  --cor-gelo: #a6cce6; --cor-gelo-soft: #edf5fa;
+  --cor-petroleo: #3a8996; --cor-petroleo-soft: #d8e7ea;
+  --cor-turquesa: #42c1bf; --cor-turquesa-soft: #d9f3f2;
+  --cor-menta: #93d3b4; --cor-menta-soft: #e9f6f0;
+  --cor-verde: #62c283; --cor-verde-soft: #e0f3e6;
+  --cor-pinho: #33906a; --cor-pinho-soft: #d6e9e1;
+  --cor-salvia: #85a07c; --cor-salvia-soft: #e7ece5;
+  --pregador: #c3ab86;
   }
 }
 
@@ -228,6 +242,18 @@
 .cor-terra { --area: var(--cor-terra); --area-soft: var(--cor-terra-soft); }
 .cor-pinho { --area: var(--cor-pinho); --area-soft: var(--cor-pinho-soft); }
 .cor-ardosia { --area: var(--cor-ardosia); --area-soft: var(--cor-ardosia-soft); }
+.cor-manteiga { --area: var(--cor-manteiga); --area-soft: var(--cor-manteiga-soft); }
+.cor-mostarda { --area: var(--cor-mostarda); --area-soft: var(--cor-mostarda-soft); }
+.cor-pessego { --area: var(--cor-pessego); --area-soft: var(--cor-pessego-soft); }
+.cor-salmao { --area: var(--cor-salmao); --area-soft: var(--cor-salmao-soft); }
+.cor-blush { --area: var(--cor-blush); --area-soft: var(--cor-blush-soft); }
+.cor-ameixa { --area: var(--cor-ameixa); --area-soft: var(--cor-ameixa-soft); }
+.cor-grafite { --area: var(--cor-grafite); --area-soft: var(--cor-grafite-soft); }
+.cor-jeans { --area: var(--cor-jeans); --area-soft: var(--cor-jeans-soft); }
+.cor-gelo { --area: var(--cor-gelo); --area-soft: var(--cor-gelo-soft); }
+.cor-petroleo { --area: var(--cor-petroleo); --area-soft: var(--cor-petroleo-soft); }
+.cor-menta { --area: var(--cor-menta); --area-soft: var(--cor-menta-soft); }
+.cor-salvia { --area: var(--cor-salvia); --area-soft: var(--cor-salvia-soft); }
 .cor-framboesa { --area: var(--cor-framboesa); --area-soft: var(--cor-framboesa-soft); }
 
 /* Áreas padrão (o app reescreve estas quando você troca a cor de uma área) */
