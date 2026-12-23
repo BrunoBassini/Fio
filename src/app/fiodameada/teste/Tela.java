@@ -35,7 +35,7 @@ public class Tela extends Activity {
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b); dp = getResources().getDisplayMetrics().density; Aviso.canais(this);
-    ScrollView r = new ScrollView(this); r.setFillViewport(true); r.setClipToPadding(false);
+    ScrollView r = new ScrollView(this); r.setFillViewport(true); r.setClipToPadding(true);
     col = new LinearLayout(this); col.setOrientation(LinearLayout.VERTICAL); r.addView(col);
     r.setOnApplyWindowInsetsListener((v, in) -> { if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); } else v.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom()); return in; });
     setContentView(r);
