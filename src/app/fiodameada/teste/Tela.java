@@ -77,11 +77,12 @@ public class Tela extends Activity {
     poe(dois, bot("Me avisa em 30 minutos", false, v -> marca(30, System.currentTimeMillis() + 30 * 60000L, "")), 8);
     poe(dois, bot("Me avisa amanhã às 7h", false, v -> { Calendar q = Calendar.getInstance(); q.add(Calendar.DATE, 1); q.set(Calendar.HOUR_OF_DAY, 7); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 0); q.set(Calendar.MILLISECOND, 0); marca(7, q.getTimeInMillis(), " de amanhã"); }), 8);
 
-    LinearLayout tres = cartao("3. O fio fixo"); boolean lig = Aviso.guarda(this).getBoolean("fio", false);
-    poe(tres, txt("Fica na tela bloqueada, sem som, com o novelo andando no dia.", 15, FRACA, false), 2);
-    poe(tres, bot(lig ? "Tirar o fio fixo" : "Mostrar o fio fixo", false, v -> { Aviso.fio(this, !Aviso.guarda(this).getBoolean("fio", false)); desenha(); }), 10);
+    LinearLayout tres = cartao("3. O fio fixo"); android.content.SharedPreferences g = Aviso.guarda(this);
+    poe(tres, txt("Dois jeitos. Liga um, bloqueia e olha. Depois o outro. O Fiz dele anda pra próxima foto.", 15, FRACA, false), 2);
+    poe(tres, bot((g.getBoolean("desenhado", false) ? "Tirar" : "Mostrar") + " o fio desenhado", !g.getBoolean("desenhado", false), v -> { Aviso.liga(this, "desenhado"); desenha(); }), 10);
+    poe(tres, bot((g.getBoolean("topo", false) ? "Tirar" : "Mostrar") + " o fio no topo", false, v -> { Aviso.liga(this, "topo"); desenha(); }), 8);
 
-    LinearLayout q = cartao("O que aconteceu"); String di = Aviso.guarda(this).getString("diario", "");
+    LinearLayout q = cartao("O que aconteceu"); String di = Aviso.guarda(this).getString("diario", ""), esp = Aviso.espera(this); if (!esp.isEmpty()) poe(q, txt("esperando: " + esp, 15, Aviso.LIMA, true), 6);
     TextView l = txt(di.isEmpty() ? "nada ainda. marca um aviso ali em cima." : di, 14, di.isEmpty() ? FRACA : TINTA, false); l.setLineSpacing(d(6), 1); l.setTextIsSelectable(true); poe(q, l, 6);
     TextView v = txt("manda um print desta tela depois do teste", 13, FRACA, false); v.setGravity(Gravity.CENTER); v.setPadding(d(16), d(16), d(16), d(28)); col.addView(v);
   }

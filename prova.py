@@ -15,13 +15,26 @@ def toca(txt, qual=0):
     x = tela(); a = [m for m in re.finditer(r'text="([^"]*)"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x) if re.fullmatch(txt, m.group(1), re.I)]
     if len(a) <= qual: print('  não achei', txt, 'em', textos()[:40]); return False
     _, l, c, r, b = a[qual].groups(); sh('shell', 'input', 'tap', str((int(l) + int(r)) // 2), str((int(c) + int(b)) // 2)); time.sleep(1.5); return True
+def caixas(txt=None, rid=None):
+    x = tela(); r = []
+    for m in re.finditer(r'<node [^>]*>', x):
+        q = m.group(0); t = re.search(r' text="([^"]*)"', q); i = re.search(r'resource-id="([^"]*)"', q); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', q)
+        if b and (txt is None or (t and re.fullmatch(txt, t.group(1), re.I))) and (rid is None or (i and rid in i.group(1))): r.append(tuple(map(int, b.groups())))
+    return r
+def bate(c): sh('shell', 'input', 'tap', str((c[0] + c[2]) // 2), str((c[1] + c[3]) // 2)); time.sleep(1.8)
+def perto(alvos, ref): return min(alvos, key=lambda c: abs((c[1] + c[3]) - (ref[1] + ref[3]))) if alvos and ref else None
 def ok(n, c, d=''): print(('OK    ' if c else 'FALHA ') + n, d, flush=True); (None if c else ruim.append(n))
 print('android', sh('shell', 'getprop', 'ro.build.version.release').strip(), 'sdk', sh('shell', 'getprop', 'ro.build.version.sdk').strip())
-print(sh('install', '-r', 'fio-teste.apk')); sh('shell', 'input', 'keyevent', '82'); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(3); foto('1_abriu'); T = textos(); ok('abre', 'Teste do aviso' in T, T[:6])
+if os.path.exists('velho.apk'): # a pessoa já tem a versão anterior, com um aviso marcado: atualizar não pode perder nada
+    print('velho:', sh('install', '-r', 'velho.apk').strip()[-7:]); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(3); toca('Me avisa amanhã às 7h'); a0 = PK in sh('shell', 'dumpsys', 'alarm')
+    r = subprocess.run(['adb', 'install', '-r', 'fio-teste.apk'], capture_output=True, text=True, timeout=90); ok('atualiza por cima da versão que tá no celular', 'Success' in r.stdout, (r.stdout + r.stderr).strip()[-120:]); time.sleep(3); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(2)
+    al = sh('shell', 'dumpsys', 'alarm'); ok('o aviso das 7h continua marcado depois de atualizar', a0 and re.search(r'RTC_WAKEUP[^\n]*' + re.escape(PK), al)); sh('shell', 'input', 'swipe', '500', '1700', '500', '300'); time.sleep(1); ok('e a tela diz que tá esperando', any('esperando: 07:00' in x for x in textos()), [x for x in textos() if 'esper' in x or 'atualizado' in x]); foto('0_atualizou'); sh('shell', 'am', 'force-stop', PK)
+else: print(sh('install', '-r', 'fio-teste.apk'))
+sh('shell', 'input', 'keyevent', '82'); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(3); foto('1_abriu'); T = textos(); ok('abre', 'Teste do aviso' in T, T[:6])
 ok('hora certa já vem liberada', T.count('✓ liberado') >= 1, T.count('✓ liberado')); toca('Liberar'); foto('2_pergunta'); ok('pergunta se pode notificar', toca('Allow|Permitir')); T = textos(); ok('notificar liberado', T.count('✓ liberado') >= 2, T.count('✓ liberado'))
 toca('Liberar'); time.sleep(1); foto('3_bateria'); toca('Allow|Permitir'); T = textos(); ok('bateria liberada', T.count('✓ liberado') == 3, T.count('✓ liberado')); foto('4_liberado')
 ok('marca em 1 minuto', toca('Me avisa em 1 minuto')); marcou = time.time()
-sh('shell', 'input', 'swipe', '500', '1500', '500', '500'); time.sleep(1); T = textos(); ok('anota no diário', any('marquei pra' in x for x in T), [x for x in T if 'marquei' in x][:1]); ok('mostra o fio fixo', toca('Mostrar o fio fixo')); foto('5_diario'); time.sleep(1)
+sh('shell', 'input', 'swipe', '500', '1500', '500', '500'); time.sleep(1); T = textos(); ok('anota no diário', any('marquei pra' in x for x in T), [x for x in T if 'marquei' in x][:1]); ok('mostra o fio desenhado', toca('Mostrar o fio desenhado')); foto('5_diario'); time.sleep(1)
 sh('shell', 'svc', 'power', 'stayon', 'true'); sh('shell', 'settings', 'put', 'system', 'screen_off_timeout', '600000'); print('senha:', sh('shell', 'locksettings', 'set-pin', PIN).strip()); sh('shell', 'input', 'keyevent', '223'); time.sleep(2); print('dormir:', sh('shell', 'dumpsys', 'battery', 'unplug').strip(), sh('shell', 'dumpsys', 'deviceidle', 'force-idle').strip())
 d = ''
 while time.time() - marcou < 110:
@@ -29,19 +42,25 @@ while time.time() - marcou < 110:
     if 'Foto de teste' in d and PK in d: break
     time.sleep(1)
 s = time.time() - marcou; ok('tocou com o celular bloqueado e dormindo', 'Foto de teste' in d, '%.0f s depois de marcar' % s); ok('acordou perto da hora', 55 <= s <= 75, '%.0f s' % s)
-time.sleep(2); foto('6_bloqueado_como_ficou'); sh('shell', 'dumpsys', 'deviceidle', 'unforce'); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto('7_tela_bloqueada'); T = textos(); ok('aparece na tela bloqueada, com o texto', 'Foto de teste' in T and any('na hora certa' in x or 's depois' in x for x in T), T[:14]); ok('e o fio fixo também', 'Café' in T)
+time.sleep(2); foto('6_bloqueado_como_ficou'); sh('shell', 'dumpsys', 'deviceidle', 'unforce'); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto('7_tela_bloqueada'); T = textos(); ok('aparece na tela bloqueada, com o texto', 'Foto de teste' in T and any('na hora certa' in x or 's depois' in x for x in T), T[:14]); ok('e o fio desenhado também', any('depois, mercado às 10h' in x for x in T))
 print('promovida:', re.findall(r'(?:PROMOTED_ONGOING|requestPromotedOngoing[^\n]{0,20}|FLAG_PROMOTED[^\s]*)', d)[:4])
-def abre_aviso():
-    x = tela(); m = re.search(r'resource-id="android:id/expand_button"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x) or re.search(r'content-desc="Expand"[^>]*?bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', x)
-    if m: l, c, r, b = map(int, m.groups()); sh('shell', 'input', 'tap', str((l + r) // 2), str((c + b) // 2)); time.sleep(1.5)
-    return bool(m)
-print('abriu o aviso na tela bloqueada:', abre_aviso()); foto('7a_aberto'); T = textos(); ok('Fiz e +10 min aparecem com o celular bloqueado', all(any(x.lower() == y for x in T) for y in ('fiz', '+10 min')), T[:16])
-achou = toca('Fiz') if any(x.lower() == 'fiz' for x in textos()) else False
+def abre_aviso(nome):
+    ref = caixas(nome); b = perto(caixas(rid='expand_button'), ref[0] if ref else None); (bate(b) if b else None); return bool(b)
+def fiz_de(nome): # o Fiz logo abaixo desse nome
+    ref = caixas(nome); f = [c for c in caixas('Fiz') if ref and c[1] > ref[0][1]]; b = min(f, key=lambda c: c[1]) if f else None; (bate(b) if b else None); return bool(b)
+print('abriu o aviso na tela bloqueada:', abre_aviso('Foto de teste')); foto('7a_aberto'); T = textos(); ok('Fiz e +10 min aparecem com o celular bloqueado', all(any(x.lower() == y for x in T) for y in ('fiz', '+10 min')), T[:16])
+achou = fiz_de('Foto de teste')
 print('Fiz direto na tela bloqueada:', achou, textos()[:12] if achou else ''); foto('7b_depois_do_toque')
 sh('shell', 'input', 'keyevent', '224'); time.sleep(1); sh('shell', 'wm', 'dismiss-keyguard'); time.sleep(2.5); sh('shell', 'input', 'text', PIN); time.sleep(1); sh('shell', 'input', 'keyevent', '66'); time.sleep(2); sh('shell', 'locksettings', 'clear', '--old', PIN); sh('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(3); foto('8_avisos'); print('na cortina:', textos()[:24])
 if not achou:
     ok('o aviso tem Fiz e +10 min', all(any(x.lower() == y for x in textos()) for y in ('fiz', '+10 min')), textos()[:20]); ok('toca em Fiz sem abrir o app', toca('Fiz'))
 time.sleep(2); ok('o aviso sai', 'Foto de teste' not in textos())
 sh('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(2); sh('shell', 'input', 'swipe', '500', '1700', '500', '300'); time.sleep(1); T = textos(); foto('9_no_fim'); ok('o diário conta tudo', any('Fiz às' in x and 'tocou' in x for x in T), [x for x in T if 'tocou' in x][:1])
+# a cara do fio: claro e escuro, os dois jeitos, fechado e aberto
+def cortina(n): sh('shell', 'cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5); foto(n)
+sh('shell', 'cmd', 'uimode', 'night', 'yes'); time.sleep(2); sh('shell', 'am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(2); sh('shell', 'input', 'swipe', '500', '1500', '500', '900'); time.sleep(1)
+if toca('Tirar o fio desenhado'): toca('Mostrar o fio desenhado')
+cortina('a_escuro_desenhado'); ab = abre_aviso('Café|depois, mercado às 10h'); foto('b_escuro_mexeu'); T = textos(); f = fiz_de('depois, mercado às 10h') or (abre_aviso('depois, mercado às 10h') and fiz_de('depois, mercado às 10h')); foto('c_depois_do_fiz'); ok('Fiz no fio anda pra próxima foto', any('depois, almoço às 12h' in x for x in textos()), textos()[:12])
+sh('shell', 'cmd', 'statusbar', 'collapse'); time.sleep(1); toca('Tirar o fio desenhado'); ok('liga o do topo', toca('Mostrar o fio no topo')); cortina('d_escuro_topo'); sh('shell', 'cmd', 'statusbar', 'collapse'); toca('Mostrar o fio desenhado'); sh('shell', 'input', 'keyevent', '223'); time.sleep(2); sh('shell', 'input', 'keyevent', '224'); time.sleep(3); foto('e_bloqueado_os_dois')
 c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1500:] if PK in c else '')
 print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)

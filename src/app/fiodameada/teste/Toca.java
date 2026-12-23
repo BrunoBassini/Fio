@@ -19,10 +19,13 @@ public class Toca extends BroadcastReceiver {
       nm.cancel(Aviso.FOTO); Aviso.anota(c, "Fiz às " + Aviso.hora(agora, true) + ", sem abrir o app");
     } else if (Aviso.MAIS.equals(a)) {
       nm.cancel(Aviso.FOTO); Aviso.marca(c, 10, agora + 10 * 60000L); Aviso.anota(c, "+10 min: toca de novo às " + Aviso.hora(agora + 10 * 60000L, false));
-    } else if (Intent.ACTION_BOOT_COMPLETED.equals(a)) {
+    } else if (Aviso.ANDA.equals(a)) { // Fiz no fio fixo: a foto ganha cor e a próxima vem pro meio
+      Aviso.guarda(c).edit().putInt("foto", Desenho.depois(Aviso.guarda(c).getInt("foto", 0))).commit(); Aviso.fio(c); Aviso.anota(c, "Fiz no fio fixo às " + Aviso.hora(agora, true));
+    } else if (Intent.ACTION_BOOT_COMPLETED.equals(a) || Intent.ACTION_MY_PACKAGE_REPLACED.equals(a)) {
       for (String k : Aviso.guarda(c).getAll().keySet()) if (k.matches("m\\d+")) { long q = Aviso.guarda(c).getLong(k, 0); if (q > agora) Aviso.marca(c, Integer.parseInt(k.substring(1)), q); }
-      Aviso.anota(c, "celular religou às " + Aviso.hora(agora, false) + ", avisos marcados de novo");
-      if (Aviso.guarda(c).getBoolean("fio", false)) Aviso.fio(c, true);
+      Aviso.anota(c, (Intent.ACTION_BOOT_COMPLETED.equals(a) ? "celular religou às " : "app atualizado às ") + Aviso.hora(agora, false) + ", avisos marcados de novo");
+      if (Aviso.guarda(c).getBoolean("fio", false)) Aviso.guarda(c).edit().remove("fio").putBoolean("desenhado", true).commit(); // quem já tinha ligado vê o novo
+      Aviso.fio(c);
     }
     c.sendBroadcast(new Intent("mudou").setPackage(c.getPackageName()));
   }

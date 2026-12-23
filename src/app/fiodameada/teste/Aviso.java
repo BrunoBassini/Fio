@@ -16,14 +16,15 @@ import android.graphics.drawable.Icon;
 import android.os.Build;
 import android.os.Bundle;
 import android.os.PowerManager;
+import android.widget.RemoteViews;
 import java.text.SimpleDateFormat;
 import java.util.Date;
 import java.util.Locale;
 
 /** Marca, toca e anota. Nada aqui usa internet. */
 final class Aviso {
-  static final String TOCA = "toca", FIZ = "fiz", MAIS = "mais10", CANAL = "fotos", CANAL_FIO = "fio2";
-  static final int FOTO = 1, FIO = 2;
+  static final String TOCA = "toca", FIZ = "fiz", MAIS = "mais10", ANDA = "anda", CANAL = "fotos", CANAL_FIO = "fio2";
+  static final int FOTO = 1, FIO = 2, FIO_TOPO = 3;
   static final int LIMA = 0xFFC7F249, PAPEL = 0xFFECE6D8, CINZA = 0xFF55565C, PREGADOR = 0xFFC9B08A, TERRA = 0xFFE09F5C, FUNDO = 0xFF111215;
 
   private Aviso() {}
@@ -67,6 +68,12 @@ final class Aviso {
     guarda(c).edit().putLong("m" + cod, quando).commit();
   }
 
+  /** O que ainda vai tocar, pra pessoa ver que tá marcado. */
+  static String espera(Context c) {
+    java.util.TreeSet<Long> t = new java.util.TreeSet<>(); long ag = System.currentTimeMillis(); for (java.util.Map.Entry<String, ?> e : guarda(c).getAll().entrySet()) if (e.getKey().matches("m\\d+") && (Long) e.getValue() > ag) t.add((Long) e.getValue());
+    java.util.Calendar h = java.util.Calendar.getInstance(), q = java.util.Calendar.getInstance(); StringBuilder s = new StringBuilder(); for (long x : t) { q.setTimeInMillis(x); if (s.length() > 0) s.append(", "); s.append(hora(x, false)); if (q.get(java.util.Calendar.DAY_OF_YEAR) != h.get(java.util.Calendar.DAY_OF_YEAR)) s.append(" de amanhã"); } return s.toString();
+  }
+
   /** A foto do aviso: papel, cor da área, o emoji e o pregador. */
   static Bitmap foto(String emoji, int cor) {
     int n = 256; Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
@@ -90,23 +97,31 @@ final class Aviso {
     c.getSystemService(NotificationManager.class).notify(FOTO, n.build());
   }
 
-  /** O fio fixo: o novelo anda na linha do dia. No Android 16 em diante ele pode subir pro topo da tela bloqueada. */
-  static void fio(Context c, boolean liga) {
-    NotificationManager nm = c.getSystemService(NotificationManager.class);
-    guarda(c).edit().putBoolean("fio", liga).commit();
-    if (!liga) { nm.cancel(FIO); return; }
-    canais(c);
+  private static Notification.Builder base(Context c, int i) {
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    Notification.Builder n = new Notification.Builder(c, CANAL_FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle("Café").setContentText("depois, passeio às 17h")
-        .setLargeIcon(Icon.createWithBitmap(foto("☕", TERRA))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false).setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_PROGRESS).setContentIntent(abre);
-    if (Build.VERSION.SDK_INT >= 36) {
-      Notification.ProgressStyle s = new Notification.ProgressStyle();
-      s.addProgressSegment(new Notification.ProgressStyle.Segment(40).setColor(LIMA)); s.addProgressSegment(new Notification.ProgressStyle.Segment(60).setColor(CINZA));
-      s.addProgressPoint(new Notification.ProgressStyle.Point(20).setColor(LIMA)); s.addProgressPoint(new Notification.ProgressStyle.Point(72).setColor(PAPEL));
-      s.setProgress(40).setStyledByProgress(false).setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.novelo));
-      n.setStyle(s);
-      Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b); n.setShortCriticalText("Café");
-    } else n.setProgress(100, 40, false);
-    nm.notify(FIO, n.build());
+    return new Notification.Builder(c, CANAL_FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle(Desenho.NOME[i]).setContentText(depois(i)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+        .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_PROGRESS).setContentIntent(abre).addAction(new Notification.Action.Builder(null, "Fiz", pi(c, ANDA, 82, 0)).build());
   }
+  static String depois(int i) { int p = Desenho.depois(i); return "depois, " + Desenho.NOME[p].toLowerCase(new Locale("pt", "BR")) + " às " + Desenho.HORA[p]; }
+
+  /** O fio fixo tem dois jeitos, pra escolher no celular: desenhado por nós, ou a linha padrão do Android (que ganha o topo). */
+  static void fio(Context c) {
+    NotificationManager nm = c.getSystemService(NotificationManager.class); SharedPreferences g = guarda(c); int i = g.getInt("foto", 0); canais(c);
+    if (g.getBoolean("desenhado", false)) {
+      RemoteViews a = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado); String fala = "Agora, " + Desenho.NOME[i] + ". " + depois(i);
+      a.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, i)); a.setContentDescription(R.id.desenho, fala); a.setTextViewText(R.id.depois, depois(i));
+      f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, Desenho.NOME[i]); f.setTextViewText(R.id.depois, depois(i));
+      nm.notify(FIO, base(c, i).setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a).build());
+    } else nm.cancel(FIO);
+    if (g.getBoolean("topo", false)) {
+      Notification.Builder n = base(c, i).setLargeIcon(Icon.createWithBitmap(foto(Desenho.EMOJI[i], Desenho.COR[i]))); int anda = 40, ant = (i + Desenho.NOME.length - 1) % Desenho.NOME.length;
+      if (Build.VERSION.SDK_INT >= 36) {
+        Notification.ProgressStyle s = new Notification.ProgressStyle().addProgressSegment(new Notification.ProgressStyle.Segment(anda).setColor(LIMA)).addProgressSegment(new Notification.ProgressStyle.Segment(100 - anda).setColor(CINZA)).setProgress(anda).setStyledByProgress(false)
+            .setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.novelo)).setProgressStartIcon(Icon.createWithBitmap(Desenho.mini(ant, false))).setProgressEndIcon(Icon.createWithBitmap(Desenho.mini(Desenho.depois(i), true)));
+        Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.setStyle(s).addExtras(b).setShortCriticalText(Desenho.NOME[i]);
+      } else n.setProgress(100, anda, false);
+      nm.notify(FIO_TOPO, n.build());
+    } else nm.cancel(FIO_TOPO);
+  }
+  static void liga(Context c, String qual) { SharedPreferences g = guarda(c); g.edit().putBoolean(qual, !g.getBoolean(qual, false)).commit(); fio(c); }
 }

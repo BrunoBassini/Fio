@@ -35,6 +35,7 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/download-artifact@v4
         with: { name: app }
+      - run: curl -fsSL -o velho.apk "https://github.com/${{ github.repository }}/releases/download/teste-aviso/fio-teste.apk" || rm -f velho.apk
       - name: liga o acelerador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
