@@ -22,7 +22,7 @@ import java.util.Locale;
 
 /** Marca, toca e anota. Nada aqui usa internet. */
 final class Aviso {
-  static final String TOCA = "toca", FIZ = "fiz", MAIS = "mais10", CANAL = "fotos", CANAL_FIO = "fio";
+  static final String TOCA = "toca", FIZ = "fiz", MAIS = "mais10", CANAL = "fotos", CANAL_FIO = "fio2";
   static final int FOTO = 1, FIO = 2;
   static final int LIMA = 0xFFC7F249, PAPEL = 0xFFECE6D8, CINZA = 0xFF55565C, PREGADOR = 0xFFC9B08A, TERRA = 0xFFE09F5C, FUNDO = 0xFF111215;
 
@@ -43,7 +43,8 @@ final class Aviso {
     NotificationManager nm = c.getSystemService(NotificationManager.class);
     NotificationChannel f = new NotificationChannel(CANAL, "Fotos na hora", NotificationManager.IMPORTANCE_HIGH);
     f.setDescription("Quando chega a hora de uma foto"); f.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); f.enableVibration(true); f.setVibrationPattern(new long[] {0, 60, 90, 60});
-    NotificationChannel g = new NotificationChannel(CANAL_FIO, "O fio do dia", NotificationManager.IMPORTANCE_LOW);
+    NotificationChannel g = new NotificationChannel(CANAL_FIO, "O fio do dia", NotificationManager.IMPORTANCE_DEFAULT); // sem som, mas não "silencioso": o silencioso some da tela bloqueada
+    g.setSound(null, null); g.enableVibration(false);
     g.setDescription("O fio fixo na tela bloqueada, sem som"); g.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); g.setShowBadge(false);
     nm.createNotificationChannel(f); nm.createNotificationChannel(g);
   }
@@ -81,7 +82,7 @@ final class Aviso {
     canais(c); long dif = Math.max(0, (tocou - marcado) / 1000);
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     Notification.Builder n = new Notification.Builder(c, CANAL).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA)
-        .setContentTitle("Foto de teste").setContentText("chegou a hora. marcada pra " + hora(marcado, false) + (dif < 5 ? ", tocou na hora" : ", tocou " + dif + " s depois"))
+        .setContentTitle("Foto de teste").setContentText(hora(marcado, false) + (dif < 5 ? ", na hora certa" : ", " + dif + " s depois"))
         .setLargeIcon(Icon.createWithBitmap(foto("☕", TERRA))).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
         .setWhen(marcado).setShowWhen(true).setContentIntent(abre).setAutoCancel(true);
     n.addAction(new Notification.Action.Builder(null, "Fiz", pi(c, FIZ, 80, marcado)).build());
