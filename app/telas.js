@@ -344,7 +344,7 @@ const mmss = (ms) => { const s = Math.ceil(ms / 1000); return String(Math.floor(
 const faltaTxt = (min) => min < 100 ? { n: min, u: 'min' } : { n: Math.floor(min / 60) + 'h' + String(min % 60).padStart(2, '0'), u: '' };
 const dataIso = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0'); };
 const dataBr = (ms) => { const d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1); };
-const falar = (txt) => { try { const u = new SpeechSynthesisUtterance(txt); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
+const falar = (txt) => { try { const u = new SpeechSynthesisUtterance(semNenhumEmoji(txt) || txt); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
 // De onde cada tela vem quando não há caminho andado (abriu o app direto nela). O ‹ do topo e o gesto de voltar do Android andam juntos: ver "Voltar", depois do render.
 const PAI_TELA = { agenda: 'hoje', radar: 'hoje', registro: 'hoje', voce: 'hoje', ajudar: 'voce', kits: 'ajudar', timer: 'ajudar', areas: 'voce', semana: 'voce', metas: 'voce', planejamento: 'voce', revisao: 'voce', stats: 'voce', carga: 'revisao', ajustes: 'voce', widget: 'voce', resumo: 'voce' };
 const NOME_TELA = { hoje: 'Painel', agenda: 'Agenda', radar: 'Cesto', registro: 'Registro', voce: 'Você', ajudar: 'Pra ajudar', kits: 'Kits', timer: 'Timer', areas: 'Áreas', semana: 'Rotina', metas: 'Metas', planejamento: 'No horizonte', revisao: 'A semana', stats: 'A semana', carga: 'Peso dos dias', ajustes: 'Ajustes', widget: 'Widgets', resumo: 'Resumo' };
@@ -848,7 +848,7 @@ const hzAbre = (x) => x.k === 'volta' ? `data-a="recolhe" data-v="${esc(x.id)}"`
 const HZ_ATE_LA = ' Fica no Horizonte até lá.'; // o app conta pra onde a foto foi
 const HZ_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const HZ_RABISCO = '<svg viewBox="0 0 24 24" class="cb-ico" aria-hidden="true"><path d="M4 8c2.7-3 5.3 3 8 0s5.3 3 8 0M4 15.5c2.7-3 5.3 3 8 0"/></svg>';
-const hzLembra = (x) => x.k === 'lembrete' || x.k === 'volta', hzNome = (x) => semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')) + (x.k === 'volta' ? ' volta' : ''), hzEmo = (x) => pegaEmoji(x.titulo) || (hzLembra(x) ? emojiDoTexto(x.titulo) || HZ_RABISCO : iconeArea(x.area)); // bilhete não tem área: o desenho sai do que tá escrito
+const hzLembra = (x) => x.k === 'lembrete' || x.k === 'volta', hzNome = (x) => semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')) + (x.k === 'volta' ? ' volta' : ''), hzEmo = (x) => pegaEmoji(x.titulo) || (hzLembra(x) ? (x.k === 'lembrete' && (S.cfg.lembretes || []).some((l) => l.id === x.id && l.semEmoji) ? '' : emojiDoTexto(x.titulo)) || HZ_RABISCO : iconeArea(x.area)); // bilhete não tem área: o desenho sai do que tá escrito
 const hzTira = (x) => { if (x.dias) return x.dias.length === 7 ? 'todo dia' : x.dias.length > 2 ? x.dias.length + ' dias' : x.dias.map((d) => DIA_CURTO[d]).join(' '); if (x.n === null) return 'um dia'; const d = new Date(x.dia);
   return x.n === 0 ? 'hoje' : x.n === 1 ? 'amanhã' : x.n < 7 ? DIA_CURTO[d.getDay()] + ' ' + d.getDate() : d.getDate() + ' ' + HZ_CURTO[d.getMonth()]; }; // a data mora na tira da foto, no lugar da hora
 const hzSub = (x) => x.n > 300 && x.dia ? 'de ' + new Date(x.dia).getFullYear() : [x.dias && x.dias.length > 2 && x.dias.length < 7 ? x.dias.map((d) => DIA_CURTO[d][0]).join(' ') : '', x.hora && x.k !== 'volta' ? hTxt(x.hora) : '', x.ate ? 'ou antes' : ''].filter(Boolean).join(' ');
@@ -1461,7 +1461,7 @@ function vLemEfeito() {
 // O lembrete é um bilhete de papel: escreve em cima dele, e a frase embaixo diz quando (100). Mesmo jeito da tarefa.
 const LEM_ANTES = [[3, '3 dias antes'], [7, 'uma semana antes'], [30, 'um mês antes']], lemAntesTxt = (n) => (LEM_ANTES.find((x) => x[0] === n) || [0, n + ' dias antes'])[1];
 function lemEntra(l) { if (V.lemEd && V.lemEd.id === l.id) return;
-  V.lemEd = { id: l.id, texto: l.texto, modo: l.data ? 'data' : 'semana', data: l.data ? hzDiaDe(l) : M.inicioDoDia(agora()) + DIA, hora: l.hora || '', dias: (l.dias || (l.data ? [new Date(l.data).getDay()] : [])).slice(), antes: l.antes || 6, area: l.area || '', vou: l.vou ? l.vouModo || 'idaVolta' : 'nao', desloc: l.desloc === undefined ? 20 : l.desloc, ef: l.efeito ? l.efeito.aid : '', quem: l.efeito ? l.efeito.quem : '', aba: null, mexeu: false }; }
+  V.lemEd = { id: l.id, texto: tiraEmoji(l.texto) || l.texto, emo: pegaEmoji(l.texto) || (l.semEmoji ? '' : undefined), modo: l.data ? 'data' : 'semana', data: l.data ? hzDiaDe(l) : M.inicioDoDia(agora()) + DIA, hora: l.hora || '', dias: (l.dias || (l.data ? [new Date(l.data).getDay()] : [])).slice(), antes: l.antes || 6, area: l.area || '', vou: l.vou ? l.vouModo || 'idaVolta' : 'nao', desloc: l.desloc === undefined ? 20 : l.desloc, ef: l.efeito ? l.efeito.aid : '', quem: l.efeito ? l.efeito.quem : '', aba: null, mexeu: false }; }
 function lemSolta() { const E = V.lemEd; V.lemEd = null; if (!E.mexeu || E.salvou) return; V.toast = { texto: 'Fechei sem mudar o bilhete.', acao: 'Voltar pra ele', ate: Date.now() + 6000 }; V.desfazerFn = () => { V.lemEd = E; V.lemFolha = E.id; render(true); }; }
 function lemFrase(E) {
   const b = edParte(E.aba), L = [], ivs = S.cfg.ancoras.filter((a) => a.volta), ef = ivs.find((a) => a.id === E.ef), pt = /^(sábado|domingo)/.test(falaDias(E.dias)) ? 'todo ' : /^todo dia/.test(falaDias(E.dias)) ? '' : /^segunda a sexta/.test(falaDias(E.dias)) ? 'de ' : 'toda ';
@@ -1470,10 +1470,14 @@ function lemFrase(E) {
   if (AREAS[E.area]) L.push('é de ' + b('area', AREAS[E.area])); else L.push(b('area', 'sem área'));
   return L.map((x) => `<p>${x}</p>`).join('');
 }
-function lemSync() { const E = V.lemEd; if (!E || !$('leFrase')) return; $('leFrase').innerHTML = lemFrase(E); const e = $('leEmo'), m = pegaEmoji(E.texto) || emojiDoTexto(E.texto); if (e) { e.innerHTML = m || HZ_RABISCO; e.hidden = !!pegaEmoji(E.texto); } const ok = $('leOk'), pode = !!E.texto.trim() && (E.modo === 'data' || E.dias.length > 0); ok.disabled = !pode; ok.textContent = pode ? 'Pronto' : E.texto.trim() ? 'Escolhe um dia' : 'Escreve o bilhete'; const f = document.querySelector('.lem-folha'); if (f) f.classList.toggle('mexeu', E.mexeu); }
+// O emoji do bilhete: o que a pessoa escolheu; se não escolheu, o que o texto sugere. Tocar nele abre a mesma lista da tarefa.
+const lemEmoDe = (escolhido, texto, nome) => (escolhido !== undefined ? escolhido : pegaEmoji(texto || '') || emojiDoTexto(nome === undefined ? texto || '' : nome)), comEmoji = (emo, texto) => ((emo ? emo + ' ' : '') + tiraEmoji(texto)).trim();
+const blEmo = (id, a, emo) => `<button type="button" class="bl-emo ${emo ? '' : 'is-vazio'}" id="${id}" data-a="${a}" aria-haspopup="dialog" aria-label="${emo ? 'Trocar o emoji' : 'Escolher um emoji'}">${emo || '+'}</button>`;
+function blEmoPoe(id, emo) { const b = $(id); if (!b) return; if (b.textContent !== (emo || '+')) { b.textContent = emo || '+'; if (emo) rtAnima(b, [{ scale: 0.5 }, { scale: 1.18, offset: 0.6 }, { scale: 1 }], { duration: 320, easing: 'ease-out' }); } b.classList.toggle('is-vazio', !emo); b.setAttribute('aria-label', emo ? 'Trocar o emoji' : 'Escolher um emoji'); }
+function lemSync() { const E = V.lemEd; if (!E || !$('leFrase')) return; $('leFrase').innerHTML = lemFrase(E); blEmoPoe('leEmo', lemEmoDe(E.emo, E.texto)); const ok = $('leOk'), pode = !!tiraEmoji(E.texto).trim() && (E.modo === 'data' || E.dias.length > 0); ok.disabled = !pode; ok.textContent = pode ? 'Pronto' : E.texto.trim() ? 'Escolhe um dia' : 'Escreve o bilhete'; const f = document.querySelector('.lem-folha'); if (f) f.classList.toggle('mexeu', E.mexeu); }
 function vLemFolha() {
   const l = (S.cfg.lembretes || []).find((x) => x.id === V.lemFolha); if (!l) { V.lemFolha = null; return ''; } lemEntra(l);
-  const E = V.lemEd, id = esc(l.id), ch = (k, v, txt, on) => `<button type="button" class="nv-chip is-escolha ${on ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${on}" data-a="lemPoe" data-k="${k}" data-v="${v}">${txt}</button>`, ivs = S.cfg.ancoras.filter((a) => a.volta), emo = pegaEmoji(E.texto) || emojiDoTexto(E.texto);
+  const E = V.lemEd, id = esc(l.id), ch = (k, v, txt, on) => `<button type="button" class="nv-chip is-escolha ${on ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${on}" data-a="lemPoe" data-k="${k}" data-v="${v}">${txt}</button>`, ivs = S.cfg.ancoras.filter((a) => a.volta);
   const abas = { quando: () => `<div class="nv-escolhas" role="group" aria-label="Quando">${ch('modo', 'data', 'num dia', E.modo === 'data')}${ch('modo', 'semana', 'toda semana', E.modo === 'semana')}</div>${E.modo === 'data' ? diaCampo('le-data', dataIso(E.data)) : `<div class="rt-dias" role="group" aria-label="Dias">${ordemSemana().map((d) => `<button type="button" data-a="lemPoe" data-k="dia" data-v="${d}" aria-pressed="${E.dias.includes(d)}" aria-label="${M.NOME_DIA[d]}">${DIA_CURTO[d]}</button>`).join('')}</div>`}`,
     hora: () => horaCampo('le-hora', E.hora, '', { vazio: 'sem hora' }), antes: () => `<div class="nv-escolhas">${LEM_ANTES.map(([n, r]) => ch('antes', n, r, E.antes === n)).join('')}</div>`,
     vou: () => `<div class="nv-escolhas">${ch('vou', 'nao', 'não preciso ir', E.vou === 'nao')}${ch('vou', 'idaVolta', 'vou e volto', E.vou === 'idaVolta')}${ch('vou', 'periodo', 'vou e fico lá', E.vou === 'periodo')}</div>${E.vou === 'nao' ? '' : `<span class="rot">Quanto tempo de caminho?</span><div class="nv-escolhas">${[0, 10, 20, 30, 45].map((n) => ch('desloc', n, n ? n + ' min' : 'sem caminho', E.desloc === n)).join('')}</div>`}`,
@@ -1481,7 +1485,7 @@ function vLemFolha() {
     area: () => `<div class="pd-areas ed-areas">${Object.entries(AREAS).map(([k, n]) => `<button type="button" class="pd-op area-${k} ${E.area === k ? 'is-on' : ''}" aria-pressed="${E.area === k}" data-a="lemPoe" data-k="area" data-v="${k}"><i class="ar-dot" aria-hidden="true"></i>${esc(n)}</button>`).join('')}</div>` };
   return `<div class="veu nv-veu" data-a="fecharLem"><form class="folha nv-folha pd-folha lem-folha ${E.mexeu ? 'mexeu' : ''}" data-form="bilhete" data-v="${id}" aria-label="Bilhete">
     <div class="pd-topo"><span class="nv-rotulo">bilhete, só pra lembrar</span><button type="button" class="ic-btn" data-a="fecharLem" aria-label="Fechar">✕</button></div>
-    <div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete le-papel" id="pdFoto"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i><span class="le-emo" id="leEmo" aria-hidden="true" ${pegaEmoji(E.texto) ? 'hidden' : ''}>${emo || HZ_RABISCO}</span><label class="sr" for="le-texto">O que é pra lembrar</label><textarea class="campo" id="le-texto" rows="1" enterkeyhint="done">${esc(E.texto)}</textarea>${l.nota ? `<p class="le-nota">${esc(l.nota)}</p>` : ''}</div></div>
+    <div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete le-papel" id="pdFoto"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i><div class="bl-linha">${blEmo('leEmo', 'leEmoji', lemEmoDe(E.emo, E.texto))}<label class="sr" for="le-texto">O que é pra lembrar</label><textarea class="campo" id="le-texto" rows="1" enterkeyhint="done">${esc(E.texto)}</textarea></div>${l.nota ? `<p class="le-nota">${esc(l.nota)}</p>` : ''}</div></div>
     <div class="ed-frase" id="leFrase">${lemFrase(E)}</div>${E.aba && abas[E.aba] ? `<div class="ed-ab is-aberta" data-ab="${E.aba}">${abas[E.aba]()}</div>` : '<p class="ed-dica">toca no que tu quer mudar.</p>'}
     ${l.virouTarefa ? '<p class="ed-dica">já virou tarefa desta vez. continua aqui porque repete toda semana.</p>' : ''}
     <div class="acoes-2 ${l.data ? 'de-2' : 'de-1'} le-acoes"><button type="button" class="nv-btn nv-btn-secundario" data-a="lemVirar" data-v="${id}">Virar tarefa</button>${l.data ? `<button type="button" class="nv-btn nv-btn-secundario" data-a="lemAntesTarefa" data-v="${id}">Tarefa antes</button>` : ''}</div>
@@ -3245,7 +3249,8 @@ const pdQuando = (P, curto) => { const h = P.hora ? (P.h2 && P.formato === 'peri
   return P.quando === 'mira' ? 'no cesto' : P.quando === 'semana' ? (!P.dias.length ? 'escolhe um dia' : (P.dias.length === 1 ? (P.dias[0] === 0 || P.dias[0] === 6 ? 'todo ' : 'toda ') : '') + falaDias(P.dias) + h) : (P.quando === 'hoje' ? 'hoje' : P.quando === 'amanha' ? 'amanhã' : (P.q.ateLido && !(V.pd || {}).data && (V.pd || {}).quando === undefined ? 'até ' : '') + DIA_CURTO[dt.getDay()] + ', dia ' + dt.getDate()) + h; };
 const PD_CESTO = '<svg viewBox="0 0 104 80" aria-hidden="true"><path d="M12 34 H92 L84 74 H20Z" fill="#8d7450"/><path d="M12 34 H92M15 47H89M18 60H86M32 34l5 40M52 34v40M72 34l-5 40" stroke="#5d4a30" stroke-width="2.5" fill="none"/><path d="M24 34C24 4 80 4 80 34" stroke="#8d7450" stroke-width="5" fill="none"/><g transform="rotate(-12 40 26)"><rect x="28" y="12" width="24" height="24" rx="3" fill="#ece6d8"/><rect x="31" y="15" width="18" height="14" fill="#62c283"/></g><g transform="rotate(10 64 26)"><rect x="52" y="13" width="24" height="24" rx="3" fill="#ece6d8"/><rect x="55" y="16" width="18" height="14" fill="#6f9ff2"/></g></svg>';
 const PD_JEITOS = [['simples', 'uma foto', '<rect x="20" y="8" width="22" height="22" rx="3"/><path d="M2 5 C 20 10,42 10,60 5"/>'], ['idaVolta', 'vai e volta', '<rect x="6" y="9" width="18" height="19" rx="3"/><rect x="38" y="9" width="18" height="19" rx="3"/><path d="M2 5 C 20 10,42 10,60 5"/><path d="M15 6 C 22 -3,40 -3,47 6" stroke-dasharray="2 4"/>'], ['periodo', 'dura um tempo', '<path d="M8 8 H54 V29 Q48 25 42.500 29 T31 29 T19.500 29 T8 29Z" fill="var(--progresso)" fill-opacity=".35" stroke="var(--progresso)"/><path d="M2 5 C 20 10,42 10,60 5"/>']];
-const pdNome = () => { const voz = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition); return `<div class="pd-nome"><label class="sr" for="capTexto">O que é?</label><input class="campo" id="capTexto" autocomplete="off" enterkeyhint="done" value="${esc(V.capTexto || '')}" placeholder="o que é?">${voz ? `<button type="button" class="cap-voz" data-a="capVoz" aria-label="Falar">${PD_MIC}</button>` : ''}</div>`; };
+const capEmoDe = (q) => lemEmoDe((V.pd || {}).emo, V.capTexto, q.titulo || '');
+const pdNome = (emo) => { const voz = typeof window !== 'undefined' && (window.SpeechRecognition || window.webkitSpeechRecognition); return `<div class="pd-nome">${emo === undefined ? '' : blEmo('capEmo', 'pdEmoji', emo)}<label class="sr" for="capTexto">O que é?</label><input class="campo" id="capTexto" autocomplete="off" enterkeyhint="done" value="${esc(V.capTexto || '')}" placeholder="o que é?">${voz ? `<button type="button" class="cap-voz" data-a="capVoz" aria-label="Falar">${PD_MIC}</button>` : ''}</div>`; };
 function vPendura(q) {
   const P = pdP(q), v = fichaValores({ k: 'mais', novo: true, pre: {} }), bls = S.cfg.blocos || [], ms = (S.cfg.missoes || []).filter((m) => !m.pausada);
   const r = (nome, ops, atual, cls) => ops.map(([k, n]) => `<input type="radio" class="sr" name="${nome}" id="${nome}-${k}" value="${k}" ${atual === k ? 'checked' : ''}><label for="${nome}-${k}" class="${cls}">${n}</label>`).join('');
@@ -3330,7 +3335,7 @@ function pdCampo(i) {
   pdSync();
 }
 ['input', 'change'].forEach((e) => document.addEventListener(e, (ev) => { const i = ev.target, E = V.lemEd; if (!E || !i || !i.closest || !i.closest('form.lem-folha')) return; const v = i.value; // o bilhete
-  if (i.id === 'le-texto') { if (E.texto === v) return; E.texto = v.replace(/\n/g, ' '); } else if (i.id === 'le-data') { if (!v) return; E.data = M.inicioDoDia(new Date(v + 'T12:00').getTime()); } else if (i.id === 'le-hora') { if (E.hora === v) return; E.hora = v; if (!v) E.vou = 'nao'; } else if (i.id === 'le-quem') E.quem = v; else return; E.mexeu = true; lemSync(); }));
+  if (i.id === 'le-texto') { const pe = pegaEmoji(v); if (pe) E.emo = pe; if (pe && ev.type === 'change') i.value = tiraEmoji(v); else if (E.texto === v) return; E.texto = i.value.replace(/\n/g, ' '); } else if (i.id === 'le-data') { if (!v) return; E.data = M.inicioDoDia(new Date(v + 'T12:00').getTime()); } else if (i.id === 'le-hora') { if (E.hora === v) return; E.hora = v; if (!v) E.vou = 'nao'; } else if (i.id === 'le-quem') E.quem = v; else return; E.mexeu = true; lemSync(); }));
 ['input', 'change'].forEach((e) => document.addEventListener(e, (ev) => { const i = ev.target; if (i && i.closest && i.closest('form.pd-folha') && document.querySelector('.pd-ficha')) pdCampo(i); }));
 // Pendurou: a foto voa pro lugar dela (o varal, a Agenda, o cesto).
 function pdVoa(P) {
@@ -3355,7 +3360,7 @@ function vMais() {
   return `<div class="veu nv-veu" data-a="fecharCaptura"><form class="folha nv-folha pd-folha ${tar ? '' : 'is-bilhete'}" data-form="captura" aria-label="Novo">
     <div class="pd-topo"><div class="pd-tipos" role="group" aria-label="Tipo">${tipos.map((o) => `<button type="button" aria-pressed="${q.dest === o[0]}" data-a="capDest" data-v="${o[0]}">${o[1]}</button>`).join('')}</div><button type="button" class="ic-btn" data-a="fecharCaptura" aria-label="Fechar">✕</button></div>
     ${ctx.rotulo ? `<p class="nv-fala muted u-m-0">${esc(ctx.rotulo)}</p>` : ''}
-    ${tar ? vPendura(q) : `<div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete" id="pdFoto"><i class="vr-prend" aria-hidden="true"></i>${pdNome()}</div></div><div id="capLeitura" class="cap-bloco">${capChips(q)}</div>${corpo}<p class="t-legenda muted u-m-0 u-min-18" id="capDica">${capDica(q)}</p>`}
+    ${tar ? vPendura(q) : `<div class="pd-cena"><svg id="pdFio" aria-hidden="true"></svg><div class="pd-foto pd-bilhete" id="pdFoto"><i class="vr-prend" aria-hidden="true"></i>${pdNome(q.dest === 'lembrete' ? capEmoDe(q) : undefined)}</div></div><div id="capLeitura" class="cap-bloco">${capChips(q)}</div>${corpo}<p class="t-legenda muted u-m-0 u-min-18" id="capDica">${capDica(q)}</p>`}
     <div class="pd-pe"><button class="nv-btn nv-btn-principal u-w100" type="submit" id="capOk" ${V.capTexto ? '' : 'disabled'}>${tar ? 'Pendurar' : capBotao(q)}</button></div>
   </form></div>`;
 }
@@ -3368,7 +3373,7 @@ function ligarCaptura() {
     const q = capLer();
     if (q.dest === 'tarefa' && antes.dest === 'tarefa') { pdSync(); return; }
     if (q.dest !== antes.dest || q.quando !== antes.quando || !!q.fio !== !!antes.fio || q.lem.modo !== antes.lem.modo) { render(true); return; }
-    $('capLeitura').innerHTML = capChips(q); $('capDica').textContent = capDica(q);
+    $('capLeitura').innerHTML = capChips(q); $('capDica').textContent = capDica(q); if (q.dest === 'lembrete') blEmoPoe('capEmo', capEmoDe(q));
     if (q.dest === 'lembrete') { const cd = $('capData'), lh = $('lemHora'), lido = M.lerTexto(V.capTexto || '', agora()); if (cd && !V.capData && q.lem.data) cd.value = dataIso(q.lem.data); if (lh && !V.lemHora && lido.hora) lh.value = lido.hora; } // o lembrete acompanha o que você escreve (dia e hora)
     const b = $('capOk'); b.textContent = capBotao(q); b.disabled = !V.capTexto;
   };
@@ -3390,12 +3395,12 @@ function salvarMais() {
     return;
   }
   if (q.dest === 'lembrete') {
-    const data = q.lem.modo === 'data' ? q.lem.data : null, lido = M.lerTexto(V.capTexto, t), explicita = V.capData || lido.prazo, efeito = V.lemEf ? { aid: V.lemEf, perna: 'volta', quem: (($('lemQuem') || {}).value || V.lemQuem || quemCostuma()).trim() } : null;
+    const escolheu = (V.pd || {}).emo, texto = comEmoji(capEmoDe(q), titulo) || titulo, data = q.lem.modo === 'data' ? q.lem.data : null, lido = M.lerTexto(V.capTexto, t), explicita = V.capData || lido.prazo, efeito = V.lemEf ? { aid: V.lemEf, perna: 'volta', quem: (($('lemQuem') || {}).value || V.lemQuem || quemCostuma()).trim() } : null;
     limparMais(); document.activeElement.blur();
     // Viagem, médico, aniversário: tudo é lembrete (com hora e aviso antes). Se precisar fazer algo, vira tarefa.
     const lemHora = (($('lemHora') || {}).value || V.lemHora || q.hora || lido.hora || '').trim(), lemAntes = V.lemAntes || 7; V.lemHora = null; V.lemAntes = null;
     mudarCfg('Guardado. ' + (data !== null ? 'No dia ' + dataBr(data) + ' aparece no topo.' : 'Toda ' + q.lem.dias.map((d) => DIAS_CURTOS[d].toLowerCase()).join(', ') + ' aparece no topo.'),
-      () => { const nl = data !== null ? Object.assign({ id: uidMais('l'), texto: titulo, data, antes: lemAntes }, lemHora ? { hora: lemHora } : {}) : { id: uidMais('l'), texto: titulo, dias: q.lem.dias.slice() };
+      () => { const nl = data !== null ? Object.assign({ id: uidMais('l'), texto, data, antes: lemAntes }, lemHora ? { hora: lemHora } : {}) : { id: uidMais('l'), texto, dias: q.lem.dias.slice() }; if (escolheu === '') nl.semEmoji = true;
         if (q.area) nl.area = q.area; if (efeito) nl.efeito = efeito;
         S.cfg.lembretes = (S.cfg.lembretes || []).concat([nl]); });
     render(true); return;
@@ -3908,7 +3913,8 @@ document.addEventListener('click', (ev) => {
     tirarLembrete: () => { const l = (S.cfg.lembretes || []).find((x) => x.id === el.dataset.v); if (!l) return; lemRasga(); vibrar([6, 40, 6, 40, 14]); if (V.lemEd) V.lemEd.salvou = true; V.lemFolha = null; mudarCfg('Bilhete rasgado: ' + l.texto + '.', () => { S.cfg.lembretes = S.cfg.lembretes.filter((x) => x.id !== l.id); }); },
     edRep: () => { V.edRep = el.dataset.v; if (V.edRep === 'dias' && !V.edDias) { const p = S.cfg.passos.find((x) => x.id === V.editar); V.edDias = (p && p.dias) ? p.dias.slice() : [V.dia === null ? M.diaSemana(t) : V.dia]; } render(true); },
     edDia: () => { const d = +el.dataset.v, ds = (V.edDias || []).slice(), i = ds.indexOf(d); if (i >= 0) { if (ds.length > 1) ds.splice(i, 1); } else ds.push(d); V.edDias = ds.sort(); render(true); },
-    pdEmoji: () => { emojisAbre(null, (e) => { V.pd = V.pd || {}; V.pd.emo = e; edMexe(); pdSync(); }); },
+    pdEmoji: () => { emojisAbre(null, (e) => { V.pd = V.pd || {}; V.pd.emo = e; edMexe(); pdSync(); blEmoPoe('capEmo', e); }); },
+    leEmoji: () => { emojisAbre(null, (e) => { const E = V.lemEd; if (!E) return; E.emo = e; E.mexeu = true; lemSync(); }); },
     edAbre: () => { const E = V.ed || V.lemEd, k = el.dataset.v; if (!E) return; const a = document.activeElement; if (a && a.blur) a.blur(); E.aba = E.aba === k ? null : k; vibrar(6); if (V.ed) pdSync(); else render(true); const ab = document.querySelector(V.ed ? `.ed-ab[data-ab="${E.aba}"]` : '.ed-ab.is-aberta'); if (ab) { const f = ab.closest('.folha'), r = ab.getBoundingClientRect(), fr = f.getBoundingClientRect(), pe = f.querySelector('.pd-pe').offsetHeight; if (r.bottom > fr.bottom - pe) f.scrollBy({ top: r.bottom - fr.bottom + pe + 8, behavior: vrQuieto() ? 'auto' : 'smooth' }); } },
     lemPoe: () => { const E = V.lemEd, k = el.dataset.k, v = el.dataset.v; if (!E) return; E.mexeu = true; vibrar(6); if (k === 'dia') { const d = +v; E.dias = E.dias.includes(d) ? E.dias.filter((x) => x !== d) : E.dias.concat(d).sort(); } else if (k === 'antes' || k === 'desloc') E[k] = +v; else E[k] = v; if (k === 'ef' && v && !E.quem) E.quem = quemCostuma(); render(true); },
     pdAreas: () => { const f = el.closest('form'), on = f.classList.toggle('areas-abertas'); el.setAttribute('aria-expanded', on); },
@@ -4398,8 +4404,8 @@ document.addEventListener('submit', (ev) => {
   }
   else if (tipo === 'bilhete') {
     const E = V.lemEd, l = E && (S.cfg.lembretes || []).find((x) => x.id === E.id); if (!l) return; document.activeElement.blur(); if (!E.mexeu) { V.lemFolha = null; render(true); return; }
-    const texto = E.texto.trim(); if (!texto || (E.modo === 'semana' && !E.dias.length)) return; E.salvou = true; V.lemFolha = null; vibrar([8, 30, 12]);
-    mudarCfg('Bilhete mudado: ' + semEmo(texto) + '.', () => { l.texto = texto; if (E.area) l.area = E.area; ['dias', 'data', 'hora', 'antes', 'vou', 'vouModo', 'efeito'].forEach((k) => { delete l[k]; });
+    const emo = lemEmoDe(E.emo, E.texto), texto = comEmoji(emo, E.texto); if (!tiraEmoji(texto) || (E.modo === 'semana' && !E.dias.length)) return; E.salvou = true; V.lemFolha = null; vibrar([8, 30, 12]);
+    mudarCfg('Bilhete mudado: ' + semEmo(texto) + '.', () => { l.texto = texto; if (E.emo === '') l.semEmoji = true; else delete l.semEmoji; if (E.area) l.area = E.area; ['dias', 'data', 'hora', 'antes', 'vou', 'vouModo', 'efeito'].forEach((k) => { delete l[k]; });
       if (E.modo === 'semana') l.dias = E.dias.slice(); else { l.data = E.data; l.antes = E.antes; if (E.hora) l.hora = E.hora; if (E.hora && E.vou !== 'nao') { l.vou = true; if (E.vou === 'periodo') l.vouModo = 'periodo'; l.desloc = E.desloc; } if (E.ef) l.efeito = { aid: E.ef, perna: 'volta', quem: E.quem.trim() || quemCostuma() }; } }); V.janCache = null;
   }
   else if (tipo === 'comp') {

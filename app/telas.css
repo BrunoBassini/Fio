@@ -1614,8 +1614,8 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .ed-so{display:flex;flex-direction:column;gap:var(--space-2)}
 .lem-folha .le-papel{width:min(310px,calc(100% - 60px));padding:22px 20px 18px;background-image:repeating-linear-gradient(transparent 0 32.5px,color-mix(in srgb,var(--papel-ink) 13%,transparent) 32.5px 34px);background-position:0 20px}
 .le-papel>.vr-prend.e{left:14%}.le-papel>.vr-prend.d{left:auto;right:14%}
-.le-emo{display:block;height:34px;font-size:30px;line-height:34px}.le-emo .cb-ico{width:30px;height:30px}
-.le-papel textarea.campo{display:block;width:100%;min-height:34px;max-height:140px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font-size:25px;line-height:34px;font-weight:800;resize:none;field-sizing:content;overflow:hidden}.le-papel textarea.campo:focus{outline:0;box-shadow:0 2.5px 0 var(--papel-ink)}
+.bl-linha{display:flex;align-items:flex-start;gap:8px}.bl-emo{flex:none;display:grid;place-items:center;width:44px;height:44px;padding:0;border:0;border-radius:11px;background:color-mix(in srgb,var(--papel-ink) 9%,transparent);color:inherit;font:inherit;font-size:27px;line-height:1;cursor:pointer}.bl-emo.is-vazio{border:2px dashed color-mix(in srgb,var(--papel-ink) 38%,transparent);background:none;font-size:24px;font-weight:700;color:var(--papel-ink-muted)}.bl-emo:focus-visible{outline:3px solid var(--papel-ink);outline-offset:2px}.bl-linha .bl-emo{margin:-6px 0 -4px -6px}
+.le-papel textarea.campo{display:block;flex:1;width:auto;min-width:0;min-height:34px;max-height:140px;padding:0;border:0;border-radius:0;background:none;box-shadow:none;color:inherit;font-size:25px;line-height:34px;font-weight:800;resize:none;field-sizing:content;overflow:hidden}.le-papel textarea.campo:focus{outline:0;box-shadow:0 2.5px 0 var(--papel-ink)}
 .le-nota{margin:6px 0 0;font-size:15px;line-height:20px;color:var(--papel-ink-muted)}
 .lem-folha .rt-dias button{cursor:pointer}
 .lem-folha .hc-linha{justify-content:center}
@@ -1678,4 +1678,4 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .teclado nav.barra{visibility:hidden}.teclado .emoji-caixa{height:calc(100dvh - var(--tampa,0px) - 10px)}
 .teclado .pd-cena{padding-top:26px}.teclado .pd-im{height:68px}.teclado .pd-emo{width:62px;height:58px;border-radius:15px}.teclado .pd-emo .vr-emo{height:58px;font-size:40px}.teclado .pd-emo .vr-emo .cb-ico{width:34px;height:34px}
 .teclado .pd-emo:has(.pd-mais){height:52px}.teclado .pd-mais{font-size:26px}.teclado .pd-emo:has(.pd-mais) .vr-emo{height:47px}
-.teclado .pd-pe .ed-links,.teclado .pd-pe>.link{display:none}.teclado .pd-pe{padding-bottom:var(--space-3)}.le-emo[hidden]{display:none}
+.teclado .pd-pe .ed-links,.teclado .pd-pe>.link{display:none}.teclado .pd-pe{padding-bottom:var(--space-3)}
