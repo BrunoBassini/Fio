@@ -1,9 +1,11 @@
-// fio: abre sem internet. Guarda o app na primeira visita; quando tem versão nova, troca na próxima abertura.
-const VERSAO = 'fio-20261223-1137';
+// fio: abre na hora, com ou sem internet. O app sai sempre da cópia guardada no celular, inteira de uma versão só.
+// Versão nova: baixa tudo por trás (ou tudo, ou nada) e troca de uma vez; a página avisa, e ela vale na próxima abertura.
+const VERSAO = 'fio-20261223-1156';
 const ARQUIVOS = [
   './',
   './index.html',
   './manifest.webmanifest',
+  './app/abre.js',
   './app/emojis.js',
   './app/inteligencia.js',
   './app/motor.js',
@@ -30,13 +32,12 @@ const ARQUIVOS = [
   './novelo/primitivas.css',
   './novelo/tokens.css',
 ];
-self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS)).then(() => self.skipWaiting())); });
+self.addEventListener('install', (e) => { e.waitUntil(caches.open(VERSAO).then((c) => c.addAll(ARQUIVOS.map((u) => new Request(u, { cache: 'reload' })))).then(() => self.skipWaiting())); });
 self.addEventListener('activate', (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== VERSAO).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const u = new URL(e.request.url);
-  if (u.origin !== location.origin) { e.respondWith(fetch(e.request).catch(() => new Response('', { status: 504 }))); return; } // fonte do Google: se não tiver internet, usa a do sistema
-  e.respondWith(fetch(e.request, { cache: 'no-cache' }).then((r) => { // página de erro (site fora do ar) nunca entra no lugar da cópia boa
-    if (!r.ok) return caches.match(e.request).then((g) => g || r);
-    const c = r.clone(); caches.open(VERSAO).then((cc) => cc.put(e.request, c)); return r; }).catch(() => caches.match(e.request).then((r) => r || caches.match('./index.html'))));
+  if (u.origin !== location.origin) return;
+  const pagina = e.request.mode === 'navigate';
+  e.respondWith(caches.open(VERSAO).then((c) => c.match(pagina ? './index.html' : e.request, { ignoreSearch: true })).then((g) => g || fetch(e.request)).catch(() => (pagina ? caches.match('./index.html') : Response.error())));
 });

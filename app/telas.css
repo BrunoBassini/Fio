@@ -1626,3 +1626,14 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .lem-folha .rt-dias button{cursor:pointer}
 .lem-folha .hc-linha{justify-content:center}
 @media (prefers-reduced-motion:reduce){.ed-ab{animation:none}}
+
+/* (101) Abertura "fio da meada" */
+.abre{--fundo:1;position:fixed;inset:0;z-index:200;overflow:hidden;touch-action:none;user-select:none;-webkit-user-select:none}
+.abre::before{content:"";position:absolute;inset:0;background:var(--bg);opacity:var(--fundo)}
+.abre.is-saindo{pointer-events:none}.abre.is-pulou{opacity:0;transition:opacity .15s;pointer-events:none}
+.abre-fio{position:absolute;inset:0;width:100%;height:100%;overflow:visible}.abre-fio .nv-la,.abre-fio .nv-la-torcido{stroke-width:4}
+.abre-nome{position:absolute;top:0;opacity:0;transform-origin:50% -6px;will-change:transform}.abre-nome svg{display:block;width:100%;overflow:visible;fill:var(--ink)}
+.abre-nome .vr-prend{top:-20px;width:10px;height:26px}
+.abre-novelo{position:absolute;left:0;top:0;will-change:transform}.abre-novelo svg{display:block;width:100%;height:100%}
+.abre-novelo .nv-novelo-bola{fill:var(--ink)}.abre-novelo .nv-novelo-voltas path{fill:none;stroke:var(--bg);stroke-width:1.1;stroke-linecap:round;opacity:.5}.abre-novelo .nv-novelo-brilho{fill:var(--papel);opacity:.35}
+.is-abrindo #varal .vr-novelo,.is-abrindo #varal .vr-svg .nv-la,.is-abrindo #varal .vr-svg .nv-la-torcido,.is-abrindo .ag-novelo,.is-abrindo .ag-linha.tem-agora svg .nv-la,.is-abrindo .ag-linha.tem-agora svg .nv-la-torcido{opacity:0}

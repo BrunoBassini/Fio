@@ -4469,5 +4469,9 @@ function segurarTela(precisa) { // com timer de fogo ligado, a tela não apaga: 
     else if (!precisa && travaTela) { const w = travaTela; travaTela = null; w.release().catch(() => {}); } } catch (e) {}
 }
 if (rcLimpa()) salvarCfg(); render(true); alarmeDoTimer();
-setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); }, 1000);
+// Chegou versão nova enquanto o app tava aberto (quem avisa é a página do app instalado). Um aviso só, e nunca por cima do que tu tá fazendo: sem o toque, ela entra sozinha na próxima abertura.
+let versaoNova = false;
+window.addEventListener('fio:nova', () => { versaoNova = true; });
+function avisaVersao() { if (!versaoNova || !S.pronto || document.hidden || V.capTexto || document.querySelector('.abre, #camada .veu, #camada .folha') || (V.toast && V.toast.ate > Date.now())) return; versaoNova = false; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: Date.now() + 9000 }; V.desfazerFn = () => location.reload(); render(true); }
+setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); }, 1000);
 }
