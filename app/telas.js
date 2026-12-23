@@ -4125,10 +4125,10 @@ function vrVizinha(d) { // a foto do lado, grande, pra ir aparecendo enquanto o 
   const verso = V.verso, gira = V.girar; let html = ''; V.verso = null; try { html = vCartao(p, t, { vendo: !m.classList.contains('is-agora'), deck: [] }); } finally { V.verso = verso; V.girar = gira; }
   const q = document.createElement('div'); q.className = 'vr-peca'; q.innerHTML = '<i class="vr-prend e"></i><i class="vr-prend d"></i>' + html; vrFantasma(q, d);
 }
-// Antes de trocar a tela: se a foto do meio vai mudar, guarda a cópia da que tá saindo.
+// Antes de trocar a tela: se a foto do meio vai mudar, guarda a cópia da que tá saindo. (vgPousa: a que vem do cesto já chega voando, o fio não corre junto)
 function vrAntes(tela) {
   VR.antes = null; const el = vrEl(), m = S.aba === 'hoje' && /id="varal" data-centro="([^"]*)" data-ms="(\d+)"/.exec(tela); if (!el || !m || V.abaDesenhada !== 'hoje') { if (!m) { vrLimpa(); VR.f = 0; VR.vf = 0; } return; }
-  if (esc(el.dataset.centro) === m[1] || V.vgPousa) return; const q = el.querySelector('.vr-peca'); // a foto que vem do cesto já chega voando: o fio não corre junto VR.antes = { id: el.dataset.centro, ms: +el.dataset.ms, q: q ? q.cloneNode(true) : null, alt: el.querySelector('.vr-cena').offsetHeight };
+  if (esc(el.dataset.centro) === m[1] || V.vgPousa) return; const q = el.querySelector('.vr-peca'); VR.antes = { id: el.dataset.centro, ms: +el.dataset.ms, q: q ? q.cloneNode(true) : null, alt: el.querySelector('.vr-cena').offsetHeight };
 }
 function vrDepois() {
   const el = vrEl(); if (!el) { if (VR.fant.length) vrLimpa(); return; }
