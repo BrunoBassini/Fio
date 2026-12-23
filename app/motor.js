@@ -82,7 +82,9 @@
     for (let i = anuladores.length - 1; i >= 0; i--) { const a = anuladores[i]; if (!caidos.has(a.id)) (a.alvos || [a.alvo]).forEach((x) => caidos.add(x)); }
     return eventos.filter((e) => e.t !== 'evento.anulado' && !caidos.has(e.id));
   }
-  const doDia = (eventos, agora) => { const k = chaveDia(agora); return eventos.filter((e) => chaveDia(e.em) === k); };
+  // De que dia é a resposta: quase sempre o dia em que ela foi dada; "nesse dia não" pra um dia que vem carrega o dia dela.
+  const diaDe = (e) => (e.t === 'passo.deixado' && e.dia) || chaveDia(e.em);
+  const doDia = (eventos, agora) => { const k = chaveDia(agora); return eventos.filter((e) => diaDe(e) === k); };
   const feitosIds = (eventos, pred) => eventos.filter((e) => e.t === 'passo.feito' && (!pred || pred(e)));
 
   // ===================== SELECOES =====================
@@ -306,7 +308,7 @@
     const edicoes = {}; eventos.filter((e) => e.t === 'captura.editada').forEach((e) => { edicoes[e.cid] = Object.assign(edicoes[e.cid] || {}, { editadaEm: e.em, titulo: e.titulo, area: e.area, prazo: e.prazo, hora: e.hora || null }, 'bloco' in e ? { bloco: e.bloco || null } : {}, 'ate' in e ? { ate: !!e.ate } : {}, e.extra ? { x: e.extra } : {}); delete adiadas[e.cid]; });
     // O que ela respondeu vale pros dias seguintes: "não precisou" fecha a tarefa; "não deu" devolve pro cesto no dia seguinte. Mudou de dia depois da resposta: vale o dia novo.
     const disse = {}; eventos.forEach((e) => { if (e.t === 'passo.deixado' && String(e.pid).startsWith('cap-')) disse[e.pid.slice(4)] = e; else if ((e.t === 'captura.editada' || e.t === 'captura.puxada') && disse[e.cid]) delete disse[e.cid]; });
-    const resposta = (c) => { const d = disse[c.cid]; if (!d || c.feita) return c; if (d.motivo === 'naoPrecisa') return Object.assign(c, { feita: true, dispensada: true }); return d.motivo === 'naoDeu' && agora !== undefined && inicioDoDia(agora) > inicioDoDia(d.em) ? Object.assign(c, { prazo: null, hora: null, ate: false, bloco: null }) : c; };
+    const resposta = (c) => { const d = disse[c.cid]; if (!d || c.feita) return c; if (d.motivo === 'naoPrecisa' || d.motivo === 'outra') return Object.assign(c, { feita: true, dispensada: true }); return d.motivo === 'naoDeu' && agora !== undefined && inicioDoDia(agora) > inicioDoDia(d.em) ? Object.assign(c, { prazo: null, hora: null, ate: false, bloco: null }) : c; };
     return eventos.filter((e) => e.t === 'captura.criada' && !desfeitas.has(e.cid))
       .map((e) => resposta(Object.assign({ cid: e.cid, titulo: e.titulo, area: e.area, prazo: e.prazo, ate: !!e.ate, em: e.em, deQuem: e.deQuem || null, hora: e.hora || null, fio: e.fio || null, bloco: e.bloco || null, x: e.extra || {} }, edicoes[e.cid] || {}, { feita: feitas.has('cap-' + e.cid), adiadaAte: adiadas[e.cid] || null })))
       .filter((c) => agora === undefined || !c.adiadaAte || c.adiadaAte <= agora);
@@ -519,10 +521,10 @@
     }
     if (manha) lista = lista.filter((p) => p.ms < meioDia(base));
 
-    const feitos = new Set(hoje.filter((e) => e.t === 'passo.feito' || e.t === 'periodo.comecou' || e.t === 'periodo.fechado').map((e) => e.pid)); // Período: o Cheguei (ou o Fechei, no que começa sozinho) tira o cartão de "pendente"; não é Feito
+    const feitos = new Set(hoje.filter((e) => e.t === 'passo.feito' || e.t === 'periodo.comecou' || e.t === 'periodo.fechado' || (e.t === 'passo.deixado' && e.motivo === 'outra')).map((e) => e.pid)); // Período: o Cheguei (ou o Fechei, no que começa sozinho) tira o cartão de "pendente"; não é Feito
     const saiu = {}; hoje.filter((e) => e.t === 'periodo.saiu').forEach((e) => { saiu[e.pid] = e.em; }); // saiu de casa e ainda não chegou: o período só começa no Cheguei
     const deixados = new Set(hoje.filter((e) => e.t === 'passo.deixado').map((e) => e.pid));
-    const motivo = {}, pra = {}, por = {}; hoje.filter((e) => e.t === 'passo.deixado').forEach((e) => { motivo[e.pid] = e.motivo || null; pra[e.pid] = e.motivo === 'mudou' ? e.pra || null : undefined; }); hoje.filter((e) => e.t === 'passo.feito').forEach((e) => { por[e.pid] = e.por || null; }); // Hoje não: alguém fez / não precisa / não deu
+    const motivo = {}, pra = {}, por = {}; hoje.filter((e) => e.t === 'passo.deixado').forEach((e) => { motivo[e.pid] = e.motivo || null; pra[e.pid] = e.motivo === 'mudou' ? e.pra || null : undefined; }); hoje.filter((e) => e.t === 'passo.feito' || e.motivo === 'outra').forEach((e) => { por[e.pid] = e.por || null; }); // Hoje não: alguém fez / não precisa / não deu
     const adiados = {}, parou = {};
     hoje.filter((e) => e.t === 'passo.adiado' || e.t === 'passo.puxado').forEach((e) => { (adiados[e.pid] = adiados[e.pid] || []).push(e); }); // puxado: você trocou a ordem (começou agora, ou ficou pra depois)
     hoje.filter((e) => e.t === 'passo.pausado').forEach((e) => { parou[e.pid] = e; });
@@ -581,7 +583,7 @@
     const ancs = ancorasDoDia(agora, true, eventos), futuras = ancs.filter((a) => a.ms > agora);
     if (!futuras.length) return null;
     const ancsSaida = ancs.map((x) => Object.assign(x, { saida: x.ms - (x.desloc || 0) * MIN }));
-    const k = chaveDia(agora), ido = new Set((eventos || []).filter((e) => (e.t === 'passo.feito' || e.t === 'passo.deixado' || e.t === 'periodo.comecou' || e.t === 'periodo.saiu') && chaveDia(e.em) === k).map((e) => e.pid)); // já saiu (ou hoje não vai): não é mais a próxima saída
+    const k = chaveDia(agora), ido = new Set((eventos || []).filter((e) => (e.t === 'passo.feito' || e.t === 'passo.deixado' || e.t === 'periodo.comecou' || e.t === 'periodo.saiu') && diaDe(e) === k).map((e) => e.pid)); // já saiu (ou hoje não vai): não é mais a próxima saída
     const futuras2 = ancsSaida.filter((x) => x.saida > agora && !ido.has(x.id)).sort((p, q) => p.saida - q.saida);
     if (!futuras2.length) return null;
     const a = futuras2[0], anteriores = ancs.filter((x) => x.ms + x.dur * MIN <= agora);
@@ -803,7 +805,7 @@
   // ou na hora do fim (+ prorrogações periodo.estendido). Se o fim cai antes do começo, é da noite pro dia seguinte (22h–2h).
   // ancoras: os períodos que valem hoje ({ id, hora, fim, inicio, nome, curto, depois }); a tela passa os de cfg e os de lembrete.
   function periodos(eventos, agora, ancoras) {
-    const ps = passosDoDia(eventos, agora), dia = chaveDia(agora), ev = (eventos || []).filter((e) => chaveDia(e.em) === dia), out = [];
+    const ps = passosDoDia(eventos, agora), dia = chaveDia(agora), ev = (eventos || []).filter((e) => diaDe(e) === dia), out = [];
     (ancoras || []).forEach((r) => { const ida = ps.find((p) => p.id === r.id); if (!ida) return;
       const toque = r.inicio !== 'sozinho';
       const comecouEv = toque ? ev.filter((e) => (e.t === 'periodo.comecou' || e.t === 'passo.feito') && e.pid === r.id).pop() : null; // passo.feito: histórico de antes da separação
@@ -822,7 +824,7 @@
   // O dia conta como "feito" pra um período quando ele fechou (Fechei ou a hora do fim passou com ele começado). O Cheguei sozinho não conta.
   function diasDePeriodo(eventos, agora, pid, ancora, filtro) {
     const dias = new Set(), porDia = {};
-    (eventos || []).filter((e) => e.pid === pid && filtro(e)).forEach((e) => { (porDia[chaveDia(e.em)] = porDia[chaveDia(e.em)] || []).push(e); });
+    (eventos || []).filter((e) => e.pid === pid && filtro(e)).forEach((e) => { (porDia[diaDe(e)] = porDia[diaDe(e)] || []).push(e); });
     Object.entries(porDia).forEach(([k, es]) => { if (es.some((e) => e.t === 'passo.deixado')) return;
       if (es.some((e) => e.t === 'periodo.fechado')) { dias.add(k); return; }
       const ini = es.find((e) => e.t === 'periodo.comecou' || (ancora.inicio === 'sozinho' && e.t === 'passo.feito'));
@@ -833,8 +835,9 @@
   function missoes(eventos, agora) {
     const sem = inicioSemana(agora), daSemana = (e) => e.em >= sem && e.em < sem + 7 * DIA;
     const perAnc = (CFG.ancoras || []).filter((a) => a.formato === 'periodo');
-    const diasCom = (pred, filtro) => { const d = new Set(feitosIds(eventos, (e) => filtro(e) && pred(e.pid) && !perAnc.some((a) => a.id === e.pid)).map((e) => chaveDia(e.em)));
+    const diasCom = (pred, filtro) => { const d = new Set(feitosIds(outraFez.length ? eventos.concat(outraFez) : eventos, (e) => filtro(e) && pred(e.pid) && !perAnc.some((a) => a.id === e.pid)).map((e) => chaveDia(e.em)));
       perAnc.filter((a) => pred(a.id)).forEach((a) => diasDePeriodo(eventos, agora, a.id, a, filtro).forEach((k) => d.add(k))); return d.size; };
+    const outraFez = (eventos || []).filter((e) => e.t === 'passo.deixado' && e.motivo === 'outra' && e.ms && e.ms <= agora).map((e) => ({ t: 'passo.feito', pid: e.pid, em: e.ms, por: e.por }));
     const conta = (c) => (pid) => (c.pids || []).includes(pid) || (!!c.etiqueta && CFG.passos.some((p) => p.id === pid && temEtiqueta(p, c.etiqueta)));
     const quatroSem = (e) => e.em >= inicioDoDia(agora) - 27 * DIA;
     // Meta conta dias com Feito em atividades ligadas: por etiqueta (treino, almoco, casa) ou por passo. O vínculo mora na meta.
@@ -1194,7 +1197,7 @@
   }
 
   const api = { trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
-    ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
+    diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).
   const ENTRADA = { trocaDoDia: 0, periodos: 0, energia: 0, energiaPrevista: 0, previaAmanha: 0, excecoes: 0, notasDoDia: 0, passosDoDia: 0, agoraEProximo: 0, timers: 0, kit: 0, baseados: 0,
