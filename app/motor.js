@@ -304,8 +304,11 @@
     const feitas = new Set(feitosIds(eventos).map((e) => e.pid));
     const adiadas = {}; eventos.filter((e) => e.t === 'captura.adiada').forEach((e) => { adiadas[e.cid] = e.ate; });
     const edicoes = {}; eventos.filter((e) => e.t === 'captura.editada').forEach((e) => { edicoes[e.cid] = Object.assign(edicoes[e.cid] || {}, { editadaEm: e.em, titulo: e.titulo, area: e.area, prazo: e.prazo, hora: e.hora || null }, 'bloco' in e ? { bloco: e.bloco || null } : {}, 'ate' in e ? { ate: !!e.ate } : {}, e.extra ? { x: e.extra } : {}); delete adiadas[e.cid]; });
+    // O que ela respondeu vale pros dias seguintes: "não precisou" fecha a tarefa; "não deu" devolve pro cesto no dia seguinte. Mudou de dia depois da resposta: vale o dia novo.
+    const disse = {}; eventos.forEach((e) => { if (e.t === 'passo.deixado' && String(e.pid).startsWith('cap-')) disse[e.pid.slice(4)] = e; else if ((e.t === 'captura.editada' || e.t === 'captura.puxada') && disse[e.cid]) delete disse[e.cid]; });
+    const resposta = (c) => { const d = disse[c.cid]; if (!d || c.feita) return c; if (d.motivo === 'naoPrecisa') return Object.assign(c, { feita: true, dispensada: true }); return d.motivo === 'naoDeu' && agora !== undefined && inicioDoDia(agora) > inicioDoDia(d.em) ? Object.assign(c, { prazo: null, hora: null, ate: false, bloco: null }) : c; };
     return eventos.filter((e) => e.t === 'captura.criada' && !desfeitas.has(e.cid))
-      .map((e) => Object.assign({ cid: e.cid, titulo: e.titulo, area: e.area, prazo: e.prazo, ate: !!e.ate, em: e.em, deQuem: e.deQuem || null, hora: e.hora || null, fio: e.fio || null, bloco: e.bloco || null, x: e.extra || {} }, edicoes[e.cid] || {}, { feita: feitas.has('cap-' + e.cid), adiadaAte: adiadas[e.cid] || null }))
+      .map((e) => resposta(Object.assign({ cid: e.cid, titulo: e.titulo, area: e.area, prazo: e.prazo, ate: !!e.ate, em: e.em, deQuem: e.deQuem || null, hora: e.hora || null, fio: e.fio || null, bloco: e.bloco || null, x: e.extra || {} }, edicoes[e.cid] || {}, { feita: feitas.has('cap-' + e.cid), adiadaAte: adiadas[e.cid] || null })))
       .filter((c) => agora === undefined || !c.adiadaAte || c.adiadaAte <= agora);
   }
 
@@ -482,8 +485,9 @@
     // capturas: com dia aparecem no dia (e no seguinte, se ficou); com prazo ("até…") aparecem 2 dias antes; sem prazo viram missão no dia livre; puxadas no tempo livre entram agora
     const esc = escolhidasFds(eventos, agora);
     let nFds = 0;
+    const deixouHoje = new Set(hoje.filter((e) => e.t === 'passo.deixado').map((e) => e.pid)); // respondida hoje também fica: "não precisou" é resposta, não sumiço
     const feitasHoje = new Set(hoje.filter((e) => e.t === 'passo.feito').map((e) => e.pid)); // feita hoje continua no dia (fio e Agenda), riscada
-    capturas(eventos, agora).filter((c) => !c.feita || feitasHoje.has('cap-' + c.cid)).forEach((c) => {
+    capturas(eventos, agora).filter((c) => !c.feita || feitasHoje.has('cap-' + c.cid) || (c.dispensada && deixouHoje.has('cap-' + c.cid))).forEach((c) => {
       const pux0 = hoje.filter((e) => e.t === 'captura.puxada' && e.cid === c.cid).pop(), puxada = pux0 && !(c.hora && c.editadaEm > pux0.em) ? pux0 : null; // mudou a hora depois de puxar: vale a hora nova
       const comPrazo = c.prazo !== null && c.prazo - base <= (c.ate ? 2 * DIA : 0) && c.prazo >= base - DIA; // vencida há mais de 1 dia volta pro Radar
       const missao = noRadar(c, agora) && livre && !!esc && esc.includes(c.cid); // Radar nunca entra sozinho: só o que você escolheu pro fim de semana
@@ -518,7 +522,7 @@
     const feitos = new Set(hoje.filter((e) => e.t === 'passo.feito' || e.t === 'periodo.comecou' || e.t === 'periodo.fechado').map((e) => e.pid)); // Período: o Cheguei (ou o Fechei, no que começa sozinho) tira o cartão de "pendente"; não é Feito
     const saiu = {}; hoje.filter((e) => e.t === 'periodo.saiu').forEach((e) => { saiu[e.pid] = e.em; }); // saiu de casa e ainda não chegou: o período só começa no Cheguei
     const deixados = new Set(hoje.filter((e) => e.t === 'passo.deixado').map((e) => e.pid));
-    const motivo = {}, por = {}; hoje.filter((e) => e.t === 'passo.deixado').forEach((e) => { motivo[e.pid] = e.motivo || null; }); hoje.filter((e) => e.t === 'passo.feito').forEach((e) => { por[e.pid] = e.por || null; }); // Hoje não: alguém fez / não precisa / não deu
+    const motivo = {}, pra = {}, por = {}; hoje.filter((e) => e.t === 'passo.deixado').forEach((e) => { motivo[e.pid] = e.motivo || null; pra[e.pid] = e.motivo === 'mudou' ? e.pra || null : undefined; }); hoje.filter((e) => e.t === 'passo.feito').forEach((e) => { por[e.pid] = e.por || null; }); // Hoje não: alguém fez / não precisa / não deu
     const adiados = {}, parou = {};
     hoje.filter((e) => e.t === 'passo.adiado' || e.t === 'passo.puxado').forEach((e) => { (adiados[e.pid] = adiados[e.pid] || []).push(e); }); // puxado: você trocou a ordem (começou agora, ou ficou pra depois)
     hoje.filter((e) => e.t === 'passo.pausado').forEach((e) => { parou[e.pid] = e; });
@@ -536,7 +540,7 @@
       const dono = String(p.id).endsWith('-kit') && p.rel ? p.rel.a : null; // a Hora de sair é parte da tarefa de ida
       const estado = feitos.has(p.id) || (dono && (feitos.has(dono) || saiu[dono])) ? 'feito' : deixados.has(p.id) || (dono && deixados.has(dono)) ? 'deixado' : agora >= fim ? 'passou' : 'pendente';
       const porqueAgora = ult && ult.t === 'passo.puxado' ? (ult.ate ? 'Tu trocou a ordem: ficou pra ' + hTxt(ms) + '.' : 'Tu escolheu fazer agora.') : ad.length ? 'Tu adiou pra ' + hTxt(ms) + '.' : p.porqueAgora;
-      return Object.assign({}, p, { ms, fim, estado, ...(esperando && estado === 'pendente' ? { esperando: true } : {}), ...(estado === 'pendente' && saiu[p.id] ? { saiu: saiu[p.id] } : {}), ...(estado === 'feito' && por[p.id] ? { por: por[p.id] } : {}), ...(estado === 'deixado' && motivo[p.id] ? { motivo: motivo[p.id] } : {}), adiamentos: ad.filter((e) => e.t === 'passo.adiado').length, parou: parou[p.id] ? parou[p.id].nota : null, camada: 'atividade', porqueAgora, bloco: bq.id, blocoNome: bq.nome }, p.face === 'rotina' || (!p.face && !p.captura && !p.origem) ? { selo: bq.nome } : {});
+      return Object.assign({}, p, { ms, fim, estado, ...(esperando && estado === 'pendente' ? { esperando: true } : {}), ...(estado === 'pendente' && saiu[p.id] ? { saiu: saiu[p.id] } : {}), ...(estado === 'feito' && por[p.id] ? { por: por[p.id] } : {}), ...(estado === 'deixado' && motivo[p.id] ? { motivo: motivo[p.id], ...(pra[p.id] !== undefined ? { pra: pra[p.id] } : {}) } : {}), adiamentos: ad.filter((e) => e.t === 'passo.adiado').length, parou: parou[p.id] ? parou[p.id].nota : null, camada: 'atividade', porqueAgora, bloco: bq.id, blocoNome: bq.nome }, p.face === 'rotina' || (!p.face && !p.captura && !p.origem) ? { selo: bq.nome } : {});
     }).sort((a, b) => a.ms - b.ms).concat(opts.comFora ? [{ fora }] : []);
   }
   // O que ficou de fora do dia (porteiro ou energia baixa), com o dia pra onde foi: a tela avisa uma vez.
