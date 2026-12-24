@@ -15,7 +15,7 @@
   function redeDoTopo(r, agora) {
     if (!r || !(r.ate > agora)) return null; const fim = r.ate - REDE_ESTICA, l = []; let foi = '';
     for (let k = Math.floor(agora / REDE_MUDA); agora < fim && k * REDE_MUDA < fim && l.length < 100; k++) {
-      const em = k * REDE_MUDA, fr = r.frases(em).filter((s) => s.length <= 31), [n, v] = r.ceu(em); let i = k % fr.length; if (fr[i] === foi) i = (i + 1) % fr.length; foi = fr[i];
+      const em = k * REDE_MUDA, fr = r.frases(em).filter((s) => s.length <= 27), [n, v] = r.ceu(em); let i = k % fr.length; if (fr[i] === foi) i = (i + 1) % fr.length; foi = fr[i];
       l.push({ em, ti: foi, b: BALANCO[k % BALANCO.length], v: Math.round(v * 100) / 100, ...(n ? { n: 1 } : k % 3 === 1 ? { a: k % 2 ? 1 : -1 } : {}) }); }
     const [n, v] = r.ceu(fim); l.push({ em: fim, ti: 'o fio já tá esticando.', b: 0.1, v: Math.round(v * 100) / 100, e: 0.75, ...(n ? { n: 1 } : {}) });
     return { ate: r.ate, tx: corta(r.tx, 60), ch: 'respira', ...(r.roxo ? { roxo: true } : {}), l };
