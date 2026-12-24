@@ -74,23 +74,13 @@ final class Aviso {
     java.util.Calendar h = java.util.Calendar.getInstance(), q = java.util.Calendar.getInstance(); StringBuilder s = new StringBuilder(); for (long x : t) { q.setTimeInMillis(x); if (s.length() > 0) s.append(", "); s.append(hora(x, false)); if (q.get(java.util.Calendar.DAY_OF_YEAR) != h.get(java.util.Calendar.DAY_OF_YEAR)) s.append(" de amanhã"); } return s.toString();
   }
 
-  /** A foto do aviso: papel, cor da área, o emoji e o pregador. */
-  static Bitmap foto(String emoji, int cor) {
-    int n = 256; Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
-    k.rotate(-3, n / 2f, n / 2f);
-    p.setColor(PAPEL); k.drawRoundRect(new RectF(34, 38, 222, 244), 20, 20, p);
-    p.setColor(cor); k.drawRoundRect(new RectF(48, 52, 208, 200), 12, 12, p);
-    p.setTextSize(104); p.setTextAlign(Paint.Align.CENTER); k.drawText(emoji, 128, 164, p);
-    p.setColor(PREGADOR); k.drawRoundRect(new RectF(117, 8, 139, 68), 7, 7, p); p.setColor(0xFF6B5C44); k.drawRect(117, 34, 139, 40, p);
-    return b;
-  }
-
+  /** O aviso que toca: o fio aberto, com a foto da hora grande no meio. Fiz e +10 min embaixo. */
   static void mostra(Context c, long marcado, long tocou) {
     canais(c); long dif = Math.max(0, (tocou - marcado) / 1000); int i = guarda(c).getInt("foto", 0); String nome = Desenho.NOME[i].toLowerCase(new Locale("pt", "BR")), quando = hora(marcado, false) + (dif < 5 ? ", na hora certa" : ", " + dif + " s depois");
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
     RemoteViews a = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado);
     a.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, i)); a.setContentDescription(R.id.desenho, "Hora do " + nome); a.setTextViewText(R.id.depois, "hora do " + nome + "  ·  " + quando);
-    f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, "Hora do " + nome); f.setTextViewText(R.id.depois, quando);
+    f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, "Hora do " + nome); f.setTextViewText(R.id.depois, dif < 5 ? "tocou " + hora(marcado, false) : "tocou " + dif + " s depois");
     Notification.Builder n = new Notification.Builder(c, CANAL).setGroup("fotos").setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle("Hora do " + nome).setContentText(quando)
         .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC).setWhen(marcado).setShowWhen(true).setContentIntent(abre).setAutoCancel(true)
         .setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a);
