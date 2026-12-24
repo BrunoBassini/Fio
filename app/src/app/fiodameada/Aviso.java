@@ -1,0 +1,78 @@
+package app.fiodameada;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.content.Context;
+import android.graphics.drawable.Icon;
+import android.media.AudioAttributes;
+import android.media.RingtoneManager;
+import android.os.Build;
+import android.os.Bundle;
+import android.service.notification.StatusBarNotification;
+import android.widget.RemoteViews;
+import org.json.JSONArray;
+import org.json.JSONObject;
+
+/** O que aparece na cortina e na tela bloqueada. Quando toca: o fio aberto, com a foto grande e os botões. O dia todo: o fio no topo, sem som. */
+final class Aviso {
+  private static final String FOTOS = "fotos", FIO = "fio", TIMER = "timer", FOGO = "fogo"; private static final int TOCOU = 1, TOPO = 2, CAPA = 3;
+  private Aviso() {}
+
+  static void canais(Context c) {
+    NotificationManager nm = c.getSystemService(NotificationManager.class); long[] leve = {0, 60, 90, 60};
+    canal(nm, FOTOS, "Na hora da foto", "Quando chega a hora de uma foto, de sair ou de um lembrete", NotificationManager.IMPORTANCE_HIGH, leve);
+    canal(nm, TIMER, "Timer", "Quando um timer acaba", NotificationManager.IMPORTANCE_HIGH, new long[] {0, 200, 100, 200});
+    NotificationChannel g = new NotificationChannel(FOGO, "Panela no fogo", NotificationManager.IMPORTANCE_HIGH); g.setDescription("Toca até tu dizer que tirou"); g.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); g.enableVibration(true); g.setVibrationPattern(new long[] {0, 300, 120, 300, 120, 500});
+    g.setSound(RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM), new AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_ALARM).setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION).build()); nm.createNotificationChannel(g);
+    NotificationChannel f = new NotificationChannel(FIO, "O fio no topo", NotificationManager.IMPORTANCE_DEFAULT); f.setDescription("O agora e o que vem, o dia todo, sem som"); f.setSound(null, null); f.enableVibration(false); f.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); f.setShowBadge(false); nm.createNotificationChannel(f); // sem som, mas não "silencioso": o silencioso some da tela bloqueada
+  }
+  private static void canal(NotificationManager nm, String id, String nome, String diz, int forca, long[] treme) { NotificationChannel f = new NotificationChannel(id, nome, forca); f.setDescription(diz); f.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); f.enableVibration(true); f.setVibrationPattern(treme); nm.createNotificationChannel(f); }
+
+  static boolean pode(Context c) { return c.getSystemService(NotificationManager.class).areNotificationsEnabled(); }
+  private static String etiqueta(String p, String d) { return p + "|" + d; }
+
+  static void toca(Context c, Plano p, JSONObject a, long agora) {
+    if (!pode(c)) return; canais(c); String t = a.optString("t"), pid = a.optString("p"), dia = a.optString("d"), ti = a.optString("ti"), tx = a.optString("tx"); long em = a.optLong("em"); boolean timer = "timer".equals(t), fogo = a.optBoolean("fogo"), sair = "sair".equals(t);
+    Foto x = timer || "lembrete".equals(t) ? null : p.foto(pid, dia); if (x == null) x = new Foto(a.optString("e").isEmpty() ? "⏱️" : a.optString("e"), a.optString("n"), Foto.cor(a.optString("c")), Plano.hora(em));
+    Cena q = Cena.de(p, x, em); if (timer && agora - em > 2 * Plano.MIN) tx = tx + ", às " + Plano.hora(em);
+    RemoteViews g = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado); String fala = (sair ? "hora de sair  ·  " : "") + (timer ? ti + "  ·  " : "") + tx;
+    g.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, q)); g.setContentDescription(R.id.desenho, ti); g.setTextViewText(R.id.depois, fala); f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, q)); f.setTextViewText(R.id.nome, ti); f.setTextViewText(R.id.depois, tx);
+    String canal = fogo ? FOGO : timer ? TIMER : FOTOS, tag = etiqueta(pid, dia);
+    Bundle tipo = new Bundle(); tipo.putString("fioTipo", t);
+    Notification.Builder n = new Notification.Builder(c, canal).setGroup("fotos").setSmallIcon(R.drawable.novelo_aviso).setColor(Desenho.LIMA).setContentTitle(ti).setContentText(tx).setCategory(fogo ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
+        .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setWhen(em).setShowWhen(true).setContentIntent(Plano.abre(c, pid)).setAutoCancel(true).addExtras(tipo).setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(g);
+    if (p.priv) n.setPublicVersion(new Notification.Builder(c, canal).setSmallIcon(R.drawable.novelo_aviso).setColor(Desenho.LIMA).setContentTitle("fio").setContentText("chegou a hora de uma coisa").build());
+    JSONArray b = a.optJSONArray("bts"); for (int i = 0; b != null && i < b.length() && i < 3; i++) { JSONObject y = b.optJSONObject(i); if (y != null) n.addAction(new Notification.Action.Builder(null, y.optString("t"), Plano.pi(c, "responde", tag + "/" + y.optString("a"), a)).build()); }
+    if (!timer && x.ate > agora && !"lembrete".equals(t)) n.setTimeoutAfter(Math.max(10 * Plano.MIN, x.ate - agora)); // passou da hora: o aviso vai embora sozinho, sem cobrar
+    Notification pronto = n.build(); if (fogo) pronto.flags |= Notification.FLAG_INSISTENT; // panela: toca até responder
+    capa(c, "fotos", FOTOS); c.getSystemService(NotificationManager.class).notify(tag, TOCOU, pronto);
+  }
+  /** O Android 17 junta sozinho os avisos soltos do mesmo app num monte só, e aí some o desenho e some o Fiz. Com o grupo e a capa dele, fica cada um no seu. A capa não aparece nem toca. */
+  private static void capa(Context c, String grupo, String canal) { c.getSystemService(NotificationManager.class).notify(CAPA, new Notification.Builder(c, canal).setSmallIcon(R.drawable.novelo_aviso).setColor(Desenho.LIMA).setContentTitle("fio").setGroup(grupo).setGroupSummary(true).setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).setOnlyAlertOnce(true).setShowWhen(false).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).build()); }
+
+  static void tira(Context c, String p, String d) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.cancel(etiqueta(p, d), TOCOU); semCapa(nm, etiqueta(p, d)); }
+  private static void semCapa(NotificationManager nm, String menos) { for (StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == TOCOU && !menos.equals(s.getTag())) return; nm.cancel(CAPA); }
+
+  /** Respondeu na tela, mudou de hora ou saiu do dia: o aviso que tinha ficado na cortina sai junto. */
+  static void limpa(Context c, Plano p, boolean daTela) {
+    NotificationManager nm = c.getSystemService(NotificationManager.class); long agora = System.currentTimeMillis(); boolean tirou = false;
+    for (StatusBarNotification s : nm.getActiveNotifications()) { if (s.getId() != TOCOU || s.getTag() == null) continue; int i = s.getTag().lastIndexOf('|'); if (i < 0) continue; String pid = s.getTag().substring(0, i), d = s.getTag().substring(i + 1); if (pid.startsWith("lem-") && p.foto(pid, d) == null) continue;
+      boolean sai; if (pid.startsWith("timer-")) sai = daTela && !p.tocando.contains(pid.substring(6)); else { Foto x = p.foto(pid, d); sai = x == null || x.respondida() && !"rolando".equals(x.s) || "foto".equals(s.getNotification().extras.getString("fioTipo")) && x.em > agora + Plano.MIN; }
+      if (sai) { nm.cancel(s.getTag(), TOCOU); tirou = true; } }
+    if (tirou) semCapa(nm, "");
+  }
+
+  /** O fio no topo. A barra do Android não curva, então ela não entra: o nosso fio vai desenhado no canto. */
+  static void topo(Context c, Plano p) {
+    NotificationManager nm = c.getSystemService(NotificationManager.class); long t = System.currentTimeMillis(); Cena q = p.topo && pode(c) ? Cena.agora(p, t) : null; if (q == null) { nm.cancel(TOPO); return; }
+    Foto m = q.meio; boolean rola = m == q.rola; String chave = m.p + "|" + m.d + "|" + (q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
+    canais(c); String dep = q.depois(), agora = rola ? "até " + Plano.hora(m.ate) : m.sair() ? "sai às " + m.h : q.veio ? "" : m.h.isEmpty() ? "" : "às " + m.h, tx = agora.isEmpty() ? (dep.isEmpty() ? "última do dia" : dep) : agora + (dep.isEmpty() ? "" : "  ·  " + dep);
+    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(rola || q.rola != null ? Desenho.ROXO : Desenho.LIMA).setContentTitle(m.sair() ? "Hora de sair: " + Cena.minus(m.n) : m.n).setContentText(tx).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+        .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
+    if (!m.botao.isEmpty() && (rola ? t >= m.ate - 5 * Plano.MIN && "fechei".equals(m.botao) : q.veio)) { JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (org.json.JSONException e) { return; } n.addAction(new Notification.Action.Builder(null, m.botaoTxt, Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + m.botao, a)).build()); } // foto que ainda não chegou não tem botão: não dá pra marcar sem querer
+    if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(m.sair() ? "Sair" : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
+    nm.notify(TOPO, n.build());
+  }
+  static void sumiu(Context c, String chave) { Plano.guarda(c).edit().putString("topoFora", chave).commit(); }
+}

@@ -1,4 +1,4 @@
-name: teste do aviso
+name: app do fio
 on:
   push:
     branches: [android]
@@ -12,14 +12,13 @@ jobs:
       - uses: actions/checkout@v4
       - uses: actions/setup-java@v4
         with: { distribution: temurin, java-version: '17' }
-      - uses: actions/cache@v4
-        with: { path: chave, key: chave-teste-1 }
       - name: monta
         shell: bash
+        env: { CHAVE_FIO: '${{ secrets.CHAVE_FIO }}' }
         run: |
-          mkdir -p provas; bash monta.sh ${{ github.run_number }} 2>&1 | tee provas/monta.txt; exit ${PIPESTATUS[0]}
+          mkdir -p provas; bash app/monta.sh ${{ github.run_number }} 2>&1 | tee provas/monta.txt; exit ${PIPESTATUS[0]}
       - uses: actions/upload-artifact@v4
-        with: { name: app, path: fio-teste.apk }
+        with: { name: app, path: '*.apk' }
       - name: guarda o que saiu
         if: always()
         run: bash guarda.sh monta "${{ github.token }}" "${{ github.repository }}"
@@ -30,17 +29,17 @@ jobs:
     strategy:
       fail-fast: false
       matrix: { android: ['36', '37.0'] }
-    continue-on-error: ${{ matrix.android != '36' }}
     steps:
       - uses: actions/checkout@v4
+      - uses: actions/checkout@v4
+        with: { ref: main, path: tela }
       - uses: actions/download-artifact@v4
         with: { name: app }
-      - run: curl -fsSL -o velho.apk "https://github.com/${{ github.repository }}/releases/download/teste-aviso/fio-teste.apk" || rm -f velho.apk
+      - run: pip install websocket-client
       - name: liga o acelerador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
-          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm
-          mkdir -p provas; "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --list 2>/dev/null | grep -o "system-images;android-3[67][^ ]*x86_64" | sort -u > provas/imagens.txt || true
+          sudo udevadm control --reload-rules && sudo udevadm trigger --name-match=kvm; mkdir -p provas
       - name: prova num Android de mentira
         uses: reactivecircus/android-emulator-runner@v2
         with:
@@ -49,8 +48,8 @@ jobs:
           arch: x86_64
           profile: pixel_7
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          disable-animations: true
-          script: bash -c "python3 prova.py 2>&1 | tee provas/prova.txt; exit \${PIPESTATUS[0]}"
+          disable-animations: false
+          script: bash -c "python3 app/prova.py 2>&1 | tee provas/prova.txt; exit \${PIPESTATUS[0]}"
       - name: guarda o que saiu
         if: always()
         run: bash guarda.sh "${{ matrix.android }}" "${{ github.token }}" "${{ github.repository }}"
@@ -63,5 +62,6 @@ jobs:
         with: { name: app }
       - env: { GH_TOKEN: '${{ github.token }}' }
         run: |
-          gh release view teste-aviso >/dev/null 2>&1 || gh release create teste-aviso --target android --prerelease --title "fio · teste do aviso" --notes "Só um teste: vê se o aviso toca com o celular bloqueado."
-          gh release upload teste-aviso fio-teste.apk --clobber
+          [ -f fio.apk ] || { echo "sem a chave, não publico"; exit 1; }
+          gh release view app >/dev/null 2>&1 || gh release create app --target android --prerelease --title "fio · app do Android" --notes "O fio da meada no Android: as mesmas telas, e ele te chama com o celular bloqueado."
+          gh release upload app fio.apk --clobber

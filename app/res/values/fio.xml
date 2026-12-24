@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
   <color name="fundo">#111215</color>
-  <style name="Fio" parent="android:Theme.Material.NoActionBar">
+  <style name="Fio" parent="android:Theme.Material.Light.NoActionBar">
     <item name="android:windowBackground">@color/fundo</item>
     <item name="android:colorAccent">#C7F249</item>
   </style>

@@ -1,4 +1,7 @@
 sai/
-chave/
-provas/
 *.apk
+*.p12
+*.jks
+chave/
+__pycache__/
+provas/

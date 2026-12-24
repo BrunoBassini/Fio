@@ -1,0 +1,106 @@
+package app.fiodameada;
+
+import android.app.AlarmManager;
+import android.app.PendingIntent;
+import android.content.Context;
+import android.content.Intent;
+import android.content.SharedPreferences;
+import android.net.Uri;
+import android.os.Build;
+import java.util.ArrayList;
+import java.util.Arrays;
+import java.util.Calendar;
+import java.util.Collections;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Set;
+import org.json.JSONArray;
+import org.json.JSONException;
+import org.json.JSONObject;
+
+/** O que a tela mandou (as fotos e o que toca) e, por cima, o que tu respondeu pelo aviso e a tela ainda não leu.
+ *  Nada aqui decide a rotina: quem decide é a tela. Isto só sabe a hora de chamar e guarda a resposta. */
+final class Plano {
+  static final long MIN = 60000L, HORA = 60 * MIN; private static final int ALARMES = 40;
+  final List<Foto> fotos = new ArrayList<>(); final List<JSONObject> avisos = new ArrayList<>(), fila = new ArrayList<>(); final boolean topo, priv; final Set<String> tocando = new LinkedHashSet<>();
+
+  static SharedPreferences guarda(Context c) { return c.getSharedPreferences("fio", Context.MODE_PRIVATE); }
+  static JSONArray lista(String s) { try { return new JSONArray(s); } catch (JSONException e) { return new JSONArray(); } }
+
+  private Plano(JSONObject o, JSONArray f) {
+    topo = o.optBoolean("topo", true); priv = o.optBoolean("priv"); JSONArray a = o.optJSONArray("fotos"), b = o.optJSONArray("avisos"), k = o.optJSONArray("tocando");
+    for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i) != null) fotos.add(new Foto(a.optJSONObject(i)));
+    for (int i = 0; b != null && i < b.length(); i++) if (b.optJSONObject(i) != null) avisos.add(b.optJSONObject(i));
+    for (int i = 0; k != null && i < k.length(); i++) tocando.add(k.optString(i));
+    for (int i = 0; i < f.length(); i++) { JSONObject r = f.optJSONObject(i); if (r == null) continue; fila.add(r); poe(r); }
+    for (Foto x : fotos) if (x.sair() && !x.respondida()) for (Foto y : fotos) if (y.p.equals(x.dono) && y.d.equals(x.d) && (y.respondida() || y.saiu || "rolando".equals(y.s))) x.s = "ok"; // a Hora de sair é parte da ida
+    Collections.sort(fotos, (x, y) -> Long.compare(x.em, y.em));
+  }
+  private void poe(JSONObject r) {
+    String q = r.optString("a"); long ate = r.optLong("ate"); JSONObject av = r.optJSONObject("av");
+    for (Foto x : fotos) if (x.p.equals(r.optString("p")) && x.d.equals(r.optString("d"))) switch (q) {
+      case "fiz": case "fechei": x.s = "ok"; break;
+      case "comecei": x.s = "rolando"; break;
+      case "saiu": x.saiu = true; break;
+      case "mais10": x.ate = Math.max(x.ate, ate + (x.ate - x.em)); x.em = ate; break;
+      case "mais30": x.ate = ate; break;
+      default: }
+    if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
+  }
+
+  static Plano le(Context c) { JSONObject o; try { o = new JSONObject(guarda(c).getString("plano", "{}")); } catch (JSONException e) { o = new JSONObject(); } return new Plano(o, lista(guarda(c).getString("fila", "[]"))); }
+
+  /** Lista nova da tela. O que ela já leu da fila sai da fila. */
+  static synchronized boolean recebe(Context c, String txt) {
+    try { JSONObject o = new JSONObject(txt); long lida = o.optLong("fila"); JSONArray f = lista(guarda(c).getString("fila", "[]")), fica = new JSONArray(); for (int i = 0; i < f.length(); i++) if (f.optJSONObject(i) != null && f.optJSONObject(i).optLong("n") > lida) fica.put(f.optJSONObject(i));
+      guarda(c).edit().putString("plano", txt).putString("fila", fica.toString()).putString("fundo", o.optString("fundo", "#111215")).commit(); } catch (JSONException e) { return false; }
+    muda(c, true); return true;
+  }
+  /** Resposta dada no aviso: entra na fila com a hora do toque. */
+  static synchronized void responde(Context c, String acao, JSONObject av, String p, String d) {
+    long agora = System.currentTimeMillis(), n = Math.max(agora, guarda(c).getLong("n", 0) + 1); JSONObject r = new JSONObject();
+    try { r.put("n", n).put("a", acao).put("p", p).put("d", d).put("em", agora); if (av != null && av.has("tid")) r.put("tid", av.optString("tid"));
+      if ("mais10".equals(acao) || "maisTempo".equals(acao)) r.put("ate", agora + 10 * MIN); if ("mais30".equals(acao)) r.put("ate", agora + 30 * MIN); if (r.has("ate") && av != null) r.put("av", av); } catch (JSONException e) { return; }
+    JSONArray f = lista(guarda(c).getString("fila", "[]")); f.put(r); guarda(c).edit().putString("fila", f.toString()).putLong("n", n).commit(); muda(c, false);
+  }
+  static void muda(Context c, boolean daTela) { Plano p = le(c); p.marca(c); Aviso.limpa(c, p, daTela); Aviso.topo(c, p); }
+
+  static String dia(long ms) { Calendar q = Calendar.getInstance(); q.setTimeInMillis(ms - 5 * HORA); return q.get(Calendar.YEAR) + "-" + (q.get(Calendar.MONTH) + 1) + "-" + q.get(Calendar.DAY_OF_MONTH); } // o dia vira às 5h, igual na tela
+  static String hora(long ms) { Calendar q = Calendar.getInstance(); q.setTimeInMillis(ms); int m = q.get(Calendar.MINUTE); return q.get(Calendar.HOUR_OF_DAY) + "h" + (m == 0 ? "" : m < 10 ? "0" + m : "" + m); }
+  Foto foto(String p, String d) { for (Foto x : fotos) if (x.p.equals(p) && x.d.equals(d)) return x; return null; }
+
+  /** Ainda faz sentido chamar? Já respondeu, já começou ou nem começou: não. */
+  boolean vale(JSONObject a) {
+    String t = a.optString("t"); if ("lembrete".equals(t)) return true; if ("timer".equals(t)) { for (JSONObject r : fila) if ("tirei".equals(r.optString("a")) && r.optString("tid").equals(a.optString("tid"))) return false; return true; }
+    Foto x = foto(a.optString("p"), a.optString("d")); if (x == null) return false; if ("perfim".equals(t)) return "rolando".equals(x.s); if (x.respondida()) return false;
+    if ("comeca".equals(t)) return !"rolando".equals(x.s); if ("sair".equals(t) && x.per()) return !"rolando".equals(x.s) && !x.saiu; return true;
+  }
+  static List<String> vistos(Context c) { String s = guarda(c).getString("vistos", ""); return new ArrayList<>(s.isEmpty() ? Collections.<String>emptyList() : Arrays.asList(s.split("\n"))); }
+
+  /** Marca os próximos avisos no relógio do celular. Cada um no seu lugar, pra um não depender do outro. */
+  void marca(Context c) {
+    AlarmManager am = c.getSystemService(AlarmManager.class); long agora = System.currentTimeMillis(); Set<String> v = new LinkedHashSet<>(vistos(c)); List<JSONObject> l = new ArrayList<>(); for (JSONObject a : avisos) if (a.optLong("em") > agora && !v.contains(a.optString("id"))) l.add(a);
+    Collections.sort(l, (x, y) -> Long.compare(x.optLong("em"), y.optLong("em"))); boolean certa = horaCerta(c);
+    for (int i = 0; i < ALARMES; i++) { PendingIntent pi = pi(c, "toca", "alarme/" + i, null); if (i >= l.size()) { am.cancel(pi); continue; } long em = l.get(i).optLong("em");
+      if (l.get(i).optBoolean("fogo") && certa) am.setAlarmClock(new AlarmManager.AlarmClockInfo(em, abre(c, "")), pi); // panela no fogo: o jeito mais forte que o Android tem
+      else if (certa) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, em, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, em, pi); }
+    long m = proxima(agora); PendingIntent pv = pi(c, "vira", "vira", null); if (m > 0) am.set(AlarmManager.RTC, m, pv); else am.cancel(pv); // o fio do topo anda sem acordar o celular
+  }
+  /** Quando o fio do topo muda de foto: a próxima que chega, a que passa da hora, ou o dia que vira. */
+  private long proxima(long agora) {
+    long m = 0; for (Foto x : fotos) for (long k : new long[] {x.em, x.ate}) if (k > agora && (m == 0 || k < m)) m = k;
+    Calendar q = Calendar.getInstance(); q.setTimeInMillis(agora - 5 * HORA); q.set(Calendar.HOUR_OF_DAY, 0); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 1); q.set(Calendar.MILLISECOND, 0); q.add(Calendar.DAY_OF_MONTH, 1); long vira = q.getTimeInMillis() + 5 * HORA; return m == 0 || vira < m ? vira : m;
+  }
+  /** Chegou a hora: toca o que venceu. Celular que ficou desligado não despeja o atraso: só o timer ainda avisa. */
+  static synchronized void toca(Context c) {
+    Plano p = le(c); long agora = System.currentTimeMillis(); List<String> v = vistos(c); boolean novo = false;
+    for (JSONObject a : p.avisos) { long em = a.optLong("em"); String id = a.optString("id"); if (em > agora + 900 || v.contains(id)) continue; v.add(id); novo = true; boolean timer = "timer".equals(a.optString("t"));
+      if (agora - em > (timer ? 6 * HORA : 30 * MIN) || !p.vale(a)) continue; if (Tela.naFrente && !a.optBoolean("fogo") && !"lembrete".equals(a.optString("t"))) continue; // com o app aberto, quem chama é a tela
+      Aviso.toca(c, p, a, agora); }
+    if (novo) { while (v.size() > 300) v.remove(0); guarda(c).edit().putString("vistos", String.join("\n", v)).commit(); } p.marca(c); Aviso.topo(c, p);
+  }
+
+  static boolean horaCerta(Context c) { return Build.VERSION.SDK_INT < 31 || c.getSystemService(AlarmManager.class).canScheduleExactAlarms(); }
+  static PendingIntent pi(Context c, String acao, String qual, JSONObject av) { Intent i = new Intent(c, Toca.class).setAction(acao).setData(Uri.fromParts("fio", qual, null)); if (av != null) i.putExtra("av", av.toString()); return PendingIntent.getBroadcast(c, 0, i, PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
+  static PendingIntent abre(Context c, String p) { return PendingIntent.getActivity(c, 0, new Intent(c, Tela.class).setAction("abre").setData(Uri.fromParts("fio", "abre/" + p, null)).putExtra("p", p).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE); }
+}
