@@ -3,6 +3,7 @@ package app.fiodameada;
 import android.content.ClipData;
 import android.content.ClipboardManager;
 import android.content.ContentValues;
+import android.content.Context;
 import android.net.Uri;
 import android.os.Build;
 import android.os.PowerManager;
@@ -13,6 +14,7 @@ import android.webkit.JavascriptInterface;
 import java.io.File;
 import java.io.FileOutputStream;
 import java.io.IOException;
+import java.io.InputStream;
 import java.io.OutputStream;
 import java.nio.charset.StandardCharsets;
 import java.nio.file.Files;
@@ -40,6 +42,13 @@ final class Ponte {
     if (Build.VERSION.SDK_INT < 29) return false; ContentValues v = new ContentValues(); v.put(MediaStore.Downloads.DISPLAY_NAME, nome.replaceAll("[^\\w.-]", "_")); v.put(MediaStore.Downloads.MIME_TYPE, "application/json");
     try { Uri u = t.getContentResolver().insert(MediaStore.Downloads.EXTERNAL_CONTENT_URI, v); if (u == null) return false; try (OutputStream o = t.getContentResolver().openOutputStream(u)) { if (o == null) return false; o.write(txt.getBytes(StandardCharsets.UTF_8)); } return true; } catch (IOException | RuntimeException e) { return false; }
   }
+  /** A cópia escolhida nos arquivos do celular. Fica guardada até a tela pegar: nem fechar o app no meio perde. */
+  static boolean traz(Context c, Uri u) {
+    try (InputStream i = c.getContentResolver().openInputStream(u); FileOutputStream o = new FileOutputStream(new File(c.getFilesDir(), "trazida.tmp"))) { if (i == null) return false; byte[] b = new byte[65536]; int n; long tudo = 0; while ((n = i.read(b)) > 0) { o.write(b, 0, n); if ((tudo += n) > 60_000_000L) return false; } } catch (IOException | RuntimeException e) { return false; }
+    return new File(c.getFilesDir(), "trazida.tmp").renameTo(new File(c.getFilesDir(), "trazida.json"));
+  }
+  @JavascriptInterface public String trazida() { File f = new File(t.getFilesDir(), "trazida.json"); if (!f.exists()) return ""; try { String s = new String(Files.readAllBytes(f.toPath()), StandardCharsets.UTF_8); f.delete(); return s; } catch (IOException e) { return ""; } }
+
   /** Uma cópia por dia fica dentro do app, as sete últimas: se os dados da tela se perderem, ela oferece de volta. */
   @JavascriptInterface public void copiaDoDia(String txt) {
     File d = new File(t.getFilesDir(), "copias"); d.mkdirs(); File novo = new File(d, "tmp"); try (FileOutputStream o = new FileOutputStream(novo)) { o.write(txt.getBytes(StandardCharsets.UTF_8)); o.getFD().sync(); } catch (IOException e) { return; }

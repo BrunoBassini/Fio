@@ -136,6 +136,6 @@ ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('in
 c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1800:]); c = [l for l in sh('logcat', '-d', '-s', 'chromium:I').split('\n') if 'CONSOLE' in l and ('rror' in l)]; print('console:', c[:8])
 # 11. o de verdade: assinado com a chave dele, com as telas que estão no ar
 if os.path.exists('fio.apk'):
-    S('svc', 'wifi', 'enable'); S('svc', 'data', 'enable'); time.sleep(12); sh('uninstall', PK); ok('instala o app de verdade', 'Success' in sh('install', 'fio.apk')); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(14); foto('23_de_verdade'); T = ' '.join(textos()); ok('traz as telas do ar', 'Bora montar' in T or 'preciso de internet' not in T and 'Teu nome' in T, T[:200])
+    S('svc', 'wifi', 'enable'); S('svc', 'data', 'enable'); time.sleep(12); fecha(); sh('uninstall', PK); ok('instala o app de verdade', 'Success' in sh('install', 'fio.apk')); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(14); foto('23_de_verdade'); T = ' '.join(textos()); ok('traz as telas do ar', 'Bora montar' in T or 'preciso de internet' not in T and 'Teu nome' in T, T[:200])
     S('svc', 'wifi', 'disable'); S('svc', 'data', 'disable'); S('am', 'force-stop', PK); time.sleep(2); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(8); foto('24_de_verdade_sem_net'); T = ' '.join(textos()); ok('e abre sem internet depois', 'Bora montar' in T, T[:200])
 print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)

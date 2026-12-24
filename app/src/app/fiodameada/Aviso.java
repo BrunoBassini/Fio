@@ -45,6 +45,7 @@ final class Aviso {
     if (p.priv) n.setPublicVersion(new Notification.Builder(c, canal).setSmallIcon(R.drawable.novelo_aviso).setColor(Desenho.LIMA).setContentTitle("fio").setContentText("chegou a hora de uma coisa").build());
     JSONArray b = a.optJSONArray("bts"); for (int i = 0; b != null && i < b.length() && i < 3; i++) { JSONObject y = b.optJSONObject(i); if (y != null) n.addAction(new Notification.Action.Builder(null, y.optString("t"), Plano.pi(c, "responde", tag + "/" + y.optString("a"), a)).build()); }
     if (!timer && x.ate > agora && !"lembrete".equals(t)) n.setTimeoutAfter(Math.max(10 * Plano.MIN, x.ate - agora)); // passou da hora: o aviso vai embora sozinho, sem cobrar
+    if (!fogo) for (StatusBarNotification s : c.getSystemService(NotificationManager.class).getActiveNotifications()) if (FOGO.equals(s.getNotification().getChannelId())) n.setGroupAlertBehavior(Notification.GROUP_ALERT_SUMMARY); // tem panela tocando: este chega calado, pra não calar a panela
     Notification pronto = n.build(); if (fogo) pronto.flags |= Notification.FLAG_INSISTENT; // panela: toca até responder
     NotificationManager nm = c.getSystemService(NotificationManager.class);
     if ("foto".equals(t)) for (StatusBarNotification s : nm.getActiveNotifications()) if (s.getId() == TOCOU && "foto".equals(s.getNotification().extras.getString("fioTipo")) && s.getNotification().extras.getLong("fioEm") < em - 5 * Plano.MIN) nm.cancel(s.getTag(), TOCOU); // chegou a próxima: a que ficou sem resposta sai da cortina, sem cobrar (no app ela continua lá)

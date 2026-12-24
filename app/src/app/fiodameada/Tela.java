@@ -36,7 +36,7 @@ import org.json.JSONObject;
 
 /** As telas do fio, de ponta a ponta. São as mesmas do app do navegador: chegam uma vez pela internet, ficam guardadas aqui e se atualizam sozinhas. */
 public class Tela extends Activity {
-  private static final String CASA = "https://brunobassini.github.io/Fio/"; private static final int ARQUIVO = 7, LIBERA = 8;
+  private static final String CASA = "https://brunobassini.github.io/Fio/"; private static final int ARQUIVO = 7, LIBERA = 8, COPIA = 9;
   static volatile boolean naFrente; private static volatile Tela viva;
   private WebView web; private final Handler relogio = new Handler(Looper.getMainLooper()); private final Runnable dorme = () -> { if (web != null) web.onPause(); };
   private FrameLayout raiz; private View semNet; private ValueCallback<Uri[]> escolha; private String casa = CASA, abrir; private boolean pronta, falhou;
@@ -60,9 +60,12 @@ public class Tela extends Activity {
       @Override public boolean onRenderProcessGone(WebView v, RenderProcessGoneDetail d) { raiz.removeView(v); v.destroy(); web = null; liga(); return true; } // faltou memória: monta de novo, os dados tão guardados
     });
     web.setWebChromeClient(new WebChromeClient() {
-      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (escolha != null) escolha.onReceiveValue(null); escolha = cb; String[] t = p.getAcceptTypes(); boolean img = t != null && t.length > 0 && t[0].startsWith("image");
-        Intent i = new Intent(img ? Intent.ACTION_GET_CONTENT : Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*"); if (!img) i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")); // a cópia baixada mora em Downloads: já abre lá
-        try { startActivityForResult(i, ARQUIVO); } catch (ActivityNotFoundException e) { escolha.onReceiveValue(null); escolha = null; return false; } return true; }
+      @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) {
+        String[] t = p.getAcceptTypes(); boolean img = t != null && t.length > 0 && t[0].startsWith("image"); if (escolha != null) { escolha.onReceiveValue(null); escolha = null; }
+        Intent i = new Intent(img ? Intent.ACTION_GET_CONTENT : Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*");
+        if (img) escolha = cb; else { cb.onReceiveValue(null); i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")); } // a cópia baixada mora em Downloads: já abre lá, e quem lê o arquivo é o app
+        try { startActivityForResult(i, img ? ARQUIVO : COPIA); } catch (ActivityNotFoundException e) { if (escolha != null) escolha.onReceiveValue(null); escolha = null; } return true;
+      }
     });
     web.loadUrl(casa);
   }
@@ -88,7 +91,8 @@ public class Tela extends Activity {
   @Override protected void onStop() { super.onStop(); relogio.postDelayed(dorme, 1500); } // dá tempo da tela gravar antes de parar
   @Override protected void onDestroy() { super.onDestroy(); if (viva == this) viva = null; relogio.removeCallbacks(dorme); if (web != null) { web.destroy(); web = null; } }
 
-  @Override protected void onActivityResult(int q, int r, Intent d) { super.onActivityResult(q, r, d); if (q == ARQUIVO && escolha != null) { escolha.onReceiveValue(r == RESULT_OK && d != null && d.getData() != null ? new Uri[] {d.getData()} : null); escolha = null; } }
+  @Override protected void onActivityResult(int q, int r, Intent d) { super.onActivityResult(q, r, d); Uri u = r == RESULT_OK && d != null ? d.getData() : null; if (q == COPIA && u != null) new Thread(() -> { if (Ponte.traz(getApplicationContext(), u)) diz("fio:copia", null); }).start();
+    if (q == ARQUIVO && escolha != null) { escolha.onReceiveValue(u != null ? new Uri[] {u} : null); escolha = null; } }
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { super.onRequestPermissionsResult(q, p, g); if (q == LIBERA) { if (g.length > 0 && g[0] != PackageManager.PERMISSION_GRANTED) Plano.guarda(this).edit().putBoolean("negou", true).commit(); Plano.muda(this, false); diz("fio:volta", null); } }
   void pede(String k) {
     Uri eu = Uri.parse("package:" + getPackageName());
