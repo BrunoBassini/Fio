@@ -22,13 +22,13 @@ import org.json.JSONObject;
  *  Nada aqui decide a rotina: quem decide é a tela. Isto só sabe a hora de chamar e guarda a resposta. */
 final class Plano {
   static final long MIN = 60000L, HORA = 60 * MIN, VIRA = 3 * HORA; /* o dia vira às 3h, igual na tela (motor.js) */ private static final int ALARMES = 40;
-  final List<Foto> fotos = new ArrayList<>(); final List<JSONObject> avisos = new ArrayList<>(), fila = new ArrayList<>(); final boolean topo, priv; final Set<String> tocando = new LinkedHashSet<>();
+  final List<Foto> fotos = new ArrayList<>(); final List<JSONObject> avisos = new ArrayList<>(), fila = new ArrayList<>(); final boolean topo, priv; private final JSONObject fala; final Set<String> tocando = new LinkedHashSet<>();
 
   static SharedPreferences guarda(Context c) { return c.getSharedPreferences("fio", Context.MODE_PRIVATE); }
   static JSONArray lista(String s) { try { return new JSONArray(s); } catch (JSONException e) { return new JSONArray(); } }
 
   private Plano(JSONObject o, JSONArray f) {
-    topo = o.optBoolean("topo", true); priv = o.optBoolean("priv"); JSONArray a = o.optJSONArray("fotos"), b = o.optJSONArray("avisos"), k = o.optJSONArray("tocando");
+    topo = o.optBoolean("topo", true); priv = o.optBoolean("priv"); fala = o.optJSONObject("fala"); JSONArray a = o.optJSONArray("fotos"), b = o.optJSONArray("avisos"), k = o.optJSONArray("tocando");
     for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i) != null) fotos.add(new Foto(a.optJSONObject(i)));
     for (int i = 0; b != null && i < b.length(); i++) if (b.optJSONObject(i) != null) avisos.add(b.optJSONObject(i));
     for (int i = 0; k != null && i < k.length(); i++) tocando.add(k.optString(i));
@@ -46,6 +46,23 @@ final class Plano {
       case "mais30": x.ate = ate; break;
       default: }
     if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
+  }
+
+  /** As frases do topo moram na tela (avisos.js), pra mudar sem instalar de novo. Estas são de reserva. */
+  String[] frase(String k) {
+    JSONArray a = fala == null ? null : fala.optJSONArray(k); if (a != null && a.length() == 2) return new String[] { a.optString(0), a.optString(1) };
+    switch (k) {
+      case "vem": return new String[] { "{N}, {h}", "próxima foto no fio{dep}" };
+      case "vemSem": return new String[] { "{N}", "próxima foto no fio{dep}" };
+      case "agora": return new String[] { "{N}", "o novelo tá aqui{dep}" };
+      case "chega": return new String[] { "{N}", "o novelo tá aqui. o fio fica roxo até {ate}" };
+      case "sair": return new String[] { "{N}: sai às {h}", "fio esticado até lá{dep}" };
+      case "bora": return new String[] { "Bora: {N}", "sai às {h}, o fio vai contigo{dep}" };
+      case "rola": return new String[] { "{N}", "fio roxo até {ate}{dep}" };
+      case "ultima": return new String[] { "", "última foto de hoje. depois é só enrolar o fio" };
+      case "dep": return new String[] { "", ". depois, {n} às {h}" };
+      default: return new String[] { "", ". depois, {n}" };
+    }
   }
 
   static Plano le(Context c) { JSONObject o; try { o = new JSONObject(guarda(c).getString("plano", "{}")); } catch (JSONException e) { o = new JSONObject(); } return new Plano(o, lista(guarda(c).getString("fila", "[]"))); }

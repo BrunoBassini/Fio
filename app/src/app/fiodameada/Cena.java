@@ -21,6 +21,11 @@ final class Cena {
     String d = Plano.dia(em); for (Foto x : p.fotos) { if (!x.d.equals(d) || par(x) || "deixado".equals(x.s)) continue; if (x.em < em || (x.em == em && x.respondida())) ant = x; else if (prox == null && !x.respondida()) prox = x; }
     if (ant == null && rola != null && rola != meio) ant = rola;
   }
-  String depois() { return prox == null ? "" : "depois, " + minus(prox.n) + (prox.h.isEmpty() ? "" : " às " + prox.h); }
+  /** Título e texto do topo. As frases vêm da tela: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois. */
+  String[] fala(Plano p) {
+    String k = meio == rola ? "rola" : meio.sair() ? (veio ? "bora" : "sair") : veio ? (meio.per() ? "chega" : "agora") : meio.h.isEmpty() ? "vemSem" : "vem"; String[] f = p.frase(k);
+    String dep = prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""), tx = prox == null && ("agora".equals(k) || k.startsWith("vem")) ? p.frase("ultima")[1] : f[1]; return new String[] { enche(f[0], meio, ""), enche(tx, meio, dep) };
+  }
+  private static String enche(String s, Foto x, String dep) { return s.replace("{h}", x.h).replace("{ate}", Plano.hora(x.ate)).replace("{N}", x.n).replace("{n}", minus(x.n)).replace("{dep}", dep); }
   static String minus(String s) { return s.length() > 1 && Character.isUpperCase(s.charAt(0)) && Character.isUpperCase(s.charAt(1)) ? s : s.isEmpty() ? s : s.substring(0, 1).toLowerCase() + s.substring(1); }
 }

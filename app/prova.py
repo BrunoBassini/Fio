@@ -90,7 +90,7 @@ p.js("(document.querySelector('.cel-bt[data-v=bateria]')||{click(){}}).click()")
 p.js("(document.querySelector('[data-a=celPronto].nv-btn')||{click(){}}).click()"); time.sleep(2); foto('07_hoje'); ok('o celular tem o que tocar', alarmes() >= 2, alarmes())
 
 # 3. o topo
-cortina('08_topo'); T = textos(); ok('o fio no topo diz o agora e o que vem', 'Mingau' in T and any(x.startswith('depois, café às') for x in T), T[:12]); fecha()
+cortina('08_topo'); T = textos(); ok('o fio no topo diz o agora e o que vem', 'Mingau' in T and any(x.startswith('o novelo tá aqui. depois, café às') for x in T), T[:12]); fecha()
 # 4. voltar do Android: fecha folha antes de sair, e na última tela vai pra casa
 p.js("document.querySelector('nav [data-v=agenda]').click()"); time.sleep(1.2); S('input', 'tap', '540', '900'); time.sleep(.8); S('input', 'keyevent', '4'); time.sleep(1.2); ok('voltar volta de tela', p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).aba") == 'hoje', p.js("[JSON.parse(localStorage.getItem('fio.prototipo.v1')).aba,history.length,JSON.stringify(history.state)]"))
 f = p.js("(()=>{const b=document.querySelector('nav .fab').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,devicePixelRatio]})()"); S('input', 'tap', str(int(ox + f[0] * f[2])), str(int(oy + f[1] * f[2]))); time.sleep(2.5); foto('09_teclado'); al = p.js("[innerHeight,!!document.querySelector('#capTexto'),document.documentElement.classList.contains('teclado')]"); ok('o + abre com o teclado', bool(al and al[1]), al)
@@ -111,10 +111,24 @@ while time.time() * 1000 < alvo + 90000:
 dif = p_dif = (int(S('date', '+%s').strip()) * 1000 - alvo) / 1000; ok('tocou bloqueado e dormindo, na hora', 'Comer cedo' in d and dif < 15, '%.0f s depois' % dif)
 S('dumpsys', 'deviceidle', 'unforce'); S('dumpsys', 'battery', 'reset'); acende('10_trava_tocou'); T = textos(); ok('o aviso e o topo aparecem na tela bloqueada', 'Café' in T and any('depois, mercado às' in x for x in T), T[:14])
 if not nos(r'Comer cedo.*') or not nos(r'\+10 min'): abre_aviso('Comer cedo.*')
-foto('11_trava_aberto'); T = textos(); ok('Fiz e +10 min no aviso, bloqueado', '+10 min' in T and 'Fiz' in T, T[:16]); f = botao(r'Fiz', r'Comer cedo.*'); time.sleep(1); foto('12_trava_fiz'); T = textos(); ok('Fiz sem desbloquear: o aviso sai e o topo anda', f and not any('Comer cedo' in x for x in T) and 'Mingau' in T and any(x.startswith('depois, mercado') for x in T), T[:12])
+foto('11_trava_aberto'); T = textos(); ok('Fiz e +10 min no aviso, bloqueado', '+10 min' in T and 'Fiz' in T, T[:16]); f = botao(r'Fiz', r'Comer cedo.*'); time.sleep(1); foto('12_trava_fiz'); T = textos(); ok('Fiz sem desbloquear: o aviso sai e o topo anda', f and not any('Comer cedo' in x for x in T) and 'Mingau' in T and any('depois, mercado' in x for x in T), T[:12])
 q = fila(); ok('a resposta ficou guardada pra tela', bool(q) and q[-1]['a'] == 'fiz' and q[-1]['p'] == 'cafe', q)
 # 7. abrir o app: a resposta vira Fiz de verdade
 destrava(); abre(); time.sleep(3); p = Pag(); foto('13_abriu_depois'); E = evs(p); ok('ao abrir, o Fiz entra com a hora do toque', any(e[0] == 'passo.feito' and e[1] == 'cafe' and abs(e[2] - q[-1]['em']) < 1000 for e in E) if q else False, E); ok('e a fila esvazia', fila() == [], fila())
+# 7b. as frases do fio, e o aviso que vai embora sozinho não deixa nada pra trás
+def cena(fotos, avisos=()):
+    p.js("(()=>{const t=Date.now(),d=Motor.chaveDia(t),F=(o)=>Object.assign({d,e:'💼',c:'#7f9fe0',h:'9h',t:'foto',s:'vem',bt:{a:'fiz',t:'Fiz'}},o,{em:t+o.em*6e4,ate:t+o.ate*6e4});FioApp.plano(JSON.stringify({v:1,topo:true,fala:FioAvisos.plano(Motor,[],Motor.config(),t,{emoji:()=>'',cor:()=>'#fff',nome:(s)=>s,hora:(m)=>'',temHora:()=>true,pers:()=>[]}).fala,fila:+localStorage.getItem('fio.celFila')||0,fotos:" + json.dumps(fotos) + ".map(F),avisos:" + json.dumps(list(avisos)) + ".map(a=>Object.assign({d,e:'📚',c:'#7f9fe0',bts:[{a:'fiz',t:'Fiz'}]},a,{em:t+a.em}))}))})()"); time.sleep(1.5)
+vivos = lambda: re.findall(r'NotificationRecord\(\S+ pkg=' + re.escape(PK) + r' [^\n]*?id=(\d+) tag=(\S+)', S('dumpsys', 'notification', '--noredact').split('Archive')[0])
+BANHO = {'p': 'ban', 'n': 'Banho', 'e': '🚿', 'h': '9h50', 'em': 170, 'ate': 185}
+for nome, fs, ti, tx in (('25_falta', [{'p': 'tr-kit', 'dono': 'tr', 'n': 'Trabalho Presencial', 't': 'sair', 'em': 100, 'ate': 120}, BANHO], 'Trabalho Presencial: sai às 9h', 'fio esticado até lá. depois, banho às 9h50'), ('26_bora', [{'p': 'tr-kit', 'dono': 'tr', 'n': 'Trabalho Presencial', 't': 'sair', 'em': -1, 'ate': 20, 'bt': {'a': 'fiz', 't': 'Saí'}}, BANHO], 'Bora: Trabalho Presencial', 'sai às 9h, o fio vai contigo. depois, banho às 9h50'),
+                         ('27_roxo', [{'p': 'tr', 'n': 'Trabalho Presencial', 't': 'per', 's': 'rolando', 'em': -30, 'ate': 60, 'bt': {'a': 'fechei', 't': 'Fechei'}}, BANHO], 'Trabalho Presencial', 'fio roxo até .*. depois, banho às 9h50'), ('28_ultima', [dict(BANHO, em=-1, ate=20)], 'Banho', 'última foto de hoje. depois é só enrolar o fio')):
+    cena(fs); cortina(nome); T = textos(); ok('fala como fio: ' + tx, any(re.fullmatch(ti, x) for x in T) and any(re.fullmatch(tx, x) for x in T), T[:12]); fecha()
+cena([dict(BANHO, em=-1, ate=20)], [{'id': 'prova1', 'em': 12000, 't': 'foto', 'p': 'ban', 'n': 'Banho', 'ti': 'Banho', 'tx': 'chegou a vez dela no fio', 'some': 20000}]); S('input', 'keyevent', '3'); d = ''
+for _ in range(30):
+    d = S('dumpsys', 'notification', '--noredact').split('Archive')[0]
+    if 'chegou a vez dela' in d: break
+    time.sleep(1)
+v1 = vivos(); time.sleep(32); v2 = vivos(); cortina('29_sumiu'); T = textos(); fecha(); ok('o aviso que passou da hora some inteiro, sem deixar um "fio" vazio', 'chegou a vez dela' in d and {'1', '3'} <= {i for i, _ in v1} and {i for i, _ in v2} == {'2'}, (v1, v2, T[:12])); abre(); time.sleep(2); p = Pag()
 # 8. a mesma resposta pela tela tira o aviso da cortina, e um timer de fogo toca com o app fechado
 p.js("(()=>{const k='fio.prototipo.v1',s=JSON.parse(localStorage.getItem(k)),t=Date.now();s.eventos.push(Motor.evento('timer.iniciado',t,{tid:'arroz',nome:'🍚 Arroz',tipo:'cozinha',fim:t+50000}));s.eventos.push(Motor.evento('passo.adiado',t,{pid:'merc',ate:Math.floor(t/1000)*1000+75000}));localStorage.setItem(k,JSON.stringify(s));location.reload()})()"); time.sleep(6); S('input', 'keyevent', '3'); time.sleep(3); mata(); S('input', 'keyevent', '223')
 for _ in range(80):
