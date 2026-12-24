@@ -21,7 +21,7 @@ import org.json.JSONObject;
 /** O que a tela mandou (as fotos e o que toca) e, por cima, o que tu respondeu pelo aviso e a tela ainda não leu.
  *  Nada aqui decide a rotina: quem decide é a tela. Isto só sabe a hora de chamar e guarda a resposta. */
 final class Plano {
-  static final long MIN = 60000L, HORA = 60 * MIN; private static final int ALARMES = 40;
+  static final long MIN = 60000L, HORA = 60 * MIN, VIRA = 3 * HORA; /* o dia vira às 3h, igual na tela (motor.js) */ private static final int ALARMES = 40;
   final List<Foto> fotos = new ArrayList<>(); final List<JSONObject> avisos = new ArrayList<>(), fila = new ArrayList<>(); final boolean topo, priv; final Set<String> tocando = new LinkedHashSet<>();
 
   static SharedPreferences guarda(Context c) { return c.getSharedPreferences("fio", Context.MODE_PRIVATE); }
@@ -65,7 +65,7 @@ final class Plano {
   }
   static void muda(Context c, boolean daTela) { Plano p = le(c); p.marca(c); Aviso.limpa(c, p, daTela); Aviso.topo(c, p); }
 
-  static String dia(long ms) { Calendar q = Calendar.getInstance(); q.setTimeInMillis(ms - 5 * HORA); return q.get(Calendar.YEAR) + "-" + (q.get(Calendar.MONTH) + 1) + "-" + q.get(Calendar.DAY_OF_MONTH); } // o dia vira às 5h, igual na tela
+  static String dia(long ms) { Calendar q = Calendar.getInstance(); q.setTimeInMillis(ms - VIRA); return q.get(Calendar.YEAR) + "-" + (q.get(Calendar.MONTH) + 1) + "-" + q.get(Calendar.DAY_OF_MONTH); }
   static String hora(long ms) { Calendar q = Calendar.getInstance(); q.setTimeInMillis(ms); int m = q.get(Calendar.MINUTE); return q.get(Calendar.HOUR_OF_DAY) + "h" + (m == 0 ? "" : m < 10 ? "0" + m : "" + m); }
   Foto foto(String p, String d) { for (Foto x : fotos) if (x.p.equals(p) && x.d.equals(d)) return x; return null; }
 
@@ -89,7 +89,7 @@ final class Plano {
   /** Quando o fio do topo muda de foto: a próxima que chega, a que passa da hora, ou o dia que vira. */
   private long proxima(long agora) {
     long m = 0; for (Foto x : fotos) for (long k : new long[] {x.em, x.ate}) if (k > agora && (m == 0 || k < m)) m = k;
-    Calendar q = Calendar.getInstance(); q.setTimeInMillis(agora - 5 * HORA); q.set(Calendar.HOUR_OF_DAY, 0); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 1); q.set(Calendar.MILLISECOND, 0); q.add(Calendar.DAY_OF_MONTH, 1); long vira = q.getTimeInMillis() + 5 * HORA; return m == 0 || vira < m ? vira : m;
+    Calendar q = Calendar.getInstance(); q.setTimeInMillis(agora - VIRA); q.set(Calendar.HOUR_OF_DAY, 0); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 1); q.set(Calendar.MILLISECOND, 0); q.add(Calendar.DAY_OF_MONTH, 1); long vira = q.getTimeInMillis() + VIRA; return m == 0 || vira < m ? vira : m;
   }
   /** Chegou a hora: toca o que venceu. Celular que ficou desligado não despeja o atraso: só o timer ainda avisa. */
   static synchronized void toca(Context c) {
