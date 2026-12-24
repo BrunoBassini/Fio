@@ -817,7 +817,7 @@
       fim += ev.filter((e) => e.t === 'periodo.estendido' && e.pid === r.id).reduce((s, e) => s + (e.min || 0), 0) * MIN;
       const deixado = ev.some((e) => e.t === 'passo.deixado' && e.pid === r.id);
       const feitoSozinho = !toque && ev.some((e) => e.t === 'passo.feito' && e.pid === r.id); // histórico: o sozinho fechava no Feito
-      const comecou = toque ? !!comecouEv : agora >= ida.ms, inicioReal = comecouEv ? comecouEv.em : ida.ms;
+      const comecou = toque ? !!comecouEv : agora >= ida.ms, inicioReal = comecouEv ? comecouEv.real || comecouEv.em : ida.ms;
       const fechadoEm = fechou ? fechou.em : feitoSozinho ? ev.filter((e) => e.t === 'passo.feito' && e.pid === r.id).pop().em : null;
       out.push({ id: r.id, ini: ida.ms, fim, nome: r.nome, curto: r.curto || r.nome, depois: r.depois || null, comToque: toque, comecou, inicioReal, voltaPid: null, periodo: true,
         deixado, fechadoEm, encerrado: deixado || fechadoEm !== null, ativa: comecou && !deixado && fechadoEm === null && agora >= inicioReal && agora < fim });
@@ -964,7 +964,7 @@
       if (p.estado === 'feito') {
         const f = ultimo('passo.feito', p.id); if (!f) return;
         const ids = [f.id]; if (f.porKit) { const kp = hoje.filter((e) => e.t === 'kit.pronto' && (p.kits || [p.kit]).includes(e.kit) && e.em <= f.em).pop(); if (kp) ids.push(kp.id); }
-        out.feitos.push(Object.assign({ pid: p.id, titulo: p.titulo, area: p.area, em: f.em, ids }, f.por ? { por: f.por } : {}));
+        out.feitos.push(Object.assign({ pid: p.id, titulo: p.titulo, area: p.area, em: f.real || f.em, ids }, f.por ? { por: f.por } : {}));
       } else if (p.estado === 'deixado') {
         const d = ultimo('passo.deixado', p.id); if (d) out.deixados.push(Object.assign({ pid: p.id, titulo: p.titulo, area: p.area, em: d.em, ids: [d.id] }, d.motivo ? { motivo: d.motivo } : {}));
       }

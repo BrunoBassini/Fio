@@ -1189,18 +1189,22 @@ function quemPode(p) { const a = ancoraDe(p), l = a && a.volta && a.volta.outro 
   S.eventos.filter((e) => e.por && e.por !== 'Alguém').reverse().forEach((e) => l.push(e.por)); if (c && !/^outra /.test(c)) l.push(c); return [...new Set(l)].slice(0, 2); }
 function respostasDe(pid, dia0) { const k = M.chaveDia(dia0 + 12 * 60 * MIN); return M.validos(S.eventos).filter((e) => e.pid === pid && M.diaDe(e) === k && ['passo.feito', 'passo.deixado', 'periodo.comecou', 'periodo.fechado', 'periodo.saiu'].includes(e.t)); }
 // Hoje grava agora (ou na hora dita). Dia que passou grava na hora da foto. Dia que vem fica guardado pra ele.
+// A hora que tu digita vale no dia da foto. Antes da virada, quem tá mais perto decide: 4h45 no Acordar das 5h é hoje; 1h no Banho das 22h é a madrugada seguinte.
+// Se caiu antes de o dia abrir, a resposta entra na abertura do dia (em) e guarda a hora de verdade (real).
+function horaNoDia(v, dia, msFoto) { const b = M.inicioDoDia(dia), abre = M.abreDia(b), x = b + M.hm(v) * MIN; return x >= abre ? { em: x } : msFoto && msFoto - x <= 4 * M.HORA ? { em: abre, real: x } : { em: x + DIA }; }
+const horaDe = (e) => e.real || e.em;
 function poeNoDia(tipo, dados, p, em) { const d = fotoDia(p), h = M.inicioDoDia(agora()); if (d === null || d === h) return emitir(tipo, dados, em || undefined);
   if (d > h) return emitir(tipo, Object.assign({}, dados, { dia: M.chaveDia(p.ms), ms: p.ms }));
   const e = M.evento(tipo, em || p.ms, dados); S.eventos.push(e); if (V.grupo) V.grupo.push(e.id); salvar(); render(true); return [e.id]; }
 function responde(p, r, o) {
   o = o || {}; const t = agora(), d = fotoDia(p), hoje = M.inicioDoDia(t), vem = p.ms && p.ms > t, pid = p.id, per = !!perDe(pid), velhas = respostasDe(pid, d === null ? hoje : d), copias = velhas.map((e) => e.cid).filter(Boolean), nome = semEmo(p.titulo);
-  const txt = r === 'fiz' ? (per ? 'começou às ' + hFala(o.em || t) + '. anotado' : o.em && Math.abs(o.em - t) > 2 * MIN ? 'Fechou: às ' + hFala(o.em) + '.' : 'Fechou.') : r === 'outra' ? (vem ? 'Beleza: ' + quemFez(o.por) + ' faz.' : porOutro(p.titulo, o.por, t).replace(/ às \S+$/, '') + '. Tá em dia.')
+  const txt = r === 'fiz' ? (per ? 'começou às ' + hFala(o.real || o.em || t) + '. anotado' : o.em && Math.abs(o.em - t) > 2 * MIN ? 'Fechou: às ' + hFala(horaDe(o)) + '.' : 'Fechou.') : r === 'outra' ? (vem ? 'Beleza: ' + quemFez(o.por) + ' faz.' : porOutro(p.titulo, o.por, t).replace(/ às \S+$/, '') + '. Tá em dia.')
     : r === 'naoPrecisa' ? (vem || d === null ? 'Fechou: não precisa.' : 'Fechou: não precisou.') : r === 'naoTeve' ? (vem ? 'Beleza, não vai ter.' : 'Beleza, não teve.') : r === 'limpa' ? 'Voltou pro teu dia.'
     : ({ pontas: 'Fechou. Amanhã ela tá no cesto, sem data.', volta: 'Fechou. Volta no próximo dia dela.', fica: 'Fechou. ' + nome + ' não deu.' })[praOndeVai(p)];
   agir(txt, 'Desfazer', () => {
     if (velhas.length) V.grupo.push(anular(velhas.map((e) => e.id))); // mudou a resposta: a nova entra no lugar da velha
     copias.forEach((cid) => { const c = M.capturas(S.eventos, t).find((x) => x.cid === cid); if (c && !c.feita) emitir('captura.desfeita', { cid }); }); // tinha ido pra outro dia: a cópia de lá sai junto
-    if (r === 'fiz') poeNoDia(per ? 'periodo.comecou' : 'passo.feito', { pid }, p, o.em);
+    if (r === 'fiz') poeNoDia(per ? 'periodo.comecou' : 'passo.feito', o.real ? { pid, real: o.real } : { pid }, p, o.em);
     else if (r === 'outra') { if (d !== null && d > hoje) poeNoDia('passo.deixado', { pid, motivo: 'outra', por: o.por }, p); else poeNoDia('passo.feito', { pid, por: o.por }, p); }
     else if (r !== 'limpa') poeNoDia('passo.deixado', { pid, motivo: r }, p);
   }); V.janCache = null; if (!velhas.length && r === 'limpa') { V.toast = null; render(true); }
@@ -1241,7 +1245,7 @@ function acoesDaFoto(p, t, o, x) {
     if (R === 'nome') return etCampo('quem ' + (passado ? 'fez?' : 'faz?'), '<label class="sr" for="rs-nome">Nome</label><input class="campo" id="rs-nome" autocomplete="off" autocapitalize="words" placeholder="o nome">', Z('outra'), 'Pronto');
     const chegou = p.saiu ? Math.max(p.ms, camChega(p)) : p.ms, qHoras = per ? (p.saiu ? 'chegou que horas?' : 'começou que horas?') : 'que horas foi?';
     if (R === 'fiz') return etiquetas(qHoras, [[(chegou === p.ms ? 'na hora' : 'lá pelas') + '<br>' + hFala(chegou), Z('fiz', ` data-em="${chegou}"`)]].concat(foi ? [] : [['agora<br>' + hFala(t), Z('fiz', ` data-em="${t}"`)]], [['outra hora', A('fizHora')]]));
-    if (R === 'fizHora') { const fe = respostasDe(p.id, d === null ? hoje : d).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou') && !e.por).pop(); return etCampo(qHoras, horaCampo('rs-fiz', hhmm(fe ? fe.em : x.perAb ? x.perAb.inicioReal : p.ms || t), ''), Z('fiz', ' data-campo="rs-fiz"'), 'Pronto'); }
+    if (R === 'fizHora') { const fe = respostasDe(p.id, d === null ? hoje : d).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou') && !e.por).pop(); return etCampo(qHoras, horaCampo('rs-fiz', hhmm(fe ? horaDe(fe) : x.perAb ? x.perAb.inicioReal : p.ms || t), ''), Z('fiz', ' data-campo="rs-fiz"'), 'Pronto'); }
     if (R === 'hora') return etCampo('só dessa vez, que horas?', horaCampo('rs-hora', hhmm(vem ? p.ms : livre() || t), ''), `data-a="respHora" data-p="${pid}"${dd}`, 'Pronto');
     if (R === 'dia') { const ds = Array.from({ length: 8 }, (_, k) => hoje + k * DIA).filter((q) => q !== d && !(cesto && q === hoje) && !(q === hoje && foi)).slice(0, 5).map(diaTag).concat([['outra data', A('data')]]); return etiquetas('só dessa vez, que dia?', null, { fileiras: [ds.slice(0, 3), ds.slice(3)] }); }
     if (R === 'data') return etCampo('que dia?', `<label class="sr" for="rs-data">Dia</label><input class="campo" type="date" id="rs-data" min="${dataIso(hoje)}" value="${dataIso(hoje + 7 * DIA)}">` + horaCampo('rs-dhora', c ? c.hora || '' : temHoraDela(p) ? hhmm(p.ms) : '', '', { vazio: 'sem hora' }), `data-a="respDia" data-p="${pid}"${dd} data-campo="rs-data"`, 'Pronto');
@@ -1300,9 +1304,9 @@ function vCartao(p, t, o) {
   const saidaDe = o.saida && p.idaVolta ? S.cfg.ancoras.find((x) => x.id === p.idaVolta.raiz) || null : null, saidaMs = saidaDe ? p.ms - (p.idaVolta.desloc || 0) * MIN : null;
   const fx = p.fixo, relFixo = fx ? (outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + ' ' : '') + (!outroDia && tm >= p.ms ? 'foi às ' : 'às ') + M.fmtHora(p.ms) + (fx.desloc ? ' · sair ' + M.fmtHora(p.ms - fx.desloc * MIN) + ' (' + fx.desloc + ' min de caminho)' : '') : '';
   const perC = p.estado === 'pendente' && !o.vendo && !outroDia && !semData ? ancorasComPeriodo().find((r) => r.id === p.id && ehPeriodo(r)) : null; // Período ocupa um trecho: diz até quando vai, não "leva 60 min"
-  const kP = M.chaveDia(p.ms || t), feitoP = p.estado === 'feito' ? M.validos(S.eventos).filter((e) => e.t === 'passo.feito' && e.pid === p.id && M.chaveDia(e.em) === kP).pop() : null, coP = feitoP ? M.validos(S.eventos).filter((e) => e.t === 'passo.comecou' && e.pid === p.id && M.chaveDia(e.em) === kP).pop() : null, levou = coP && coP.em <= feitoP.em ? Math.max(1, Math.round((feitoP.em - coP.em) / MIN)) : 0;
+  const kP = M.chaveDia(p.ms || t), feitoP = p.estado === 'feito' ? M.validos(S.eventos).filter((e) => e.t === 'passo.feito' && e.pid === p.id && M.chaveDia(e.em) === kP).pop() : null, coP = feitoP ? M.validos(S.eventos).filter((e) => e.t === 'passo.comecou' && e.pid === p.id && M.chaveDia(e.em) === kP).pop() : null, levou = coP && coP.em <= horaDe(feitoP) ? Math.max(1, Math.round((horaDe(feitoP) - coP.em) / MIN)) : 0;
   const eraAs = p.ms ? (p.ms > t ? 'às ' : 'era às ') + hFala(p.ms) : '', dela = (outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + ' · ' : '');
-  const relogio = o.cedo ? 'começa às ' + hFala(p.ms) + ((n) => (n > 0 && n <= 180 ? ' · falta' + (n === 1 ? ' 1 min' : n < 100 ? 'm ' + n + ' min' : 'm ' + faltaTxt(n).n) : ''))(Math.ceil((p.ms - t) / MIN)) : !perAb && !perFe && p.estado === 'feito' ? dela + (p.por || !feitoP ? eraAs : 'às ' + hFala(feitoP.em) + (levou ? ' · levou ' + levou + ' min' : '')) : p.estado === 'deixado' ? dela + eraAs : perAb ? 'rolando desde ' + hFala(perAb.inicioReal) + (t >= perAb.fim ? ' · era até ' : ' · até ') + hFala(perAb.fim) : perFe ? 'foi das ' + hFala(perFe.inicioReal) + ' às ' + hFala(perFe.fechadoEm) : perC && !saidaDe ? (tm > p.ms + 30 * MIN && periodoToque(perC) ? 'era às ' + hFala(p.ms) + ', até ' : 'até ') + hFala(M.inicioDoDia(t) + M.hm(perC.fim || '18:00') * MIN) : saidaDe && !o.vendo ? 'hora de sair · sai às ' + M.fmtHora(saidaMs) : fx ? relFixo : semData ? 'sem data · leva uns ' + (p.dur || 15) + ' min' : outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + (/^É hoje/.test(p.prazoTexto || '') ? '' : ' às ' + M.fmtHora(p.ms)) : o.vendo ? (tm < p.ms ? 'vem às ' + M.fmtHora(p.ms) : 'era às ' + M.fmtHora(p.ms))
+  const relogio = o.cedo ? 'começa às ' + hFala(p.ms) + ((n) => (n > 0 && n <= 180 ? ' · falta' + (n === 1 ? ' 1 min' : n < 100 ? 'm ' + n + ' min' : 'm ' + faltaTxt(n).n) : ''))(Math.ceil((p.ms - t) / MIN)) : !perAb && !perFe && p.estado === 'feito' ? dela + (p.por || !feitoP ? eraAs : 'às ' + hFala(horaDe(feitoP)) + (levou ? ' · levou ' + levou + ' min' : '')) : p.estado === 'deixado' ? dela + eraAs : perAb ? 'rolando desde ' + hFala(perAb.inicioReal) + (t >= perAb.fim ? ' · era até ' : ' · até ') + hFala(perAb.fim) : perFe ? 'foi das ' + hFala(perFe.inicioReal) + ' às ' + hFala(perFe.fechadoEm) : perC && !saidaDe ? (tm > p.ms + 30 * MIN && periodoToque(perC) ? 'era às ' + hFala(p.ms) + ', até ' : 'até ') + hFala(M.inicioDoDia(t) + M.hm(perC.fim || '18:00') * MIN) : saidaDe && !o.vendo ? 'hora de sair · sai às ' + M.fmtHora(saidaMs) : fx ? relFixo : semData ? 'sem data · leva uns ' + (p.dur || 15) + ' min' : outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + (/^É hoje/.test(p.prazoTexto || '') ? '' : ' às ' + M.fmtHora(p.ms)) : o.vendo ? (tm < p.ms ? 'vem às ' + M.fmtHora(p.ms) : 'era às ' + M.fmtHora(p.ms))
     : fase === 'pronto' ? 'leva ' + p.dur + ' min' : fase === 'antes' ? 'começa às ' + M.fmtHora(ini) : fase === 'passou' ? 'passou ' + Math.max(1, Math.round(-resta / MIN)) + ' min do tempo — tudo bem' : (tmr ? '⏱ ' : 'faltam ') + Math.max(1, Math.ceil(resta / MIN)) + ' min';
   let virado = V.verso === p.id; const gira = V.girar === p.id; if (gira) V.girar = null;
   const iDeck = (o.deck || []).indexOf(p.id);
@@ -3526,11 +3530,11 @@ document.addEventListener('click', (ev) => {
     quandoAbrir: () => { const cx = capDe(el.dataset.p); abreFoto(el.dataset.p, cx && cx.prazo === null ? 'pendura' : 'muda', el.dataset.dia); },
     respAbre: () => { const pid = el.dataset.p, elo = el.dataset.k === 'nao' ? M.eloDe(pid) : null; if (elo && elo.raiz) { V.ciclo = pid; render(true); return; } V.resp = { pid, k: el.dataset.k, dia: el.dataset.dia || '' }; vibrar(6); render(true); if (el.dataset.k === 'nome') setTimeout(() => { const cn = $('rs-nome'); if (cn) cn.focus(); }, 0); },
     respFecha: () => { V.resp = null; render(true); },
-    respDiz: () => { const p = fotoDe(el.dataset.p, el.dataset.dia), r = el.dataset.r; if (!p) return; let em = el.dataset.em ? +el.dataset.em : null; const por = el.dataset.por || (vCampo('rs-nome') || '').trim() || 'Alguém';
-      if (el.dataset.campo) { const v = ($(el.dataset.campo) || {}).value; if (!v) return; em = M.inicioDoDia(p.ms || t) + M.hm(v) * MIN; if (em < M.abreDia(M.inicioDoDia(p.ms || t)) - MIN) em += DIA; if (em > t) { aviso('Essa hora ainda não chegou.'); return; } }
+    respDiz: () => { const p = fotoDe(el.dataset.p, el.dataset.dia), r = el.dataset.r; if (!p) return; let em = el.dataset.em ? +el.dataset.em : null, real; const por = el.dataset.por || (vCampo('rs-nome') || '').trim() || 'Alguém';
+      if (el.dataset.campo) { const v = ($(el.dataset.campo) || {}).value; if (!v) return; const hd = horaNoDia(v, p.ms || t, p.ms); em = hd.em; real = hd.real; if (em > t) { aviso('Essa hora ainda não chegou.'); return; } }
       if (r === 'naoDeu' && p.ms && M.inicioDoDia(p.ms) > M.inicioDoDia(t) && capDe(p.id)) { V.resp = null; V.item = null; mudaDia(p, null); return; } // dia que vem, tarefa de um dia: não vai dar é voltar pro cesto
       if (document.activeElement && document.activeElement.blur) document.activeElement.blur(); const semData = p.estado === 'semdata', eco = r === 'fiz' && !semData && !perDe(p.id) && M.chaveDia(p.ms) === M.chaveDia(t); vibrar(r === 'fiz' || r === 'outra' ? [12, 40, 18] : 10);
-      if (semData && r === 'fiz') ctVoa(el.closest('.pt-hero, .nv-card'), '#nav [data-v=agenda]'); V.resp = null; responde(p, r, { em, por }); if (eco) falaDoFeito(p.id, t, el);
+      if (semData && r === 'fiz') ctVoa(el.closest('.pt-hero, .nv-card'), '#nav [data-v=agenda]'); V.resp = null; responde(p, r, { em, por, real }); if (eco) falaDoFeito(p.id, t, el);
       if (semData || r === 'limpa') { V.item = null; V.deckId = r === 'limpa' && S.aba === 'hoje' ? p.id : null; render(true); } else carimba(p); },
     respHora: () => { const p = fotoDe(el.dataset.p, el.dataset.dia), v = ($('rs-hora') || {}).value; if (!p || !v) return; document.activeElement.blur(); V.resp = null; V.item = null; V.deckId = null; vibrar(10); mudaHora(p, v); },
     respDia: () => { const p = fotoDe(el.dataset.p, el.dataset.dia); let ms = el.dataset.v ? +el.dataset.v : null; if (el.dataset.campo) { const v = ($(el.dataset.campo) || {}).value; if (!v) return; ms = new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)).getTime(); if (ms < M.inicioDoDia(t)) { aviso('Esse dia já passou.'); return; } } const horaD = el.dataset.campo && $('rs-dhora') ? $('rs-dhora').value || null : undefined;
@@ -3617,12 +3621,12 @@ document.addEventListener('click', (ev) => {
     },
     abrirItem: () => { V.resp = null; V.verso = null; V.item = { k: el.dataset.k, id: el.dataset.id, dia: el.dataset.dia || null, y: window.scrollY }; render(true); },
     fecharItem: () => { V.resp = null; const y = V.item ? V.item.y : null; V.item = null; V.itemFeito = false; render(true); if (y !== null) window.scrollTo(0, y); },
-    janelaIni: () => { const id = el.dataset.v, v = ($(el.dataset.campo || 'jq-ini-' + id) || {}).value; if (!v) return; const em = Math.min(t, M.inicioDoDia(t) + M.hm(v) * MIN); vibrar(12);
+    janelaIni: () => { const id = el.dataset.v, v = ($(el.dataset.campo || 'jq-ini-' + id) || {}).value; if (!v) return; const em = Math.min(t, horaNoDia(v, t, (fotoDe(id) || {}).ms).em); vibrar(12);
       const per = ancorasComPeriodo().some((x) => x.id === id && ehPeriodo(x));
       const antes = M.validos(S.eventos).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou') && e.pid === id && M.chaveDia(e.em) === M.chaveDia(t)).map((e) => e.id); // ajuste: o começo novo substitui o antigo
       agir('começou às ' + hFala(em) + '. anotado', 'Desfazer', () => { if (antes.length) V.grupo.push(anular(antes)); emitir(per ? 'periodo.comecou' : 'passo.feito', { pid: id }, em); }); V.janCache = null; },
     janelaFim: () => { (V.janVista = V.janVista || {})[el.dataset.v] = false; const id = el.dataset.v, j = janelasDoDia(t).find((x) => x.id === id), v = ($('jq-fim-' + id) || {}).value; if (!j || !v) return;
-      const em = Math.max(j.inicioReal, Math.min(t, M.inicioDoDia(t) + M.hm(v) * MIN)); vibrar(12);
+      const em = Math.max(j.inicioReal, Math.min(t, horaNoDia(v, t).em)); vibrar(12);
       agir('fechou às ' + hFala(em) + '. anotado', 'Desfazer', () => j.periodo ? emitir('periodo.fechado', { pid: j.id }, em) : emitir('passo.feito', { pid: j.voltaPid }, em)); V.janCache = null; },
     periodoMais: () => { const id = el.dataset.v, j = janelasDoDia(t).find((x) => x.id === id); if (!j) return; vibrar(10); if (V.janVista) delete V.janVista[id];
       const novo = Math.max(j.fim, t) + 30 * MIN, min = Math.round((novo - j.fim) / MIN); try { const o = falaDia('fio.janFecha'); o.ids = o.ids.filter((x) => x !== id); mset('fio.janFecha', JSON.stringify(o)); } catch (e) {}
@@ -4274,8 +4278,8 @@ document.addEventListener('submit', (ev) => {
   const antesCfg = JSON.parse(JSON.stringify(S.cfg)), voltaCfg = (msg) => desfazivel(msg, () => { S.cfg = antesCfg; salvarCfg(); });
   if (tipo === 'corrigirReg') {
     const r = M.registrosRecentes(S.eventos, t).find((x) => x.bid === f.dataset.b); if (!r) return;
-    // A hora vale no dia lógico do registro: antes das 5h é a madrugada seguinte.
-    const noDia = (hm) => { const [h, m] = hm.split(':').map(Number); const b0 = M.inicioDoDia(r.aberto), x = b0 + h * M.HORA + m * MIN; return x < M.abreDia(b0) ? x + DIA : x; };
+    // A hora vale no dia lógico do registro: antes da virada é a madrugada seguinte. Se ela ainda não chegou, é a que acabou de passar.
+    const noDia = (hm) => { const [h, m] = hm.split(':').map(Number); const b0 = M.inicioDoDia(r.aberto), x = b0 + h * M.HORA + m * MIN; return x < M.abreDia(b0) && x + DIA <= t ? x + DIA : x; };
     const aberto = noDia(val('rg-ab')), fechado = r.fechado ? noDia(val('rg-fe')) : null;
     if (aberto > t) { aviso('O começo não pode ser depois de agora.'); return; }
     if (fechado !== null && fechado < aberto) { aviso('O fim precisa ser depois do começo.'); return; }
