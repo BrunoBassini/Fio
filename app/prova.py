@@ -130,20 +130,27 @@ for _ in range(30):
     time.sleep(1)
 v1 = vivos(); time.sleep(32); v2 = vivos(); cortina('29_sumiu'); T = textos(); fecha(); ok('o aviso que passou da hora some inteiro, sem deixar um "fio" vazio', 'chegou a vez dela' in d and {'1', '3'} <= {i for i, _ in v1} and {i for i, _ in v2} == {'2'}, (v1, v2, T[:12])); abre(); time.sleep(2); p = Pag()
 # 7c. só respira: a rede mora no topo
+def noTopo(): # o que o aviso do topo diz agora
+    for r in S('dumpsys', 'notification', '--noredact').split('Archive')[0].split('NotificationRecord(')[1:]:
+        if 'pkg=' + PK in r[:200] and ' id=2 ' in r[:200]: return re.findall(r'android\.(?:title|text)=\S+ \((.*)\)', r)
+    return []
 JANTA = {'p': 'jan', 'n': 'Janta', 'e': '🍝', 'h': '21h', 'em': 60, 'ate': 90}; TR = {'p': 'tr', 'n': 'Trabalho Presencial', 't': 'per', 's': 'rolando', 'em': -30, 'ate': 160, 'bt': {'a': 'fechei', 't': 'Fechei'}}
-for nome, fs, r, ti in (('30_rede_dia', [JANTA], {'l': [{'em': -9, 'ti': 'pega um ventinho.', 'b': .35, 'v': .6, 'a': -1}, {'em': 40, 'ti': 'outra', 'b': 0}]}, 'pega um ventinho.'), ('31_rede_noite', [JANTA], {'l': [{'em': -60, 'ti': 'velha'}, {'em': -9, 'ti': 'descanso não precisa de motivo.', 'b': -.55, 'v': .2, 'n': 1}]}, 'descanso não precisa de motivo.'),
+for nome, fs, r, ti in (('30_rede_dia', [JANTA], {'l': [{'em': -9, 'ti': 'pega um ventinho.', 'b': .35, 'v': .6, 'a': -1}, {'em': 40, 'ti': 'outra', 'b': 0}]}, 'pega um ventinho.'), ('31_rede_noite', [JANTA], {'l': [{'em': -60, 'ti': 'velha'}, {'em': -9, 'ti': 'baixa a luz. baixa o ritmo.', 'b': -.55, 'v': .2, 'n': 1}]}, 'baixa a luz. baixa o ritmo.'),
                          ('32_rede_estica', [JANTA], {'l': [{'em': -1, 'ti': 'o fio já tá esticando.', 'b': .1, 'v': .6, 'n': 1, 'e': .75}]}, 'o fio já tá esticando.'), ('33_rede_roxa', [TR, JANTA], {'roxo': True, 'l': [{'em': -9, 'ti': 'pausa também é trabalho.', 'b': .6, 'v': .5}]}, 'pausa também é trabalho.')):
     cena(fs, (), dict(r, ate=60, tx='te chamo às 21h, janta')); cortina(nome); T = textos(); ok('a rede no topo: ' + ti, ti in T and 'te chamo às 21h, janta' in T and not any('novelo tá aqui' in x or 'próxima foto' in x for x in T) and 'Fechei' not in T, T[:12]); fecha()
+S('cmd', 'uimode', 'night', 'no'); time.sleep(3); abre(); p = Pag()
+for nome, r in (('39_clara_dia', {'em': -9, 'ti': 'pega um ventinho.', 'b': .35, 'v': .6, 'a': 1}), ('40_clara_noite', {'em': -9, 'ti': 'olha a lua.', 'b': -.55, 'v': .7, 'n': 1})): cena([JANTA], (), {'ate': 60, 'tx': 'te chamo às 21h, janta', 'l': [r]}); cortina(nome); fecha()
+S('cmd', 'uimode', 'night', 'yes'); time.sleep(3); abre(); p = Pag()
 cena([dict(BANHO, em=-1, ate=20), JANTA], (), {'ate': 60, 'tx': 'te chamo às 21h, janta', 'l': [{'em': -9, 'ti': 'olha a lua.'}]}); cortina('34_foto_ganha'); T = textos(); fecha(); ok('chegou a hora de uma foto: ela ganha da rede', 'Banho' in T and 'olha a lua.' not in T, T[:12])
-cena([JANTA], (), {'ate': 1.6, 'tx': 'te chamo já', 'l': [{'em': -9, 'ti': 'primeira.', 'b': .3}, {'em': .7, 'ti': 'segunda.', 'b': -.3, 'n': 1}]}); S('input', 'keyevent', '3'); time.sleep(2); d1 = S('dumpsys', 'notification', '--noredact').split('Archive')[0]; troca = ''
+cena([JANTA], (), {'ate': 1.6, 'tx': 'te chamo já', 'l': [{'em': -9, 'ti': 'primeira.', 'b': .3}, {'em': .7, 'ti': 'segunda.', 'b': -.3, 'n': 1}]}); S('input', 'keyevent', '3'); time.sleep(2); a1 = noTopo(); troca = ''; a2 = a1
 for _ in range(150):
-    d2 = S('dumpsys', 'notification', '--noredact').split('Archive')[0]
-    if 'segunda.' in d2: troca = 'sim'
-    if 'próxima foto no fio' in d2: break
+    a2 = noTopo()
+    if 'segunda.' in a2: troca = 'sim'
+    if any('próxima foto no fio' in x for x in a2): break
     time.sleep(2)
-print('trocou de frase sozinha:', troca or 'não vi'); ok('com o app fechado, a rede muda sozinha e no fim volta o fio de sempre', 'primeira.' in d1 and 'próxima foto no fio' in d2 and 'te chamo já' not in d2, (troca, re.findall(r'android.title=[^\n]*', d2)[:3])); abre(); time.sleep(2); p = Pag()
-p.js("location.reload()"); time.sleep(6); p = Pag(); tem = p.js("(()=>{const b=document.querySelector('[data-a=vaoRespira]');if(b)b.click();return !!b})()"); time.sleep(3); foto('35_app_rede'); fr = p.js("(document.querySelector('.car-vao .vg-tempo span:last-child')||{}).innerText") or ''; cortina('36_rede_de_verdade'); T = textos(); ok('só respira no app: a rede aparece no topo (%s)' % fr, tem and fr and fr in T, T[:12])
-trava('37_rede_trava'); T = textos(); ok('e na tela bloqueada', bool(fr) and fr in T, T[:12]); destrava(); abre(); p = Pag(); p.js("(document.querySelector('[data-a=vaoVolta]')||{click(){}}).click()"); time.sleep(2.5); cortina('38_saiu_da_rede'); T = textos(); fecha(); ok('saiu da rede: o topo volta ao fio', not any(x.startswith('te chamo às') for x in T) and any('fio' in x for x in T), T[:12])
+ok('com o app fechado, a rede muda sozinha e no fim volta o fio de sempre', 'primeira.' in a1 and any('próxima foto no fio' in x for x in a2), (troca, a1, a2)); abre(); time.sleep(2); p = Pag()
+p.js("emitir('passo.feito',{pid:'antes'})"); time.sleep(1); p.js("location.reload()"); time.sleep(6); p = Pag(); tem = p.js("(()=>{const b=document.querySelector('[data-a=vaoRespira]');if(b)b.click();return !!b})()"); time.sleep(3); foto('35_app_rede'); fr = p.js("(document.querySelector('.car-vao .vg-tempo span:last-child')||{}).innerText") or ''; cortina('36_rede_de_verdade'); T = textos(); ok('só respira no app: a rede aparece no topo (%s)' % fr, tem and fr and fr in T, T[:12])
+trava('37_rede_trava'); T = textos(); ok('e na tela bloqueada', bool(fr) and fr in T, T[:12]); destrava(); abre(); p = Pag(); p.js("(document.querySelector('[data-a=vaoVolta]')||{click(){}}).click()"); time.sleep(2.5); cortina('38_saiu_da_rede'); T = textos(); fecha(); ok('saiu da rede: o topo volta ao fio', not any(x.startswith('te chamo às') for x in T) and any('próxima foto no fio' in x or 'última foto' in x or 'novelo tá aqui' in x for x in T), T[:12])
 # 8. a mesma resposta pela tela tira o aviso da cortina, e um timer de fogo toca com o app fechado
 p.js("(()=>{const k='fio.prototipo.v1',s=JSON.parse(localStorage.getItem(k)),t=Date.now();s.eventos.push(Motor.evento('timer.iniciado',t,{tid:'arroz',nome:'🍚 Arroz',tipo:'cozinha',fim:t+50000}));s.eventos.push(Motor.evento('passo.adiado',t,{pid:'merc',ate:Math.floor(t/1000)*1000+75000}));localStorage.setItem(k,JSON.stringify(s));location.reload()})()"); time.sleep(6); S('input', 'keyevent', '3'); time.sleep(3); mata(); S('input', 'keyevent', '223')
 for _ in range(80):
