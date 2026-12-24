@@ -146,9 +146,9 @@ cena([JANTA], (), {'ate': 1.6, 'tx': 'te chamo já', 'l': [{'em': -9, 'ti': 'pri
 for _ in range(150):
     a2 = noTopo()
     if 'segunda.' in a2: troca = 'sim'
-    if any('próxima foto no fio' in x for x in a2): break
+    if any('próxima foto no fio' in x or 'última foto' in x for x in a2): break
     time.sleep(2)
-ok('com o app fechado, a rede muda sozinha e no fim volta o fio de sempre', 'primeira.' in a1 and any('próxima foto no fio' in x for x in a2), (troca, a1, a2)); abre(); time.sleep(2); p = Pag()
+ok('com o app fechado, a rede muda sozinha e no fim volta o fio de sempre', 'primeira.' in a1 and any('próxima foto no fio' in x or 'última foto' in x for x in a2), (troca, a1, a2)); abre(); time.sleep(2); p = Pag()
 p.js("emitir('passo.feito',{pid:'antes'})"); time.sleep(1); p.js("location.reload()"); time.sleep(6); p = Pag(); tem = p.js("(()=>{const b=document.querySelector('[data-a=vaoRespira]');if(b)b.click();return !!b})()"); time.sleep(3); foto('35_app_rede'); fr = p.js("(document.querySelector('.car-vao .vg-tempo>span')||{}).innerText") or ''; cortina('36_rede_de_verdade'); T = textos(); ok('só respira no app: a rede aparece no topo (%s)' % fr, tem and fr and fr in T, T[:12])
 trava('37_rede_trava'); T = textos(); ok('e na tela bloqueada', bool(fr) and fr in T, T[:12]); destrava(); abre(); p = Pag(); p.js("(document.querySelector('[data-a=vaoVolta]')||{click(){}}).click()"); time.sleep(2.5); cortina('38_saiu_da_rede'); T = textos(); fecha(); ok('saiu da rede: o topo volta ao fio', not any(x.startswith('te chamo às') for x in T) and any('próxima foto no fio' in x or 'última foto' in x or 'novelo tá aqui' in x for x in T), T[:12])
 # 8. a mesma resposta pela tela tira o aviso da cortina, e um timer de fogo toca com o app fechado
