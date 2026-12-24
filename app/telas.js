@@ -4489,8 +4489,9 @@ function celFaz(x) {
   if (x.a === 'mais10') { emitir('passo.adiado', { pid, ate: +x.ate || em + 10 * MIN }, em); return nome; }
   if (x.a === 'maisTempo') { emitir('passo.estendido', { pid, min: 10 }, em); return nome; }
   return ''; }
+function celTraz() { let t = ''; try { t = cel().trazida ? cel().trazida() : ''; } catch (e) {} if (t) trazerPacote(t); } // a cópia que tu escolheu nos arquivos do celular: quem lê é ele
 const celEstado = () => { if (!V.cel) { try { V.cel = JSON.parse(cel().estado()); } catch (e) { V.cel = {}; } } return V.cel; };
-function celLinhas(tudo) { const e = celEstado(), l = (k, ok, nome, sub) => `<div class="entre"><span class="t-corpo">${nome}<br><span class="t-legenda muted">${sub}</span></span>${ok ? '<span class="cel-ok">✓ liberado</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="${k}">Liberar</button>`}</div>`;
+function celLinhas(tudo) { const e = celEstado(), l = (k, ok, nome, sub) => `<div class="entre cel-linha"><span class="t-corpo">${nome}<br><span class="t-legenda muted">${sub}</span></span>${ok ? '<span class="cel-ok">✓ liberado</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="${k}">Liberar</button>`}</div>`;
   return l('notificar', e.notificar, 'Te chamar', 'na hora da foto, na hora de sair e quando o timer acabar') + l('hora', e.hora, 'Tocar na hora certa', 'sem isso o celular pode atrasar') + l('bateria', e.bateria, 'Fora da economia de bateria', 'pro celular não me fazer dormir')
     + (tudo ? `<div class="entre"><span class="t-corpo">Fio no topo<br><span class="t-legenda muted">o agora e o que vem, na cortina e na tela bloqueada, sem som</span></span>${tog(S.cfg.avisos.topo !== false, 'celTopo', '', 'Fio no topo')}</div>` : ''); }
 const celPergunta = () => { if (!celVale() || mget('fio.celChamei')) return false; const e = celEstado(); return !(e.notificar && e.hora && e.bateria) || !!V.celFolha; };
@@ -4501,7 +4502,7 @@ let versaoNova = false;
 window.addEventListener('fio:nova', () => { versaoNova = true; });
 function avisaVersao() { if (!versaoNova || !S.pronto || document.hidden || V.capTexto || document.querySelector('.abre, #camada .veu, #camada .folha') || (V.toast && V.toast.ate > Date.now())) return; versaoNova = false; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: Date.now() + 9000 }; V.desfazerFn = () => location.reload(); render(true); }
 setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); celDia(); }, 1000);
-if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:volta', () => { V.cel = null; celFila(); celPlano(true); render(false); });
+if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; celFila(); celPlano(true); render(false); });
   window.addEventListener('fio:abre', (ev) => { celFila(); const pid = ev.detail && ev.detail.p; if (!S.pronto) return; V.item = null; V.resp = null; if (S.aba !== 'hoje') trocaTela('hoje'); V.deckId = pid && M.passosDoDia(S.eventos, agora()).some((p) => p.id === pid && p.estado === 'pendente') ? pid : null; render(true); window.scrollTo(0, 0); });
   celFila(); celPlano(true); }
 }
