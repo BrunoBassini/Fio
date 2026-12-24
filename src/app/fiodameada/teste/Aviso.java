@@ -23,8 +23,8 @@ import java.util.Locale;
 
 /** Marca, toca e anota. Nada aqui usa internet. */
 final class Aviso {
-  static final String TOCA = "toca", FIZ = "fiz", MAIS = "mais10", ANDA = "anda", CANAL = "fotos", CANAL_FIO = "fio2";
-  static final int FOTO = 1, FIO = 2, FIO_TOPO = 3;
+  static final String TOCA = "toca", FIZ = "fiz", MAIS = "mais10", ANDA = "anda", SAIU = "saiu", CANAL = "fotos", CANAL_FIO = "fio2";
+  static final int FOTO = 1, FIO = 2, FIO_TOPO = 3, CAPA_FOTOS = 4, CAPA_FIO = 5;
   static final int LIMA = 0xFFC7F249, PAPEL = 0xFFECE6D8, CINZA = 0xFF55565C, PREGADOR = 0xFFC9B08A, TERRA = 0xFFE09F5C, FUNDO = 0xFF111215;
 
   private Aviso() {}
@@ -88,18 +88,27 @@ final class Aviso {
   static void mostra(Context c, long marcado, long tocou) {
     canais(c); long dif = Math.max(0, (tocou - marcado) / 1000);
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    Notification.Builder n = new Notification.Builder(c, CANAL).setGroup("foto" + marcado).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA)
+    Notification.Builder n = new Notification.Builder(c, CANAL).setGroup("fotos").setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA)
         .setContentTitle("Foto de teste").setContentText(hora(marcado, false) + (dif < 5 ? ", na hora certa" : ", " + dif + " s depois"))
         .setLargeIcon(Icon.createWithBitmap(foto("☕", TERRA))).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
         .setWhen(marcado).setShowWhen(true).setContentIntent(abre).setAutoCancel(true);
     n.addAction(new Notification.Action.Builder(null, "Fiz", pi(c, FIZ, 80, marcado)).build());
     n.addAction(new Notification.Action.Builder(null, "+10 min", pi(c, MAIS, 81, marcado)).build());
-    c.getSystemService(NotificationManager.class).notify(FOTO, n.build());
+    n.setDeleteIntent(pi(c, SAIU, 83, marcado)); capa(c, CAPA_FOTOS, "fotos", CANAL); c.getSystemService(NotificationManager.class).notify(FOTO, n.build());
+  }
+  /** Tira a foto e a capa dela, senão a capa fica sozinha na cortina. */
+  static void tira(Context c) { NotificationManager nm = c.getSystemService(NotificationManager.class); nm.cancel(FOTO); nm.cancel(CAPA_FOTOS); }
+
+  /** O Android 17 junta sozinho os avisos soltos do mesmo app num monte só, e aí some o desenho e some o Fiz.
+   *  Com cada tipo no seu grupo, e cada grupo com sua capa, ele deixa como tá. A capa não aparece nem toca. */
+  private static void capa(Context c, int id, String grupo, String canal) {
+    c.getSystemService(NotificationManager.class).notify(id, new Notification.Builder(c, canal).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle("fio").setGroup(grupo).setGroupSummary(true)
+        .setGroupAlertBehavior(Notification.GROUP_ALERT_CHILDREN).setOnlyAlertOnce(true).setShowWhen(false).setAutoCancel(true).setVisibility(Notification.VISIBILITY_PUBLIC).build());
   }
 
   private static Notification.Builder base(Context c, int i) {
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    return new Notification.Builder(c, CANAL_FIO).setGroup("fio").setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle(Desenho.NOME[i]).setContentText(depois(i)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+    return new Notification.Builder(c, CANAL_FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle(Desenho.NOME[i]).setContentText(depois(i)).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_PROGRESS).setContentIntent(abre).addAction(new Notification.Action.Builder(null, "Fiz", pi(c, ANDA, 82, 0)).build());
   }
   static String depois(int i) { int p = Desenho.depois(i); return "depois, " + Desenho.NOME[p].toLowerCase(new Locale("pt", "BR")) + " às " + Desenho.HORA[p]; }
@@ -111,8 +120,8 @@ final class Aviso {
       RemoteViews a = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado); String fala = "Agora, " + Desenho.NOME[i] + ". " + depois(i);
       a.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, i)); a.setContentDescription(R.id.desenho, fala); a.setTextViewText(R.id.depois, depois(i));
       f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, Desenho.NOME[i]); f.setTextViewText(R.id.depois, Desenho.HORA[Desenho.depois(i)] + " " + Desenho.NOME[Desenho.depois(i)].toLowerCase(new Locale("pt", "BR")));
-      nm.notify(FIO, base(c, i).setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a).build());
-    } else nm.cancel(FIO);
+      capa(c, CAPA_FIO, "fio", CANAL_FIO); nm.notify(FIO, base(c, i).setGroup("fio").setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a).build());
+    } else { nm.cancel(FIO); nm.cancel(CAPA_FIO); }
     if (g.getBoolean("topo", false)) {
       Notification.Builder n = base(c, i).setLargeIcon(Icon.createWithBitmap(foto(Desenho.EMOJI[i], Desenho.COR[i]))); int anda = 40, ant = (i + Desenho.NOME.length - 1) % Desenho.NOME.length;
       if (Build.VERSION.SDK_INT >= 36) {
