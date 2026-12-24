@@ -83,4 +83,32 @@ final class Desenho {
     if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 22 * e, 17 * e, q.prox.e, null, APAGADA, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 28 * e, q.meio.e, null, q.veio ? q.meio.c : APAGADA, q.veio ? 1 : .8f, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 7 * e);
     return b;
   }
+
+  /** Só respira: o mesmo fio afrouxa entre dois pregadores e vira rede, com o novelo deitado. o = { b balanço de -1 a 1, e quanto esticou, a passarinho (-1 esquerda, 1 direita), n noite, v onde tá o sol ou a lua, de 0 a 1 }. */
+  static Bitmap rede(Context c, org.json.JSONObject o, boolean roxo) {
+    float e = K * 1.5f, w = 85.3f * e, h = 48 * e, ten = (float) o.optDouble("e", 0), bal = (float) o.optDouble("b", 0), v = (float) o.optDouble("v", .5), ty = 9 * e, f = mix(31 * e, 9 * e, ten), b = bal * w * .075f, abre = 1 - .8f * ten, h1 = f - f * .41f * abre, h2 = f - f * .5f * abre;
+    int cor = roxo ? ROXO : LIMA; boolean esc = escuro(c), noite = o.optInt("n") == 1; Bitmap bm = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(bm); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    float ax = ten > .3f ? w * (v < .5f ? .27f : .73f) : mix(w * .2f, w * .8f, v), ay = Math.max(6.4f, 15 - 40 * v * (1 - v)) * e;
+    if (noite) { p.setColor(esc ? 0xBFF3F0E8 : 0xBF8C8A9A); for (float[] s : new float[][] {{.27f, 5, .7f}, {.4f, 12, .55f}, {.6f, 4, .6f}, {.73f, 11, .7f}, {.5f, 7.5f, .45f}}) if (Math.abs(s[0] * w - ax) > 9 * e) k.drawCircle(s[0] * w, s[1] * e, s[2] * e, p);
+      float r = 5.6f * e; Path lua = new Path(), tira = new Path(); lua.addCircle(ax, ay, r, Path.Direction.CW); tira.addCircle(ax + r * .55f, ay - r * .3f, r * .86f, Path.Direction.CW); lua.op(tira, Path.Op.DIFFERENCE); p.setColor(esc ? 0xFFF3E7B8 : 0xFF9A8FB8); k.drawPath(lua, p);
+    } else { p.setColor(0xFFE9B44C); k.drawCircle(ax, ay, 5 * e, p); }
+    Paint t = new Paint(Paint.ANTI_ALIAS_FLAG); t.setStyle(Paint.Style.STROKE); t.setStrokeCap(Paint.Cap.ROUND); t.setStrokeJoin(Paint.Join.ROUND); t.setColor(cor); t.setAlpha(115); t.setStrokeWidth(1.5f * e); k.drawPath(barriga(w, ty, h2, b * .55f), t); t.setAlpha(255); // o lado de trás
+    float r = 8.8f * e * (1 - .1f * ten), nx = w / 2 + b * .92f, ny = ty + f - r - .6f * e, rd = r * 12 / 10.5f; k.save(); k.rotate(bal * 20, nx, ny); Drawable d = c.getDrawable(R.drawable.novelo); d.setBounds(Math.round(nx - rd), Math.round(ny - rd), Math.round(nx + rd), Math.round(ny + rd)); d.draw(k); k.restore();
+    t.setStrokeWidth(.85f * e); t.setAlpha(Math.round(255 * (.8f * abre + .1f))); Path m = new Path(); for (int i = 2; i <= 12; i++) { float u = i / 14f; float[] a = ponto(u + .8f / 14, w, ty, f, b), z = ponto(u, w, ty, h1, b * .8f), q = ponto(u - .8f / 14, w, ty, f, b); m.moveTo(a[0], a[1]); m.lineTo(z[0], z[1]); m.lineTo(q[0], q[1]); } k.drawPath(m, t); t.setAlpha(255);
+    t.setStrokeWidth(1.9f * e); k.drawPath(barriga(w, ty, h1, b * .8f), t);
+    float L = w * .11f, R = w * .89f; Path fio = barriga(w, ty, f, b); torce(k, fio, cor, 3.3f * e); fio = new Path(); fio.moveTo(-2 * e, ty - 3.5f * e); fio.quadTo(L * .6f, ty + .5f * e, L, ty); torce(k, fio, cor, 3.3f * e); fio = new Path(); fio.moveTo(R, ty); fio.quadTo(w - L * .6f, ty + .5f * e, w + 2 * e, ty - 3.5f * e); torce(k, fio, cor, 3.3f * e);
+    pregador(k, L, ty, 13 * e); pregador(k, R, ty, 13 * e); int ave = o.optInt("a"); if (ave != 0) { float[] z = ponto(ave < 0 ? .17f : .83f, w, ty, h1, b * .8f); passaro(k, z[0], z[1] - e, .5f * e, ave < 0, esc); }
+    return bm;
+  }
+  private static float mix(float a, float b, float k) { return a + (b - a) * k; }
+  private static float[] ponto(float u, float w, float ty, float f, float b) { float q = 4 * u * (1 - u); return new float[] { mix(w * .11f, w * .89f, u) + b * q, ty + f * q }; }
+  private static Path barriga(float w, float ty, float f, float b) { Path q = new Path(); for (int i = 0; i <= 40; i++) { float[] z = ponto(i / 40f, w, ty, f, b); if (i == 0) q.moveTo(z[0], z[1]); else q.lineTo(z[0], z[1]); } return q; }
+  private static void torce(Canvas k, Path q, int cor, float esp) {
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(esp); p.setStrokeCap(Paint.Cap.ROUND); p.setColor(cor); k.drawPath(q, p); p.setStrokeCap(Paint.Cap.BUTT); p.setColor(0x40000000); p.setPathEffect(new DashPathEffect(new float[] {esp * .48f, esp * .97f}, 0)); k.drawPath(q, p);
+  }
+  /** O passarinho da rede, igual ao da tela. */
+  private static void passaro(Canvas k, float x, float y, float s, boolean dir, boolean esc) {
+    k.save(); k.translate(x, y); k.scale(dir ? s : -s, s); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); Path q = new Path(); q.moveTo(-13, -9); q.cubicTo(-9, -17, 3, -18, 8, -11); q.cubicTo(12, -12, 14, -9, 18, -9); q.cubicTo(14, -6, 12, -6, 9, -4); q.cubicTo(4, 2, -7, 1, -12, -4); q.lineTo(-22, -3); q.cubicTo(-20, -7, -17, -9, -13, -9); q.close();
+    p.setColor(esc ? 0xFFF3F0E8 : 0xFF55565C); k.drawPath(q, p); q = new Path(); q.moveTo(-9, -9); q.cubicTo(-6, -14, 2, -13, 4, -8); q.cubicTo(0, -3, -7, -4, -9, -9); q.close(); p.setColor(0xFF8FA6D9); k.drawPath(q, p); p.setColor(esc ? 0xFF111215 : 0xFFF3F0E8); k.drawCircle(8, -10, 1.6f, p); k.restore();
+  }
 }

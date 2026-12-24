@@ -22,13 +22,13 @@ import org.json.JSONObject;
  *  Nada aqui decide a rotina: quem decide é a tela. Isto só sabe a hora de chamar e guarda a resposta. */
 final class Plano {
   static final long MIN = 60000L, HORA = 60 * MIN, VIRA = 3 * HORA; /* o dia vira às 3h, igual na tela (motor.js) */ private static final int ALARMES = 40;
-  final List<Foto> fotos = new ArrayList<>(); final List<JSONObject> avisos = new ArrayList<>(), fila = new ArrayList<>(); final boolean topo, priv; private final JSONObject fala; final Set<String> tocando = new LinkedHashSet<>();
+  final List<Foto> fotos = new ArrayList<>(); final List<JSONObject> avisos = new ArrayList<>(), fila = new ArrayList<>(); final boolean topo, priv; private final JSONObject fala, rede; final Set<String> tocando = new LinkedHashSet<>();
 
   static SharedPreferences guarda(Context c) { return c.getSharedPreferences("fio", Context.MODE_PRIVATE); }
   static JSONArray lista(String s) { try { return new JSONArray(s); } catch (JSONException e) { return new JSONArray(); } }
 
   private Plano(JSONObject o, JSONArray f) {
-    topo = o.optBoolean("topo", true); priv = o.optBoolean("priv"); fala = o.optJSONObject("fala"); JSONArray a = o.optJSONArray("fotos"), b = o.optJSONArray("avisos"), k = o.optJSONArray("tocando");
+    topo = o.optBoolean("topo", true); priv = o.optBoolean("priv"); fala = o.optJSONObject("fala"); rede = o.optJSONObject("rede"); JSONArray a = o.optJSONArray("fotos"), b = o.optJSONArray("avisos"), k = o.optJSONArray("tocando");
     for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i) != null) fotos.add(new Foto(a.optJSONObject(i)));
     for (int i = 0; b != null && i < b.length(); i++) if (b.optJSONObject(i) != null) avisos.add(b.optJSONObject(i));
     for (int i = 0; k != null && i < k.length(); i++) tocando.add(k.optString(i));
@@ -47,6 +47,12 @@ final class Plano {
       default: }
     if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
   }
+
+  /** Só respira: enquanto vale, o topo é a rede. A tela manda pronta a lista do que muda (frase, balanço, céu); aqui só se escolhe o pedaço desta hora. Nulo: não tem rede agora. */
+  JSONObject deitado(long t) {
+    if (rede == null || t >= rede.optLong("ate")) return null; JSONArray l = rede.optJSONArray("l"); JSONObject r = null; for (int i = 0; l != null && i < l.length(); i++) { JSONObject x = l.optJSONObject(i); if (x != null && x.optLong("em") <= t) r = x; } return r;
+  }
+  JSONObject rede() { return rede; }
 
   /** As frases do topo moram na tela (avisos.js), pra mudar sem instalar de novo. Estas são de reserva. */
   String[] frase(String k) {
@@ -106,6 +112,8 @@ final class Plano {
   /** Quando o fio do topo muda de foto: a próxima que chega, a que passa da hora, ou o dia que vira. */
   private long proxima(long agora) {
     long m = 0; for (Foto x : fotos) for (long k : new long[] {x.em, x.ate}) if (k > agora && (m == 0 || k < m)) m = k;
+    for (Foto x : fotos) if ("rolando".equals(x.s) && x.ate - 5 * MIN > agora && (m == 0 || x.ate - 5 * MIN < m)) m = x.ate - 5 * MIN; // a hora do Fechei
+    if (rede != null) { JSONArray l = rede.optJSONArray("l"); for (int i = 0; l != null && i <= l.length(); i++) { long k = i == l.length() ? rede.optLong("ate") : l.optJSONObject(i) == null ? 0 : l.optJSONObject(i).optLong("em"); if (k > agora && (m == 0 || k < m)) m = k; } }
     Calendar q = Calendar.getInstance(); q.setTimeInMillis(agora - VIRA); q.set(Calendar.HOUR_OF_DAY, 0); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 1); q.set(Calendar.MILLISECOND, 0); q.add(Calendar.DAY_OF_MONTH, 1); long vira = q.getTimeInMillis() + VIRA; return m == 0 || vira < m ? vira : m;
   }
   /** Chegou a hora: toca o que venceu. Celular que ficou desligado não despeja o atraso: só o timer ainda avisa. */
