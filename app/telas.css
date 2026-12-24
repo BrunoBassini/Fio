@@ -1680,3 +1680,7 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .teclado .pd-cena{padding-top:26px}.teclado .pd-im{height:68px}.teclado .pd-emo{width:62px;height:58px;border-radius:15px}.teclado .pd-emo .vr-emo{height:58px;font-size:40px}.teclado .pd-emo .vr-emo .cb-ico{width:34px;height:34px}
 .teclado .pd-emo:has(.pd-mais){height:52px}.teclado .pd-mais{font-size:26px}.teclado .pd-emo:has(.pd-mais) .vr-emo{height:47px}
 .teclado .pd-pe .ed-links,.teclado .pd-pe>.link{display:none}.teclado .pd-pe{padding-bottom:var(--space-3)}
+/* O fio no celular (109) */
+.cel-ok{color:var(--agora-texto,var(--ink));font-weight:800;white-space:nowrap}
+.cel-bt{width:auto;min-height:44px;padding:0 var(--space-4);flex:none}
+.ob-traz{display:flex;flex-direction:column;gap:var(--space-2);align-items:stretch;margin-top:var(--space-5)}

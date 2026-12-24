@@ -265,12 +265,12 @@ function sincronizar() { const r = lerRev(); if (r === REV) return false; const 
 const salvar = () => { try {
   const r = lerRev(); if (r !== REV) { const o = lerGravado(); REV = r; if (o) juntar(o); }
   const nova = Date.now().toString(36) + Math.random().toString(36).slice(2, 8);
-  localStorage.setItem(CHAVE, JSON.stringify(S)); localStorage.setItem(CHAVE_REV, nova); REV = nova; cfgSujo = false; V.erroSalvar = 0; } catch (e) { // gravou não: avisa, não engole (uma vez por minuto)
+  localStorage.setItem(CHAVE, JSON.stringify(S)); localStorage.setItem(CHAVE_REV, nova); REV = nova; cfgSujo = false; V.erroSalvar = 0; celPlano(); } catch (e) { // gravou não: avisa, não engole (uma vez por minuto)
   if (typeof V === 'object' && Date.now() - (V.erroSalvar || 0) > 60000) { V.erroSalvar = Date.now(); setTimeout(() => aviso('não consegui guardar no celular. guarda uma cópia em Ajustes › Meus dados'), 0); } } };
 const salvarCfg = () => { cfgSujo = true; syncAreas(); M.config(S.cfg); salvar(); render(true); };
 // Antes de qualquer toque agir, e quando o app volta pra frente, esta janela se atualiza com o que a outra gravou.
 ['click', 'submit', 'change'].forEach((ev) => window.addEventListener(ev, () => { sincronizar(); }, true));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { V.liberado = false; V.pin = null; } if (!document.hidden && sincronizar()) render(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { V.liberado = false; V.pin = null; if (celPlano.t) celPlano(true); } if (!document.hidden && sincronizar()) render(false); });
 window.addEventListener('storage', (e) => {
   if (e.key === CHAVE_REV) { if (sincronizar()) render(false); return; }
   if (e.key !== CHAVE || !e.newValue) return;
@@ -2755,7 +2755,12 @@ const pacoteDados = () => JSON.stringify({ app: 'fio', versao: 1, guardadoEm: ag
 function lerPacote(txt) { let o; try { o = JSON.parse(String(txt || '').trim()); } catch (e) { return null; }
   const d = o && o.app === 'fio' && o.dados ? o.dados : o && o.cfg && o.eventos ? o : null; // aceita também o estado cru do app
   return d && d.cfg && typeof d.cfg === 'object' && Array.isArray(d.eventos) ? { cfg: d.cfg, eventos: d.eventos, marcas: d.marcas && typeof d.marcas === 'object' ? d.marcas : null, em: (o && o.guardadoEm) || null } : null; }
-function trazerPacote(txt) { const d = lerPacote(txt); if (!d) { aviso('esse arquivo não é dos dados do fio. confere e tenta de novo'); return; } V.trazer = d; V.colarDados = false; render(true); }
+function trazerPacote(txt) { const d = lerPacote(txt); if (!d) { aviso('esse arquivo não é dos dados do fio. confere e tenta de novo'); return; } V.trazer = d; V.colarDados = false; if (!S.pronto) { trazerAplica(); return; } render(true); }
+function trazerAplica() { const d = V.trazer; if (!d) return; V.trazer = null; const antes = JSON.stringify({ cfg: S.cfg, eventos: S.eventos }), era = S.pronto;
+  S.cfg = d.cfg; S.eventos = d.eventos; if (d.marcas) S.marcas = d.marcas; S.pronto = true; V.janCache = null; novaEpoca(); salvarCfg();
+  try { const r = S.modoTeste && localStorage.getItem(CHAVE_REAL); if (r) { const o = JSON.parse(r); o.cfg = d.cfg; o.eventos = d.eventos; if (d.marcas) o.marcas = d.marcas; o.pronto = true; localStorage.setItem(CHAVE_REAL, JSON.stringify(o)); } } catch (e) {} // com o modo teste ligado, o trazido também vale pros dados de verdade (não some ao desligar)
+  if (!era) { aviso('dados trazidos. tá tudo aqui'); return; }
+  desfazivel('dados trazidos. tá tudo aqui', () => { const a = JSON.parse(antes); S.cfg = a.cfg; S.eventos = a.eventos; V.janCache = null; novaEpoca(); salvarCfg(); }); }
 function vMeusDados() {
   const tr = V.trazer, quando = tr && tr.em ? dataBr(tr.em) + ' ' + M.fmtHora(tr.em) : null;
   return `<span class="nv-rotulo">Meus dados</span><div class="bloco u-col u-gap-2 meus-dados">
@@ -2777,7 +2782,7 @@ function vAjustes() {
       <div class="entre"><span class="t-corpo">Avisos por dia, no máximo</span>${step(nAv, 'limiteAvisos', 'Avisos por dia')}</div>
       <div class="aj-nos" aria-hidden="true"><svg viewBox="0 0 100 12" preserveAspectRatio="none">${Novelo.la('vem', 'M0 6 C 30 9, 70 3, 100 6')}</svg>${Array.from({ length: Math.min(nAv, 15) }, (_, i) => `<i style="left:${(4 + i * (92 / Math.max(1, Math.min(nAv, 15) - 1))).toFixed(1)}%"></i>`).join('')}</div>
       <p class="t-legenda muted u-m-0">Poucos e certeiros: cada nó é um aviso que pode chegar.</p>
-      <p class="t-legenda aj-honesto u-m-0">por enquanto eu só te chamo com o app aberto na tela. com o celular bloqueado, ainda não consigo.</p>
+      ${cel() ? celLinhas(true) : '<p class="t-legenda aj-honesto u-m-0">aqui eu só te chamo com o app aberto na tela. com o celular bloqueado, só no app do Android.</p>'}
       <div class="entre"><span class="t-corpo">Aviso 5 min antes de trocar</span>${tog(c.avisos.transicao, 'transicao', '', 'Aviso de transição')}</div>
       <div class="entre"><span class="t-corpo">Ler o lembrete em voz alta</span>${tog(c.avisos.voz, 'voz', '', 'Ler em voz alta')}</div></div>
     <span class="nv-rotulo">Descanso protegido</span><div class="bloco u-col u-gap-3">
@@ -2854,10 +2859,10 @@ function obNome(v) { S.cfg.nome = v.trim(); cfgSujo = true; salvar(); }
 function vOnboarding() {
   const c = S.cfg, passo = V.ob;
   const conteudo = [
-    `<span class="nv-rotulo">Primeiro uso · 1 de 4</span><h1 class="t-display u-m-0">Oi! Bora montar tua semana?</h1><p class="t-corpo muted u-m-0">Leva uns 2 minutos. Depois é só ir pondo as coisas no +.</p><label class="rot" for="ob-nome">Como te chamo?</label><input class="campo" id="ob-nome" value="${esc(c.nome || '')}" placeholder="Teu nome" autocomplete="given-name" oninput="obNome(this.value)">`,
+    `<span class="nv-rotulo">Primeiro uso · 1 de 4</span><h1 class="t-display u-m-0">Oi! Bora montar tua semana?</h1><p class="t-corpo muted u-m-0">Leva uns 2 minutos. Depois é só ir pondo as coisas no +.</p><label class="rot" for="ob-nome">Como te chamo?</label><input class="campo" id="ob-nome" value="${esc(c.nome || '')}" placeholder="Teu nome" autocomplete="given-name" oninput="obNome(this.value)"><div class="ob-traz"><span class="nv-fala">já usa o fio?</span>${cel() && cel().temCopia() ? '<button type="button" class="nv-btn nv-btn-secundario" data-a="celVolta">Voltar com a última cópia</button>' : ''}<label class="nv-btn nv-btn-quieto trazer-arq">Trazer minha cópia<input type="file" id="trazerArq" accept=".json,application/json,text/plain" class="sr"></label></div>`,
     `<span class="nv-rotulo">2 de 4</span><h1 class="t-display u-m-0">Que tipo de dia é cada um?</h1><div class="nv-lista">${ORDEM.map((d) => `<div class="nv-linha"><span class="nv-linha-texto">${M.NOME_DIA[d]}</span><span class="u-w-180">${sel(modelos, c.modeloDoDia[d], 'modelo:' + d)}</span></div>`).join('')}</div>`,
     `<span class="nv-rotulo">3 de 4</span><h1 class="t-display u-m-0">Horários firmes</h1><p class="t-corpo muted u-m-0">Levar, buscar, compromissos. O resto do dia se organiza em volta deles.</p>${c.ancoras.length ? `<div class="nv-lista">${c.ancoras.map((a) => parAncora(a, null)).join('')}</div>` : '<p class="t-corpo u-m-0">Ainda não tem nenhum. Tu põe depois, no +, escolhendo Ida e volta ou Período.</p>'}`,
-    `<span class="nv-rotulo">4 de 4</span><h1 class="t-display u-m-0">Avisos</h1><div class="nv-lista"><div class="nv-linha"><span class="nv-linha-texto">Quantos por dia, no máximo</span>${step(c.avisos.limite, 'limiteAvisos', 'Avisos por dia')}</div></div><p class="t-corpo muted u-m-0">No Android, aqui o app pede permissão de notificação e de alarme exato, pro timer tocar mesmo com a tela bloqueada.</p>`
+    `<span class="nv-rotulo">4 de 4</span><h1 class="t-display u-m-0">Avisos</h1><div class="nv-lista"><div class="nv-linha"><span class="nv-linha-texto">Quantos por dia, no máximo</span>${step(c.avisos.limite, 'limiteAvisos', 'Avisos por dia')}</div></div><p class="t-corpo muted u-m-0">${cel() ? 'Já já eu te peço pra liberar os avisos. Aí eu te chamo até com o celular bloqueado.' : 'Eu te chamo com o app aberto na tela. Pra te chamar com o celular bloqueado, só no app do Android.'}</p>`
   ][passo];
   return `<div class="veu nv-veu"><div class="folha nv-folha cheia u-just-inicio u-pt-7 u-rola">${conteudo}<div class="u-flex1"></div>
     <div class="nv-trio"><button class="nv-btn nv-btn-principal" data-a="obNext">${passo === 3 ? 'Começar' : 'Bora'}</button>${passo ? '<button class="nv-btn nv-btn-quieto" data-a="obVolta">Voltar</button>' : ''}</div></div></div>`;
@@ -2873,6 +2878,7 @@ function vAviso(sobreFolha) {
 function vFolhaAberta() {
   const t = agora();
   if (!S.pronto) return vOnboarding();
+  if (celPergunta()) return vCelPergunta();
   if (V.pinFolha) return `<div class="veu nv-veu" data-a="pinFecha"><div class="folha nv-folha" role="dialog" aria-label="PIN">${vPin(V.pinFolha)}<button class="link-quieto u-self-centro" data-a="pinFecha">deixa pra lá</button></div></div>`;
   if (V.fioCurto) return vFioCurto();
   if (V.rotFolha) return vRotFolha();
@@ -3449,18 +3455,16 @@ document.addEventListener('click', (ev) => {
     V.itemAntes = null;
   }
   const acoes = {
-    guardarDados: () => { try { const a = document.createElement('a'), d = new Date(agora()); a.href = URL.createObjectURL(new Blob([pacoteDados()], { type: 'application/json' }));
-        a.download = 'fio-dados-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json'; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    guardarDados: () => { try { const a = document.createElement('a'), d = new Date(agora()), nome = 'fio-dados-' + d.getFullYear() + '-' + String(d.getMonth() + 1).padStart(2, '0') + '-' + String(d.getDate()).padStart(2, '0') + '.json';
+        if (cel()) { aviso(cel().guarda(nome, pacoteDados()) ? 'guardei em Downloads: ' + nome : 'não consegui guardar aqui. usa o Copiar'); return; }
+        a.href = URL.createObjectURL(new Blob([pacoteDados()], { type: 'application/json' })); a.download = nome; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         aviso('baixei uma cópia. se não aparecer, usa o Copiar'); } catch (e) { aviso('não consegui baixar aqui. usa o Copiar'); } },
     copiarDados: () => { const txt = pacoteDados(); const ok = () => aviso('copiado. cola no outro lugar em Ajustes › Meus dados › Colar'), falhou = () => { V.colarDados = true; render(true); aviso('não consegui copiar sozinho aqui'); };
       try { navigator.clipboard.writeText(txt).then(ok, falhou); } catch (e) { falhou(); } },
     colarDados: () => { V.colarDados = !V.colarDados; render(true); },
     trazerColado: () => trazerPacote(($('colarTxt') || {}).value),
     trazerCancela: () => { V.trazer = null; render(true); },
-    trazerConfirma: () => { const d = V.trazer; if (!d) return; V.trazer = null; const antes = JSON.stringify({ cfg: S.cfg, eventos: S.eventos });
-      const marcasAntes = S.marcas; S.cfg = d.cfg; S.eventos = d.eventos; if (d.marcas) S.marcas = d.marcas; S.pronto = true; V.janCache = null; novaEpoca(); salvarCfg();
-      try { const r = S.modoTeste && localStorage.getItem(CHAVE_REAL); if (r) { const o = JSON.parse(r); o.cfg = d.cfg; o.eventos = d.eventos; if (d.marcas) o.marcas = d.marcas; o.pronto = true; localStorage.setItem(CHAVE_REAL, JSON.stringify(o)); } } catch (e) {} // com o modo teste ligado, o trazido também vale pros dados de verdade (não some ao desligar)
-      desfazivel('dados trazidos. tá tudo aqui', () => { const a = JSON.parse(antes); S.cfg = a.cfg; S.eventos = a.eventos; V.janCache = null; novaEpoca(); salvarCfg(); }); },
+    trazerConfirma: () => trazerAplica(),
     dev: () => { S.dev = !S.dev; salvar(); render(true); },
     modoTeste: () => {
       if (!S.modoTeste) { guardarReal(); S.modoTeste = true; novaEpoca(); salvar(); render(true); aviso('Modo teste ligado: o relógio aparece no topo. Teus dados ficam guardados e voltam quando desligar.'); return; }
@@ -3959,6 +3963,10 @@ document.addEventListener('click', (ev) => {
     limiteBaseado: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.metas.limiteBaseado = Math.max(0, Math.min(9, S.cfg.metas.limiteBaseado + (+el.dataset.d))); salvarCfg(); desfazivel('Meta do Registro: ' + S.cfg.metas.limiteBaseado + ' por dia.', () => { S.cfg = antes; salvarCfg(); }); },
     pausa15: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.metas.pausa15 = !S.cfg.metas.pausa15; salvarCfg(); desfazivel(S.cfg.metas.pausa15 ? 'Pausa de 15 min ligada.' : 'Pausa de 15 min desligada.', () => { S.cfg = antes; salvarCfg(); }); },
     limiteAvisos: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.avisos.limite = Math.max(3, Math.min(30, S.cfg.avisos.limite + (+el.dataset.d))); salvarCfg(); desfazivel('Até ' + S.cfg.avisos.limite + ' avisos por dia.', () => { S.cfg = antes; salvarCfg(); }); },
+    celPede: () => { if (cel()) cel().pede(el.dataset.v); },
+    celPronto: () => { mset('fio.celChamei', 1); V.cel = null; render(true); },
+    celVolta: () => { if (cel()) trazerPacote(cel().ultimaCopia()); },
+    celTopo: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.avisos.topo = S.cfg.avisos.topo === false; salvarCfg(); desfazivel(S.cfg.avisos.topo ? 'O fio fica no topo.' : 'Tirei o fio do topo.', () => { S.cfg = antes; salvarCfg(); }); },
     transicao: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.avisos.transicao = !S.cfg.avisos.transicao; salvarCfg(); desfazivel(S.cfg.avisos.transicao ? 'Aviso de transição ligado.' : 'Aviso de transição desligado.', () => { S.cfg = antes; salvarCfg(); }); },
     voz: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.avisos.voz = !S.cfg.avisos.voz; salvarCfg(); desfazivel(S.cfg.avisos.voz ? 'Leitura em voz alta ligada.' : 'Leitura em voz alta desligada.', () => { S.cfg = antes; salvarCfg(); }); if (S.cfg.avisos.voz) falar('Fechou. Eu leio os lembretes em voz alta.'); },
     refazer: () => { S.pronto = false; V.ob = 0; salvar(); render(true); },
@@ -4443,13 +4451,57 @@ function alarmeDoTimer() {
     f.querySelector('button').onclick = (ev) => { ev.stopPropagation(); S.eventos.push(M.evento('timer.tirado', agora(), { tid: x.tid })); salvar(); alarmeDoTimer(); }; }
 }
 function segurarTela(precisa) { // com timer de fogo ligado, a tela não apaga: apagada, o navegador para e o alarme não toca
+  if (cel()) return; // no app, quem toca o timer é o celular, até com a tela apagada
   try { if (precisa && !document.hidden && !travaTela && !travaNao && navigator.wakeLock) { travaNao = true; navigator.wakeLock.request('screen').then((w) => { travaTela = w; travaNao = false; w.addEventListener('release', () => { travaTela = null; }); }).catch(() => { setTimeout(() => { travaNao = false; }, 60000); }); }
     else if (!precisa && travaTela) { const w = travaTela; travaTela = null; w.release().catch(() => {}); } } catch (e) {}
 }
+// ---------- O fio no celular (109) ----------
+// Dentro do app do Android existe window.FioApp. A tela manda pra ele a lista do que toca (avisos.js) a cada gravação, e recebe de volta
+// o que foi respondido pelo aviso (Fiz, +10 min, Cheguei…), com a hora do toque. Quem decide e grava é sempre daqui. No navegador nada disso roda.
+function cel() { return window.FioApp || null; }
+const celVale = () => !!cel() && !!S && S.pronto && !S.modoTeste && S.relogio.verdade;
+function celPlano(ja) {
+  if (!cel() || typeof V !== 'object') return; clearTimeout(celPlano.t); celPlano.t = 0; if (!ja) { celPlano.t = setTimeout(() => celPlano(true), 400); return; }
+  if (!celVale()) return;
+  try { const t = agora(), raiz = getComputedStyle(document.documentElement), cor = (a) => { const x = areaDe(a); return raiz.getPropertyValue('--cor-' + corOk(x ? x.cor : 'areia')).trim() || '#d8cfbd'; };
+    const pl = FioAvisos.plano(M, S.eventos, S.cfg, t, { cor, hora: hFala, nome: (n) => semEmo(tiraEmoji(n || '')), temHora: temHoraDela, pers: () => ancorasComPeriodo().filter(ehPeriodo),
+      emoji: (p) => { const a = areaDe(p.area); return pegaEmoji(p.titulo) || p.emoji || (a && pegaEmoji(a.icone)) || CEL_EMOJI[p.area] || '🧶'; } });
+    pl.fila = +mget('fio.celFila') || 0; pl.priv = !!S.discreto; pl.fundo = raiz.getPropertyValue('--bg').trim(); const txt = JSON.stringify(pl); celPlano.dia = M.chaveDia(t);
+    if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
+    if (celPlano.copia !== celPlano.dia) { celPlano.copia = celPlano.dia; cel().copiaDoDia(pacoteDados()); } // uma cópia por dia fica guardada dentro do app
+  } catch (e) { console.error('fio no celular', e); } }
+const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
+const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
+function celFila() { // o que tu respondeu pelo aviso, na ordem
+  if (!celVale()) return; let l = []; try { l = JSON.parse(cel().fila() || '[]'); } catch (e) { return; }
+  const ult = +mget('fio.celFila') || 0; l = l.filter((x) => x.n > ult).sort((a, b) => a.n - b.n); if (!l.length) return;
+  const g = [], nomes = []; V.grupo = g; try { l.forEach((x) => { const n = celFaz(x); if (n) nomes.push(n); }); } finally { V.grupo = null; }
+  V.janCache = null; mset('fio.celFila', l[l.length - 1].n); if (g.length) { V.deckId = null; desfazivel('anotado pelo aviso: ' + [...new Set(nomes)].slice(0, 3).join(', ') + '.', () => anular(g)); } celPlano(true); }
+function celFaz(x) {
+  const em = Math.min(+x.em || agora(), agora()), pid = x.p, p = M.passosDoDia(S.eventos, em).find((q) => q.id === pid), nome = p ? semEmo(tiraEmoji(p.titulo)).toLowerCase() : 'o fio', per = () => M.periodos(S.eventos, em, ancorasComPeriodo().filter((r) => r.id === pid && ehPeriodo(r)))[0];
+  if (x.a === 'tirei') { const tm = M.timers(S.eventos, em).find((y) => y.tid === x.tid); if (!tm) return ''; emitir('timer.tirado', { tid: x.tid }, em); return semEmo(tiraEmoji(tm.nome)).toLowerCase(); }
+  if (!p) return '';
+  if (x.a === 'fechei' || x.a === 'mais30') { const j = per(); if (!j || j.encerrado || !j.comecou) return ''; if (x.a === 'fechei') emitir('periodo.fechado', { pid }, em); else emitir('periodo.estendido', { pid, min: Math.round((Math.max(j.fim, em) + 30 * MIN - j.fim) / MIN) }, em); return nome; }
+  if (p.estado === 'feito' || p.estado === 'deixado') return ''; // já tinha resposta: vale a primeira
+  if (x.a === 'fiz') { emitir('passo.feito', { pid }, em); if (p.timer) emitir('timer.iniciado', { tid: 'm' + em.toString(36), nome: p.timer.nome, tipo: p.timer.tipo, fim: em + p.timer.min * MIN }, em); return String(pid).endsWith('-kit') ? 'saída' : nome; }
+  if (x.a === 'comecei') { emitir('periodo.comecou', { pid }, em); return nome; }
+  if (x.a === 'saiu') { if (!p.saiu) emitir('periodo.saiu', { pid }, em); return 'saída'; }
+  if (x.a === 'mais10') { emitir('passo.adiado', { pid, ate: +x.ate || em + 10 * MIN }, em); return nome; }
+  if (x.a === 'maisTempo') { emitir('passo.estendido', { pid, min: 10 }, em); return nome; }
+  return ''; }
+const celEstado = () => { if (!V.cel) { try { V.cel = JSON.parse(cel().estado()); } catch (e) { V.cel = {}; } } return V.cel; };
+function celLinhas(tudo) { const e = celEstado(), l = (k, ok, nome, sub) => `<div class="entre"><span class="t-corpo">${nome}<br><span class="t-legenda muted">${sub}</span></span>${ok ? '<span class="cel-ok">✓ liberado</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="${k}">Liberar</button>`}</div>`;
+  return l('notificar', e.notificar, 'Te chamar', 'na hora da foto, na hora de sair e quando o timer acabar') + l('hora', e.hora, 'Tocar na hora certa', 'sem isso o celular pode atrasar') + l('bateria', e.bateria, 'Fora da economia de bateria', 'pro celular não me fazer dormir')
+    + (tudo ? `<div class="entre"><span class="t-corpo">Fio no topo<br><span class="t-legenda muted">o agora e o que vem, na cortina e na tela bloqueada, sem som</span></span>${tog(S.cfg.avisos.topo !== false, 'celTopo', '', 'Fio no topo')}</div>` : ''); }
+const celPergunta = () => { if (!celVale() || mget('fio.celChamei')) return false; const e = celEstado(); return !(e.notificar && e.hora && e.bateria) || !!V.celFolha; };
+const vCelPergunta = () => `<div class="veu nv-veu" data-a="celPronto"><div class="folha nv-folha u-col u-gap-3" role="dialog" aria-label="Liberar os avisos"><h2 class="t-titulo u-m-0">Deixa eu te chamar?</h2><p class="nv-fala u-m-0">até com o celular bloqueado. poucos e certeiros.</p>${celLinhas(false)}<button type="button" class="nv-btn nv-btn-principal" data-a="celPronto">Pronto</button></div></div>`;
 if (rcLimpa()) salvarCfg(); render(true); alarmeDoTimer();
 // Chegou versão nova enquanto o app tava aberto (quem avisa é a página do app instalado). Um aviso só, e nunca por cima do que tu tá fazendo: sem o toque, ela entra sozinha na próxima abertura.
 let versaoNova = false;
 window.addEventListener('fio:nova', () => { versaoNova = true; });
 function avisaVersao() { if (!versaoNova || !S.pronto || document.hidden || V.capTexto || document.querySelector('.abre, #camada .veu, #camada .folha') || (V.toast && V.toast.ate > Date.now())) return; versaoNova = false; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: Date.now() + 9000 }; V.desfazerFn = () => location.reload(); render(true); }
-setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); }, 1000);
+setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); celDia(); }, 1000);
+if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:volta', () => { V.cel = null; celFila(); celPlano(true); render(false); });
+  window.addEventListener('fio:abre', (ev) => { celFila(); const pid = ev.detail && ev.detail.p; if (!S.pronto) return; V.item = null; V.resp = null; if (S.aba !== 'hoje') trocaTela('hoje'); V.deckId = pid && M.passosDoDia(S.eventos, agora()).some((p) => p.id === pid && p.estado === 'pendente') ? pid : null; render(true); window.scrollTo(0, 0); });
+  celFila(); celPlano(true); }
 }

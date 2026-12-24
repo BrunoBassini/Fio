@@ -1,11 +1,12 @@
 // fio: abre na hora, com ou sem internet. O app sai sempre da cópia guardada no celular, inteira de uma versão só.
 // Versão nova: baixa tudo por trás (ou tudo, ou nada) e troca de uma vez; a página avisa, e ela vale na próxima abertura.
-const VERSAO = 'fio-20261223-1849';
+const VERSAO = 'fio-20261224-0110';
 const ARQUIVOS = [
   './',
   './index.html',
   './manifest.webmanifest',
   './app/abre.js',
+  './app/avisos.js',
   './app/emojis.js',
   './app/inteligencia.js',
   './app/motor.js',

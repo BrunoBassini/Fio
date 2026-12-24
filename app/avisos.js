@@ -1,0 +1,56 @@
+/* fio — o que o app do celular precisa saber pra te chamar com a tela bloqueada.
+   Só lê o motor e devolve uma lista pronta: as fotos dos próximos dias (pro fio do topo) e o que toca, com hora, texto e botões.
+   O celular não decide nada: ele toca o que tá aqui e devolve o que tu respondeu (telas.js, "O fio no celular"). */
+(function (raiz) {
+  const MIN = 60000, DIAS = 8, MAX = 160;
+  const corta = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/[\s,.;:]+$/, '') + '…' : s; };
+  const minus = (s) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+  // x: { emoji(p), cor(area), nome(titulo), hora(ms), temHora(p), per(pid) }
+  function plano(M, eventos, cfg, agora, x) {
+    const base = M.inicioDoDia(agora), av = cfg.avisos || {}, lim = av.limite || 8, antes = av.transicao === false ? 0 : 5, fotos = [], avisos = [], ativas = M.ativas(eventos, agora);
+    for (let n = 0; n < DIAS; n++) {
+      const d0 = base + n * M.DIA, ref = n ? d0 + 12 * M.HORA : agora, dia = M.chaveDia(ref), ancs = M.ancorasDoDia(ref, false, eventos), doDia = [];
+      const pers = new Map(M.periodos(eventos, ref, x.pers()).map((j) => [j.id, j]));
+      const ps = M.passosDoDia(eventos, ref), temKit = new Set(ps.filter((p) => /-kit$/.test(p.id)).map((p) => p.id.slice(0, -4)));
+      ps.forEach((p) => {
+        if (!p.ms) return; const kit = /-kit$/.test(p.id), anc = ancs.find((a) => a.id === (kit ? p.id.slice(0, -4) : p.id)) || null, per = !kit && pers.has(p.id) ? pers.get(p.id) : null, toque = !!per && per.comToque;
+        const estado = !n && toque && !per.encerrado && per.comecou ? 'rolando' : per && per.encerrado ? (per.deixado ? 'deixado' : 'ok') : p.estado === 'feito' ? 'ok' : p.estado === 'deixado' ? 'deixado' : 'vem';
+        const nome = corta(x.nome(kit && anc ? anc.nome : p.titulo), 40), saida = anc ? anc.ms - (anc.desloc || 0) * MIN : p.ms, longe = !!(anc && anc.desloc);
+        const comHora = kit || x.temHora(p), f = { p: p.id, d: dia, em: p.ms, ate: per ? per.fim : p.fim || p.ms + 60 * MIN, e: x.emoji(kit && anc ? { titulo: anc.nome, area: p.area, emoji: anc.emoji } : p), c: x.cor(p.area), n: nome, h: comHora ? x.hora(kit ? saida : p.ms) : '', t: per ? 'per' : kit ? 'sair' : 'foto', s: estado };
+        if (kit) f.dono = p.id.slice(0, -4); if (per && !toque) f.so = true; if (ativas.some((a) => a.pid === p.id && !a.pausada)) f.at = true;
+        f.bt = per ? (estado === 'rolando' || !toque ? { a: 'fechei', t: 'Fechei' } : { a: 'comecei', t: longe ? 'Cheguei' : 'Comecei' }) : kit ? { a: 'fiz', t: 'Saí' } : { a: 'fiz', t: 'Fiz' };
+        fotos.push(f);
+        const poe = (em, tipo, ti, tx, bts, mais) => doDia.push(Object.assign({ id: [tipo, p.id, dia, em].join('|'), em, t: tipo, p: p.id, d: dia, e: f.e, c: f.c, n: nome, ti, tx: corta(tx, 90), bts, ess: !!p.essencial }, mais || {}));
+        const DEZ = { a: 'mais10', t: '+10 min' };
+        if (per && toque) { // fim do período: só toca se ele começou
+          if (!per.encerrado) poe(per.fim, 'perfim', nome, 'era até ' + x.hora(per.fim) + '. fechou?', [{ a: 'fechei', t: 'Fechei' }, { a: 'mais30', t: 'Fico mais 30' }], estado === 'rolando' ? { ess: true } : { ess: true, ex: p.id }); }
+        if (estado !== 'vem' || !comHora) return; // já respondeu, ou não tem hora marcada: não toca
+        if (kit) { const itens = (p.kits || [p.kit]).filter((k) => cfg.kits[k]).flatMap((k) => M.kit(eventos, ref, k).itens), falta = itens.filter((i) => !i.ok).map((i) => minus(x.nome(i.nome)));
+          poe(p.ms, 'sair', nome, 'sai às ' + x.hora(saida) + (falta.length ? ' · ' + (falta.length === itens.length ? 'leva ' : 'falta ') + falta.slice(0, 4).join(', ') + (falta.length > 4 ? ' e mais ' + (falta.length - 4) : '') : itens.length ? ' · tudo separado' : ''), [{ a: 'fiz', t: 'Saí' }, DEZ]); return; }
+        if (per && !toque) return; // começa sozinho: não tem o que responder
+        if (per) { if (longe && !temKit.has(p.id) && !p.saiu && !p.adiamentos) poe(saida - antes * MIN, 'sair', nome, 'sai às ' + x.hora(saida), [{ a: 'saiu', t: 'Saí' }, DEZ]);
+          poe(p.ms, 'comeca', nome, (longe ? 'chegou? ' : '') + 'vai até ' + x.hora(per.fim), [f.bt, DEZ]); return; }
+        if (p.origem === 'ancora') { if (temKit.has(p.id)) return; // a Hora de sair já chamou
+          poe(p.adiamentos ? p.ms : saida - (longe || p.idaVolta ? antes : 0) * MIN, longe || p.idaVolta ? 'sair' : 'foto', nome, longe ? 'sai às ' + x.hora(saida) : 'às ' + x.hora(p.ms), [{ a: 'fiz', t: longe ? 'Saí' : 'Fiz' }, DEZ]); return; }
+        poe(p.ms, 'foto', nome, p.porque || (p.passo ? 'primeiro passo: ' + p.passo : 'às ' + x.hora(p.ms)), [{ a: 'fiz', t: 'Fiz' }, DEZ]);
+      });
+      M.lembretesDoDia(ref).filter((l) => l.hora && !l.vou && !M.areaPausada(l.area, d0)).forEach((l) => { const em = d0 + M.hm(l.hora) * MIN; // lembrete não tem Feito: só avisa
+        doDia.push({ id: ['lembrete', l.id, dia, em].join('|'), em, t: 'lembrete', p: 'lem-' + l.id, d: dia, e: x.emoji({ titulo: l.texto, area: l.area }), c: x.cor(l.area), n: corta(x.nome(l.texto), 40), ti: corta(x.nome(l.texto), 60), tx: 'lembrete · ' + x.hora(em), bts: [{ a: 'vi', t: 'Vi' }], ess: true }); });
+      let k = 0; doDia.sort((a, b) => a.em - b.em).forEach((a) => { const conta = a.ess || k < lim; if (!conta) return; k++; delete a.ess; if (a.em > agora) avisos.push(a); }); // o limite do dia vale; essencial, sair e lembrete chamam sempre
+    }
+    ativas.filter((a) => !a.pausada && a.plano > a.decorrido).forEach((a) => { const f = fotos.find((y) => y.p === a.pid && y.d === M.chaveDia(agora)); if (!f) return; const em = agora + a.plano - a.decorrido;
+      avisos.push({ id: ['fim', a.pid, f.d, Math.round(em / MIN)].join('|'), em, t: 'fim', p: a.pid, d: f.d, e: f.e, c: f.c, n: f.n, ti: f.n, tx: 'deu ' + Math.round(a.plano / MIN) + ' min. terminou?', bts: [{ a: 'fiz', t: 'Fiz' }, { a: 'maisTempo', t: 'Mais 10' }] }); });
+    M.timers(eventos, agora).filter((y) => !y.pausado && !y.acabou).forEach((y) => avisos.push({ id: ['timer', y.tid, y.fim].join('|'), em: y.fim, t: 'timer', p: 'timer-' + y.tid, d: M.chaveDia(agora), tid: y.tid, e: x.emoji({ titulo: y.nome }) || '', c: y.tipo === 'cozinha' ? '#E0805C' : '#8FA6D9', n: corta(x.nome(y.nome), 40), ti: corta(x.nome(y.nome), 40) + ' pronto', tx: y.tipo === 'cozinha' ? 'tira do fogo' : 'acabou agora', bts: [{ a: 'tirei', t: y.tipo === 'cozinha' ? 'Tirei' : 'Ok' }], ...(y.tipo === 'cozinha' ? { fogo: true } : {}) }));
+    avisos.sort((a, b) => a.em - b.em);
+    return { v: 1, topo: av.topo !== false, tocando: M.timers(eventos, agora).filter((y) => y.acabou).map((y) => y.tid), fotos: fotos.sort((a, b) => a.em - b.em), avisos: avisos.slice(0, MAX) };
+  }
+  const api = { plano };
+  if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FioAvisos = api;
+})(typeof window !== 'undefined' ? window : globalThis);
+// Dentro do app do Android faltam três coisas que o navegador tem: copiar, ler em voz alta e segurar a tela acesa. O celular faz no lugar.
+if (typeof window !== 'undefined' && window.FioApp) (function (A) {
+  const poe = (o, k, v) => { try { Object.defineProperty(o, k, { value: v, configurable: true }); } catch (e) {} };
+  poe(navigator, 'clipboard', { writeText: (t) => { A.copia(String(t)); return Promise.resolve(); } });
+  if (!window.speechSynthesis) { window.SpeechSynthesisUtterance = function (t) { this.text = t; }; poe(window, 'speechSynthesis', { cancel() {}, speak(u) { A.fala(String(u.text)); } }); }
+  if (!navigator.wakeLock) poe(navigator, 'wakeLock', { request: () => { A.segura(true); return Promise.resolve({ release: () => { A.segura(false); return Promise.resolve(); }, addEventListener() {} }); } });
+})(window.FioApp);
