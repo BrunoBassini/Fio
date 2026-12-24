@@ -1704,3 +1704,13 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 nav .nv-linha.linhabotao>.nv-linha-texto:has(+.nv-linha-valor){flex:none}
 nav .nv-linha.linhabotao>.nv-linha-valor{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 nav .nv-linha.linhabotao>svg{flex:none}
+/* ---------- O fio vira rede (114) ---------- */
+.rd-tras,.rd-frente{position:absolute;left:0;top:0;width:100%;height:240px;overflow:visible;pointer-events:none}.rd-frente{z-index:7}
+.varal{--rd:var(--la-foi)}.varal.no-pano{--rd:var(--progresso)}
+.rd-beira,.rd-fundo,.rd-malha{fill:none;stroke:var(--rd);stroke-linecap:round;stroke-linejoin:round}.rd-beira{stroke-width:2.6}.rd-fundo{stroke-width:2;stroke:color-mix(in srgb,var(--rd) 62%,var(--bg))}.rd-malha{stroke-width:1.2}
+.rd-pregos{fill:var(--pregador)}.rd-sol{fill:#e9b44c}.rd-lua,.rd-estrelas{fill:color-mix(in srgb,var(--ink) 78%,var(--bg))}
+.rd-ave path{fill:var(--ink)}.rd-ave .rd-asa{fill:color-mix(in srgb,var(--ink) 58%,var(--bg))}.rd-ave circle{fill:var(--bg)}.rd-ave .rd-pe{fill:none;stroke:var(--pregador);stroke-width:1.6}
+.vr-novelo .nv-novelo-gira{scale:var(--infla,1)}.vr-hora{opacity:var(--hop,1)}.varal.e-rede .vr-novelo svg{animation:none}
+.rd-colo{position:absolute;left:14%;right:14%;top:58px;height:126px;z-index:3;border:0;background:none;padding:0;cursor:pointer;border-radius:0 0 80px 80px}
+.varal{--rede:calc(min(112px,33vw - 25px) + 10px)}.vr-cena>.bloco.car-vao.is-rede{padding-top:var(--rede)}.vr-cena .jan-moldura:has(.is-rede){padding-top:var(--rede)}.jan-dentro>.bloco.car-vao.is-rede{padding-top:6px}
+.is-rede .vg-tempo{width:calc(100% - 72px)}.is-rede .vg-tempo b{min-height:62px;display:flex;align-items:center;justify-content:center}.vg-tempo b .rd-fala{display:inline-block;font-size:25px;line-height:31px;font-weight:800;color:var(--ink)}

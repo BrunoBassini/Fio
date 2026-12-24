@@ -635,14 +635,27 @@ function vCaminho(p, t) {
 // Hora vaga (104): dois pregadores vazios no fio dizem quanto tempo tem, e o cesto aparece embaixo com o que cabe.
 // Tocou numa foto, ela voa pro fio e vira a foto de agora. "Só respira" vale pro vão inteiro (guardado: abrir o app de novo não insiste).
 const livreTxt = (m) => (m < 60 ? m + ' min livres' : Math.floor(m / 60) + 'h' + (m % 60 ? String(m % 60).padStart(2, '0') : '') + (m < 120 ? ' livre' : ' livres'));
+// Só respira (114): o fio afrouxa e vira rede. Primeiro duas respiradas, depois as frases trocam devagar. Nenhuma pede nada.
+const RD_RESP = 16e3, RD_FRASE = 45e3, RD_FRASES = {
+  livre: ['hoje o fio tá frouxo.', 'aproveita o ócio.', 'não fazer nada também conta.', 'fica aí. eu seguro o fio.', 'larga o celular também.', 'rede é feita de fio, sabia?', 'sem pressa nenhuma.', 'deixa o novelo dormir.', 'o cesto espera. tu descansa.'],
+  dia: ['vai ver o céu.', 'curte teu dia.', 'pega um ventinho.'], noite: ['olha a lua.', 'a noite é tua.', 'baixa a luz. baixa o ritmo.'], folga: ['folga é folga.', 'o trabalho nem sabe que tu tá aqui.'],
+  trab: ['pausa também é trabalho.', 'água, janela, ombro solto.', 'levanta um pouco.', 'o fio espera.', 'olha pra longe um minuto.'], desc: ['descanso não precisa de motivo.', 'nada pra encaixar aqui.', 'fica aí. eu seguro o fio.', 'deixa o novelo dormir.', 'sem pressa nenhuma.'] };
+function redeFala(chave, t, tipo) {
+  if (!V.rede || V.rede.k !== chave) V.rede = { k: chave, t0: Date.now() - RD_RESP }; // abriu o app de novo: já tá descansando, não recomeça a respirada
+  const s = Date.now() - V.rede.t0, q = vrQuieto(); if (s < RD_RESP && !q) { const n = Math.floor(s / 4e3); return { n, tx: n % 2 ? 'e solta.' : 'puxa o ar…', falta: 4e3 - (s % 4e3) }; }
+  let h = 7; for (const c of chave) h = (h * 31 + c.charCodeAt(0)) >>> 0; const base = tipo === 'livre' ? RD_FRASES.livre.concat(ehNoite(t) ? RD_FRASES.noite : RD_FRASES.dia, M.excecoes(S.eventos, t).folga ? RD_FRASES.folga : []) : RD_FRASES[tipo]; // a ordem muda a cada vão, e não repete até rodar todas
+  const l = base.map((tx, i) => [Math.imul(h ^ (i * 2654435761), 1597334677) >>> 0, tx]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), i = (q ? 0 : Math.floor((s - RD_RESP) / RD_FRASE)) + Math.floor(V.rede.t0 / 6e4) % 97; return { n: 4 + i, tx: l[i % l.length], falta: RD_FRASE - ((s - RD_RESP) % RD_FRASE) };
+}
+const respirando = (t, ate) => ate > t && mget('fio.respira') === M.chaveDia(t) + '|' + ate; // tá na rede: ela dura até a hora combinada, não acaba 10 min antes
 function vVao(t, ate, o) {
-  o = o || {}; let l = lugarDeAgora(t); if (l.pausa && l.pausa < ate) { ate = l.pausa; o.ateNome = l.j.curto || l.j.nome; } else if (l.j && l.j.fim < ate) { if (l.j.fim > t + 10 * MIN) { ate = l.j.fim; o.ateNome = ''; } else l = { j: null }; } // o vão acaba quando o lugar muda; nos últimos minutos, já vale o depois
+  o = o || {}; let l = lugarDeAgora(t); if (l.pausa && l.pausa < ate) { ate = l.pausa; o.ateNome = l.j.curto || l.j.nome; } else if (l.j && l.j.fim < ate) { if (l.j.fim > t + 10 * MIN || respirando(t, l.j.fim)) { ate = l.j.fim; o.ateNome = ''; } else l = { j: null }; } // o vão acaba quando o lugar muda; nos últimos minutos, já vale o depois
   const dentro = l.j && !l.pausa, livre = Math.round((ate - Math.floor(t / MIN) * MIN) / MIN), chave = M.chaveDia(t) + '|' + ate, dep = o.ateNome ? Novelo.falaBaixa(tiraEmoji(o.ateNome).replace(/\s*\([^()]{1,24}\)\s*$/, '')).replace(/^(o|a) /, '') : '';
-  const cx = (cls, cab, sub, resto) => `<section class="bloco car-vao ${cls}" data-livre="${livre}" aria-label="Hora vaga até ${hFala(ate)}"><div class="vg-tempo"><b>${cab}</b><span>${sub}</span></div>${resto}</section>`;
-  if (M.emDescanso(t)) return cx('is-respira', 'teu descanso', 'nada pra encaixar aqui', '');
-  if (mget('fio.respira') === chave) return cx('is-respira', 'respira', 'te chamo às ' + hFala(ate) + (dep ? ', ' + esc(dep) : ''), '<div class="vg-pe"><button type="button" class="link" data-a="vaoVolta">quero uma foto</button></div>');
+  const cx = (cls, cab, sub, resto) => `<section class="bloco car-vao ${cls}" data-livre="${livre}" data-ate="${ate}" aria-label="Hora vaga até ${hFala(ate)}"><div class="vg-tempo"><b>${cab}</b><span>${sub}</span></div>${resto}</section>`;
+  const rede = (tipo, sub, pe) => { const perto = ate - t <= 5 * MIN, f = perto ? { n: 'fim', tx: 'o fio já tá esticando.', falta: 6e4 } : redeFala(chave, t, tipo); V.redeFalta = f.falta; return cx('is-respira is-rede', `<span class="rd-fala" data-n="${f.n}">${esc(f.tx)}</span>`, sub, pe); };
+  if (M.emDescanso(t)) return rede('desc', 'teu descanso, até ' + hFala(ate), '');
+  if (mget('fio.respira') === chave) return rede(l.j && l.trab ? 'trab' : 'livre', 'te chamo às ' + hFala(ate) + (dep ? ', ' + esc(dep) : ''), `<div class="vg-pe"><button type="button" class="link" data-a="vaoVolta">${opcoesDoVao(t, livre, l).length ? 'quero uma foto' : 'sair da rede'}</button></div>`);
   const cab = dentro ? 'nada marcado' : o.titulo || livreTxt(livre), sub = (dentro && !o.barra ? esc(noJan(l.j)) + ', até ' : o.titulo && !dentro ? 'nada marcado até ' : 'até ') + hFala(ate) + (dep ? '. depois, ' + esc(dep) : ''), pags = opcoesDoVao(t, livre, l), n = pags.length; // no trabalho não é "livre": só não tem nada marcado
-  if (!n) return cx('is-respira', cab, sub, `<p class="nv-fala vg-nada">${dentro && l.trab ? 'nada do trabalho esperando' : M.capturas(S.eventos, t).some((c) => M.noRadar(c, t)) ? 'nada no cesto cabe aqui' : 'nada esperando no cesto'}. respira.</p>`);
+  if (!n) return cx('is-respira', cab, sub, `<p class="nv-fala vg-nada">${dentro && l.trab ? 'nada do trabalho esperando' : M.capturas(S.eventos, t).some((c) => M.noRadar(c, t)) ? 'nada no cesto cabe aqui' : 'nada esperando no cesto'}.</p><div class="vg-pe"><button type="button" class="link" data-a="vaoRespira" data-v="${esc(chave)}">só respira</button></div>`);
   if (!V.vao || V.vao.k !== chave) V.vao = { k: chave, i: 0 }; const pag = pags[V.vao.i % n], TORTO = [-5, 3, -3], cai = V.vao.cai; V.vao.cai = false;
   const foto = (x, i) => { const nome = semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')); return `<div class="pt is-cima" style="--torto:${TORTO[i]}deg;--i:${i}"><button type="button" class="ct-foto area-${esc(x.area)}" data-a="vaoPega" data-k="${x.k}" data-v="${esc(x.v)}" aria-label="${esc(nome)}${x.pq ? ', ' + esc(x.pq) : ''}. Pendurar agora"><span class="ct-papel"><span class="vr-emo">${pegaEmoji(x.titulo) || iconeArea(x.area)}</span></span><span class="pt-tit">${esc(nome)}</span>${x.pq ? `<span class="pt-cabe">${esc(x.pq)}</span>` : ''}</button></div>`; };
   return cx(cai ? 'sobe' : '', cab, sub, `<div class="ct-cesto vg-cesto" role="group" aria-label="Cabe aqui"><div class="ct-borda" aria-hidden="true"></div><div class="ct-corpo"><div class="pt-lista" style="--por:${pag.length}">${pag.map(foto).join('')}</div></div></div>
@@ -786,14 +799,14 @@ function vHoje() {
     h += vVao(t, ate, { barra: true, ateNome: prDentro ? Novelo.falaBaixa(prDentro.titulo) : '' }).replace('class="bloco car-vao', 'class="bloco car-vao jan-livre');
   }
   else if (cedo) h += vCartao(cedo, t, { proxima: true, cedo: true, deck, agoraId: null }) + `<p class="nv-fala cedo-fala">${esc(cedoFala(t, paradas))}</p>`; // antes da primeira foto: já é o dia novo, com ela no meio
-  else if (proxDoFio && !naReta(proxDoFio) && Math.floor((saiDe(proxDoFio) - t) / MIN) >= 10) { vaoAte = proxDoFio; h += vVao(t, saiDe(proxDoFio), { ateNome: Novelo.falaBaixa(proxDoFio.titulo) }); }
+  else if (proxDoFio && !naReta(proxDoFio) && (Math.floor((saiDe(proxDoFio) - t) / MIN) >= 10 || respirando(t, saiDe(proxDoFio)))) { vaoAte = proxDoFio; h += vVao(t, saiDe(proxDoFio), { ateNome: Novelo.falaBaixa(proxDoFio.titulo) }); }
   else if (proxDoFio && naReta(proxDoFio)) h += vCartao(proxDoFio, t, { proxima: true, deck, agoraId: null }); // saída sem kit: também vira Hora de sair (antes dizia "tempo livre")
   else if (proxDoFio) { // sem tarefa agora: a frente mostra a próxima tarefa do fio (o mesmo que a Agenda mostra), com uma faixa do que você está fazendo
     h += vCartao(proxDoFio, t, { vendo: true, proxima: true, deck, faixa: 'Agora: ' + (ehTrab ? 'trabalhando' : 'tempo livre') + ' · até ' + M.fmtHora(proxDoFio.ms) });
   }
-  else if (v.livreAte && Math.floor((v.livreAte.ms - t) / MIN) >= 10) { h += vVao(t, v.livreAte.ms, { ateNome: Novelo.falaBaixa(v.livreAte.titulo || '') }); }
+  else if (v.livreAte && (Math.floor((v.livreAte.ms - t) / MIN) >= 10 || respirando(t, v.livreAte.ms))) { h += vVao(t, v.livreAte.ms, { ateNome: Novelo.falaBaixa(v.livreAte.titulo || '') }); }
   else if (v.livreAte) h += `<section class="bloco"><span class="nv-rotulo">Agora · ${esc(blA.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Tempo livre até ${M.fmtHora(v.livreAte.ms)}</h2><p class="t-corpo muted u-m-0">Depois: ${esc(v.livreAte.titulo)}. Eu te chamo.</p></section>`;
-  else if (depois && !V.fioBloco && Math.floor((Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois)) - t) / MIN) >= 10) { const ate = Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois));
+  else if (depois && !V.fioBloco && (Math.floor((Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois)) - t) / MIN) >= 10 || respirando(t, Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois))))) { const ate = Math.min(saiDe(depois), fimBl > t ? fimBl : saiDe(depois));
     if (ate === saiDe(depois)) vaoAte = depois; h += vVao(t, ate, { ateNome: ate === saiDe(depois) ? Novelo.falaBaixa(depois.titulo) : '' }); }
   else if (depois) h += `<section class="bloco bloco-agora"><span class="nv-rotulo">Agora · ${esc(blA.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado agora</h2><p class="t-corpo muted u-m-0">Segue no teu ritmo. O próximo está logo abaixo, e eu te chamo.</p></section>`;
   else if (!ehNoite(t) && inicioDaNoite(t) - t >= 10 * MIN) h += vVao(t, inicioDaNoite(t), { titulo: M.inicioDoDia(t) + 12 * 60 * MIN > t ? 'manhã livre' : 'tarde livre', ateNome: '' });
@@ -922,13 +935,14 @@ function vVaral(cena, t, o) {
     ps.splice(k, 0, { id: '~vazio', vazio: true, ms: Math.min(ref, desde), fim: prox ? prox.ms : Math.max(ref, o.ate || ref) + MIN }); c = k; }
   const iN = o.fecha ? c : o.agId && ps.some((x) => x.id === o.agId) ? ps.findIndex((x) => x.id === o.agId) : ps.reduce((r, x, k) => (x.ms <= tm ? k : r), -1);
   const j = o.per, dentro = j ? ps.map((x, k) => [x, k]).filter(([x]) => !x.vazio ? x.id === j.id || x.pai === j.id || (x.ms >= j.ini && x.ms < j.fim) : t >= j.inicioReal && t < j.fim && !o.ref).map(([, k]) => k) : [];
-  const dados = { c, t: tm, n: ps.map((x) => [Math.round(x.ms / 1000), Math.round(x.fim / 1000)]), a: iN, per: dentro.length ? [Math.round(perDesde(j, ps) / 1000), Math.min(...dentro), Math.max(...dentro), j.comToque || j.periodo ? 1 : 0] : 0, reta: o.reta ? 1 : 0, ...(o.fecha ? { fecha: 1 } : {}), ...(o.volta && c === ps.length - 1 ? { volta: 1 } : {}), ...(o.cedo && iN < 0 ? { cedo: 1 } : {}), leve: ps[c].vazio ? 1 : 0, pior: o.agId && ps[c].id === o.agId ? 1 : 0 };
-  { const e = vrEl(), W = (e && e.clientWidth) || document.documentElement.clientWidth || 412; V.noveloNoFio = !!dados.fecha || (!!dados.cedo && c < 2) || iN >= 0 && vrVe(vrXHora(dados, W, 0, Math.round(tm / 1000), iN), W); } // o novelo já diz a hora: o "agora" escrito só entra quando ele saiu da tela
+  const dados = { c, t: tm, n: ps.map((x) => [Math.round(x.ms / 1000), Math.round(x.fim / 1000)]), a: iN, per: dentro.length ? [Math.round(perDesde(j, ps) / 1000), Math.min(...dentro), Math.max(...dentro), j.comToque || j.periodo ? 1 : 0] : 0, reta: o.reta ? 1 : 0, ...(o.fecha ? { fecha: 1 } : {}), ...(o.volta && c === ps.length - 1 ? { volta: 1 } : {}), ...(o.cedo && iN < 0 ? { cedo: 1 } : {}), ...(/car-vao[^"]*is-rede/.test(cena) ? { rede: +/data-ate="(\d+)"/.exec(cena)[1] } : {}), leve: ps[c].vazio ? 1 : 0, pior: o.agId && ps[c].id === o.agId ? 1 : 0 };
+  { const e = vrEl(), W = (e && e.clientWidth) || document.documentElement.clientWidth || 412; V.noveloNoFio = !!dados.fecha || !!dados.rede || (!!dados.cedo && c < 2) || iN >= 0 && vrVe(vrXHora(dados, W, 0, Math.round(tm / 1000), iN), W); } // o novelo já diz a hora: o "agora" escrito só entra quando ele saiu da tela
   V.vrDeck = ps.filter((x) => !x.vazio).map((x) => x.id);
-  return `<div class="varal ${o.reta ? 'is-reta' : ''} ${/car-vao[^"]*is-respira/.test(cena) ? 'respira' : ''} ${dentro.includes(c) ? 'no-pano' : ''} ${o.fecha ? 'is-fecho' : ''}" id="varal" data-centro="${esc(ps[c].id)}" data-ms="${ps[c].ms}" data-varal='${JSON.stringify(dados)}'>
-    <svg class="vr-svg" aria-hidden="true"><path class="vr-pano"/><g class="vr-dobras"></g>${['vem', 'foi', 'dentro'].map((e) => Novelo.la(e, '', { attrs: `data-l="${e}"` })).join('')}</svg>
+  return `<div class="varal ${o.reta ? 'is-reta' : ''} ${/car-vao[^"]*is-respira/.test(cena) ? 'respira' : ''} ${dados.rede ? 'e-rede' : ''} ${dentro.includes(c) ? 'no-pano' : ''} ${o.fecha ? 'is-fecho' : ''}" id="varal" data-centro="${esc(ps[c].id)}" data-ms="${ps[c].ms}" data-varal='${JSON.stringify(dados)}'>
+    <svg class="rd-tras" aria-hidden="true"></svg><svg class="vr-svg" aria-hidden="true"><path class="vr-pano"/><g class="vr-dobras"></g>${['vem', 'foi', 'dentro'].map((e) => Novelo.la(e, '', { attrs: `data-l="${e}"` })).join('')}</svg>
     ${/vg-cesto/.test(cena) ? '<i class="vr-prend vr-vago" data-lado="-1" aria-hidden="true"></i><i class="vr-prend vr-vago" data-lado="1" aria-hidden="true"></i>' : ''}<div class="vr-fotos">${ps.map((x, i) => (x.vazio || Math.abs(i - c) > (o.fecha ? 4 : 3) ? '' : vrMini(x, i))).join('')}</div>
-    ${iN >= 0 || dados.cedo ? `<button class="vr-novelo" data-a="deckAgora" data-segurar="atrito" data-segurar-ms="600" aria-label="Agora, ${M.fmtHora(tm)}${o.agId && ps[c].id !== o.agId ? '. Voltar pro agora' : ''}"><span class="nv-novelo-gira">${NOVELO_SVG}</span><span class="vr-hora nv-num">${M.fmtHora(tm)}</span></button>` : ''}
+    ${iN >= 0 || dados.cedo ? `<button class="vr-novelo" data-a="${dados.rede ? 'redeEmpurra' : 'deckAgora'}" data-segurar="atrito" data-segurar-ms="600" aria-label="Agora, ${M.fmtHora(tm)}${o.agId && ps[c].id !== o.agId ? '. Voltar pro agora' : ''}"><span class="nv-novelo-gira">${NOVELO_SVG}</span><span class="vr-hora nv-num">${M.fmtHora(tm)}</span></button>` : ''}
+    <svg class="rd-frente" aria-hidden="true"></svg>${dados.rede ? '<button type="button" class="rd-colo" data-a="redeEmpurra" aria-label="Empurrar a rede"></button>' : ''}
     <div class="vr-cena">${cena}</div></div>`;
 }
 // Setas do topo: de bloco em bloco (de foto em foto é arrastar)
@@ -3905,8 +3919,9 @@ document.addEventListener('click', (ev) => {
         agir(k === 'meta' ? 'Pendurada, só hoje.' : k === 'data' ? 'Adiantou: pendurada hoje.' : 'Pendurada.', 'Desfazer', () => {
           if (k === 'meta') { emitir('passo.mudado', { pid: id, de: 'extra-' + dia, para: dia }); emitir('passo.hoje', { dia, pid: id, muda: { hora: hhmm(h), bloco: M.blocoDaHora(h).id } }); return; } // mais uma vez, só hoje: a Rotina não muda e o feito conta pra meta
           if (c.prazo !== null) emitir('captura.editada', { cid: id, titulo: c.titulo, area: c.area, prazo: M.inicioDoDia(h), hora: null }); emitir('captura.puxada', { cid: id }); }); }); },
-    vaoRespira: () => { mset('fio.respira', el.dataset.v); render(true); },
-    vaoVolta: () => { mset('fio.respira', ''); render(true); },
+    vaoRespira: () => { V.rede = { k: el.dataset.v, t0: Date.now() }; VR.bx = 0; VR.bv = 0.55; mset('fio.respira', el.dataset.v); vibrar([8, 60, 8]); render(true); },
+    vaoVolta: () => { V.rede = null; mset('fio.respira', ''); if (V.vao) V.vao.cai = true; render(true); },
+    redeEmpurra: () => redeEmpurra(ev.clientX),
     pendAbrir: () => { V.pend = V.pend === el.dataset.v ? null : el.dataset.v; render(true); },
     passouFiz: () => { const pid = el.dataset.p; vibrar(12); V.pend = null; agir('Anotado: feito.', 'Desfazer', () => emitir('passo.feito', { pid })); },
     passouNao: () => { const pid = el.dataset.p; V.pend = null; agir('Tudo bem. Segue o dia.', 'Desfazer', () => emitir('passo.deixado', { pid })); },
@@ -4097,7 +4112,7 @@ function rtEntra(dir) { // trocou de dia: o varal novo corre pra dentro e assent
 // ---------- O varal em movimento ----------
 // VR.f é o quanto a vista tá deslocada da foto do meio (0 = no lugar; 1 = já na próxima). Tudo (fio, fotos, novelo, pano) sai dele.
 // Parado, não gasta nada: o quadro a quadro só roda enquanto algo se mexe.
-const VR = { f: 0, vf: 0, ang: 0, vang: 0, raf: 0, ult: 0, soltaEm: 0, feitoAte: 0, antes: null, fant: [], dedo: null };
+const VR = { f: 0, vf: 0, ang: 0, vang: 0, raf: 0, ult: 0, soltaEm: 0, feitoAte: 0, antes: null, fant: [], dedo: null, ro: 0, vro: 0, redeDe: 0, bx: 0.2, bv: 0, ten: 0, seg: 0, ave: null, visto: null };
 const vrLim = (v, a, b) => Math.max(a, Math.min(b, v)), vrMix = (a, b, k) => a + (b - a) * k, vrSuave = (k) => { k = vrLim(k, 0, 1); return k * k * (3 - 2 * k); };
 const vrQuieto = () => !!(window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches), vrEl = () => document.getElementById('varal');
 const vrDados = (el) => { if (el._txt !== el.dataset.varal) { el._txt = el.dataset.varal; try { el._d = JSON.parse(el._txt); } catch (e) { el._d = null; } } return el._d; };
@@ -4108,21 +4123,25 @@ const vrXFecho = (W, d) => W - 42 + d * Math.min(80, (W - 74) / 4.3);
 function vrXHora(D, W, f, h, i) { const it = D.n[i]; if (!it) return -40; const pe = Math.min(360, W - 76) * 0.36, pr = D.n[i + 1], fim = pr && pr[0] > it[0] ? Math.min(it[1], pr[0]) : it[1], d = i - D.c - f, e = 1 - vrSuave(Math.abs(d) * 1.15), m = vrMix(14, pe, e), c = vrX(W, d), p = (h - it[0]) / Math.max(60, fim - it[0]);
   if (p <= 1 || (i === D.a && D.pior) || !pr) return c + vrMix(-m, m, vrLim(p, 0, 1)); return vrMix(c + m, vrX(W, d + 1) - 12, vrLim((h - fim) / Math.max(60, pr[0] - fim), 0, 1)); }
 const vrVe = (x, W) => x >= -24 && x <= W + 24; // o novelo tá na tela?
-function vrPinta() {
+function vrPinta(so) { // so: parado na rede, só ela e o novelo mexem
   const el = vrEl(), D = el && vrDados(el); if (!D) return; const W = el.clientWidth; if (!W) return;
   const peca = el.querySelector('.vr-peca'), cena = el.querySelector('.vr-cena'), cw = Math.min(360, W - 76), lado = W / 2 - 27, f = VR.f, pe = cw * 0.36, k0 = Math.abs(f);
   const junta = D.fecha ? (f < 0 && D.c ? 1 + f : 1) : D.volta ? vrLim(f, 0, 1) : 0, solto = D.fecha ? vrSuave(k0) : vrSuave(1 - junta); // junta: 1 = dia fechado, 0 = na última foto. Os dois lados da troca usam a mesma conta, então nada pula
   const X0 = (d) => W / 2 + Math.sign(d) * (Math.abs(d) < 1 ? lado * Math.abs(d) : lado + (Math.abs(d) - 1) * 66), X = D.fecha || junta ? (d) => vrMix(vrXFecho(W, d), X0(d), solto) : X0;
   let peso = 1 - 0.45 * vrSuave(Math.min(k0, 1 - Math.min(1, k0)) * 2); if (D.leve || junta) peso = vrMix(0.42, peso, D.leve ? vrSuave(k0) : solto); if (D.reta) peso = vrMix(0.08, peso, vrSuave(k0)); // foto pesa; fio vazio quase não; hora de sair, esticado
   const Y = (x) => { const k = Math.abs(x - W / 2); return 44 + (28 * (1 - vrSuave((k - pe) / (W / 2 - pe + 14))) + (k < pe ? 5 * (1 - (k / pe) ** 2) : 0)) * peso; };
-  const linha = (a, b) => { let q = ''; const n = 40; for (let i = 0; i <= n; i++) { const x = vrMix(a, b, i / n); q += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + Y(x).toFixed(1); } return q; };
+  const G = D.rede || VR.ro > 0 ? redeForma(D, W, X((D.rede ? 0 : VR.redeDe) - f), pe, Y, Math.abs((D.rede ? 0 : VR.redeDe) - f)) : null, ro = G ? vrLim(G.ro, 0, 1) : 0;
+  const linha = (a, b) => { let q = ''; const n = G ? 64 : 40; for (let i = 0; i <= n; i++) { const x = vrMix(a, b, i / n), p = G ? G.P(x) : [x, Y(x)]; q += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return q; };
   const xHora = (h, i) => vrXHora(D, W, f, h, i);
   const hs = Math.round(D.t / 1000), xUlt = () => vrXHora({ ...D, n: D.fecha ? D.n.slice(0, D.c) : D.n }, W, f, hs, D.fecha ? D.c - 1 : D.a);
-  const xn = D.fecha && f >= 0 ? X(-f) : D.fecha || junta ? vrMix(D.fecha && !D.c ? X(-f) : xUlt(), X(1 - junta), vrSuave(junta)) : D.cedo ? X(-1 - D.c - f) + 12 * (1 - vrSuave(k0)) : D.a >= 0 ? xHora(Math.round(D.t / 1000), D.a) : -40, fim = Math.min(xn, W + 12);
+  const xn = D.fecha && f >= 0 ? X(-f) : D.fecha || junta ? vrMix(D.fecha && !D.c ? X(-f) : xUlt(), X(1 - junta), vrSuave(junta)) : D.cedo ? X(-1 - D.c - f) + 12 * (1 - vrSuave(k0)) : D.a >= 0 ? xHora(Math.round(D.t / 1000), D.a) : -40, fim = Math.min(G ? vrMix(xn, G.R, ro) : xn, W + 12);
   const xs = D.per && D.a >= 0 ? xHora(D.per[0], Math.max(0, D.n.reduce((r, it, i) => (it[0] <= D.per[0] ? i : r), 0))) : 1e9, corte = D.per ? vrLim(xs, -12, fim) : fim, noPer = D.per && D.a >= D.per[1] && D.a <= D.per[2];
-  const poe = (k, d) => el.querySelectorAll('[data-l="' + k + '"]').forEach((q) => q.setAttribute('d', d));
-  poe('vem', D.fecha && k0 < 0.02 ? '' : linha(vrLim(xn, -12, W + 12), D.fecha || junta ? vrMix(vrLim(xn, -12, W + 12), W + 12, solto) : W + 12)); poe('foi', fim > -12 ? linha(-12, noPer ? corte : fim) : ''); poe('dentro', noPer && fim > corte + 1 ? linha(corte, fim) : '');
-  const nov = el.querySelector('.vr-novelo'); if (nov) { nov.style.transform = `translate(${xn.toFixed(1)}px,${(Y(xn) - 3).toFixed(1)}px)`; nov.style.visibility = vrVe(xn, W) ? '' : 'hidden'; nov.style.setProperty('--gira', (xn * 2.4).toFixed(0) + 'deg'); nov.style.setProperty('--hx', vrLim(0, 30 - xn, W - 30 - xn).toFixed(1) + 'px'); }
+  const poe = (k, d) => el.querySelectorAll('[data-l="' + k + '"]').forEach((q) => { if (q.getAttribute('d') !== d) q.setAttribute('d', d); });
+  poe('vem', D.fecha && k0 < 0.02 ? '' : linha(vrLim(G ? fim : xn, -12, W + 12), D.fecha || junta ? vrMix(vrLim(xn, -12, W + 12), W + 12, solto) : W + 12)); poe('foi', fim > -12 ? linha(-12, noPer ? corte : fim) : ''); poe('dentro', noPer && fim > corte + 1 ? linha(corte, fim) : '');
+  const nov = el.querySelector('.vr-novelo'), nx = G ? vrMix(xn, G.nx, ro) : xn, ny = G ? vrMix(Y(xn) - 3, G.ny, ro) : Y(xn) - 3;
+  if (nov && so) { nov.style.transform = `translate(${nx.toFixed(1)}px,${ny.toFixed(1)}px)`; const g = nov.firstElementChild; g.style.transform = `rotate(${(nx * 2.4).toFixed(1)}deg)`; g.style.scale = G.infla.toFixed(3); } // balançando, só o que muda
+  else if (nov) { { const g = nov.firstElementChild; g.style.transform = ''; g.style.scale = ''; } nov.style.transform = `translate(${nx.toFixed(1)}px,${ny.toFixed(1)}px)`; nov.style.visibility = vrVe(nx, W) ? '' : 'hidden'; nov.style.setProperty('--gira', G ? (nx * 2.4).toFixed(1) + 'deg' : (nx * 2.4).toFixed(0) + 'deg'); nov.style.setProperty('--hx', vrLim(0, 30 - nx, W - 30 - nx).toFixed(1) + 'px'); nov.style.setProperty('--infla', G ? vrMix(1, G.infla, ro).toFixed(3) : 1); nov.style.setProperty('--hop', G ? (1 - vrSuave(ro * 1.6)).toFixed(2) : 1); }
+  redeTraca(el, W, D, G, ro); if (so) return;
   // fotos dos lados
   const grande = (k) => 1 - vrSuave((k - 0.46) / 0.08), tam = (k) => 1 - vrSuave(k), temGrande = new Set(VR.fant.map((g) => g.d)); if (peca) temGrande.add(0);
   el.querySelectorAll('.vr-fotos>.vr-mini').forEach((m) => { const r = +m.dataset.i - D.c, d = r - f, k = Math.abs(d), g = temGrande.has(r) ? grande(k) : 0, x = X(d); m.style.transform = `translate(${x.toFixed(1)}px,${Y(x).toFixed(1)}px) rotate(${(VR.ang * 1.6 + (+m.dataset.i % 2 ? -3 : 3)).toFixed(2)}deg) scale(${(temGrande.has(r) ? vrMix(1, 3.4, tam(k)) : 1).toFixed(3)})`; m.style.opacity = r === 0 && !peca ? 0 : (1 - g).toFixed(3); m.style.visibility = g > 0.98 || k > (D.fecha || junta ? vrMix(4.6, 1.9, solto) : 1.9) ? 'hidden' : ''; m.style.zIndex = temGrande.has(r) && k < 0.5 ? 5 : 1; });
@@ -4138,13 +4157,54 @@ function vrPinta() {
   pano.setAttribute('d', ''); dob.innerHTML = '';
 }
 function vrQuadro(ag) {
-  const dt = Math.min(0.034, (ag - VR.ult) / 1000 || 0.016); VR.ult = ag;
+  if (VR.leve && !VR.dedo && ag - VR.ult < (Math.abs(VR.bv) < 0.25 && !(VR.ave && VR.ave.voa && VR.ave.p > 0) ? 46 : 30)) { VR.raf = requestAnimationFrame(vrQuadro); return; } // na rede, 20 a 30 quadros por segundo bastam: poupa bateria
+  const dt = Math.min(VR.leve ? 0.06 : 0.034, (ag - VR.ult) / 1000 || 0.016); VR.ult = ag;
   if (!VR.dedo && Date.now() >= VR.soltaEm) { const ac = -VR.f * 170 - VR.vf * 23; VR.vf += ac * dt; VR.f += VR.vf * dt; if (Math.abs(VR.f) < 0.0012 && Math.abs(VR.vf) < 0.01) { VR.f = 0; VR.vf = 0; } }
+  const viva = redePasso(dt);
   VR.vang += (-VR.ang * 70 - VR.vang * 4.6 - VR.vf * 46) * dt; VR.ang = vrLim(VR.ang + VR.vang * dt, -8, 8);
   if (!VR.dedo && !VR.f && VR.fant.length) vrLimpa();
-  vrPinta();
-  const parou = !VR.dedo && !VR.f && Math.abs(VR.ang) < 0.03 && Math.abs(VR.vang) < 0.06; if (parou) { VR.ang = 0; VR.vang = 0; VR.raf = 0; vrPinta(); return; }
+  const parou = !VR.dedo && !VR.f && Math.abs(VR.ang) < 0.03 && Math.abs(VR.vang) < 0.06; if (parou && viva) { VR.ang = 0; VR.vang = 0; } vrPinta(parou && viva && VR.leve); VR.leve = parou && viva;
+  if (parou && !viva) { VR.ang = 0; VR.vang = 0; VR.raf = 0; vrPinta(); return; }
   VR.raf = requestAnimationFrame(vrQuadro);
+}
+// ---------- O fio vira rede (114) ----------
+// É o mesmo fio: entre os dois pregadores ele cede, abre a malha, e o novelo desce pra dentro. ro vai de 0 (fio) a 1 (rede); puxou o fio de lado, a rede fecha e volta a ser fio.
+function redeForma(D, W, cx, hw, Y, longe) {
+  const ro = VR.ro * (1 - vrSuave(longe * 1.6)), L = cx - hw, R = cx + hw, ar = vrQuieto() ? 0.5 : (1 - Math.cos((Date.now() - (V.rede ? V.rede.t0 : 0)) / 8e3 * 2 * Math.PI)) / 2, f = vrMix(Math.min(112, hw * 0.92) + ar * 6, 24, vrSuave(VR.ten)), b = VR.bx * hw * 0.38, a = VR.ave, dip = a ? 5 * a.peso : 0, k01 = vrLim(ro, 0, 1.15);
+  const ponto = (k, ff, bb) => { const q = 4 * k * (1 - k), x = vrMix(L, R, k); return [x + bb * q * k01, vrMix(Y(x), 60 + ff * q, k01)]; };
+  const P = (x) => { if (x > L && x < R) return ponto((x - L) / (R - L), f, b); const e = x <= L ? L : R, vao = Math.max(40, x <= L ? L - 24 : W - 24 - R); return [x, vrMix(Y(x), 44 + 16 * vrSuave(1 - Math.abs(x - e) / vao), k01) + (dip ? dip * Math.exp(-(((x - a.x) / 20) ** 2)) : 0)]; };
+  const cabe = Math.min(24, f * 0.24); return { ro, L, R, f, b, P, ponto, nx: cx + b * 0.92, ny: 60 + f - cabe - 3, infla: (cabe / 16) * (1 + ar * 0.1) };
+}
+const RD_AVE = '<g class="rd-ave"><path d="M-13 -9C-9 -17 3 -18 8 -11C12 -12 14 -9 18 -9C14 -6 12 -6 9 -4C4 2 -7 1 -12 -4L-22 -3C-20 -7 -17 -9 -13 -9Z"/><path class="rd-asa" d="M-9 -9C-6 -14 2 -13 4 -8C0 -3 -7 -4 -9 -9Z"/><circle cx="8" cy="-10" r="1.3"/><path class="rd-pe" d="M-3 0V4M2 0V4"/></g>';
+const RD_ASTRO = '<g class="rd-ceu"><g class="rd-estrelas"><circle cx="-128" cy="22" r="1.5"/><circle cx="-74" cy="6" r="1.1"/><circle cx="-18" cy="24" r="1.4"/><circle cx="52" cy="4" r="1.1"/><circle cx="116" cy="26" r="1.6"/></g><circle class="rd-sol" r="13"/><path class="rd-lua" d="M5 -12A12.500 12.500 0 1 0 12 6A10 10 0 0 1 5 -12Z"/></g><path class="rd-fundo"/>';
+function redeTraca(el, W, D, G, ro) {
+  const tras = el.querySelector('.rd-tras'), fr = el.querySelector('.rd-frente'); if (!tras || !fr) return; if (!G || ro < 0.004) { if (tras.firstChild) { tras.textContent = ''; fr.textContent = ''; } return; }
+  if (!tras.firstChild) tras.innerHTML = RD_ASTRO; if (!fr.firstChild) fr.innerHTML = '<path class="rd-malha"/><path class="rd-beira"/><path class="rd-pregos"/>' + RD_AVE;
+  const q = (s) => el.querySelector(s), at = (s, k, v) => { const e = q(s); if (e.getAttribute(k) !== v) e.setAttribute(k, v); }, es = (s, k, v) => { const e = q(s), n = String(v); if (e['_' + k] !== n) { e['_' + k] = n; e.style[k] = n; } }, abre = vrSuave((ro - 0.35) / 0.65) * (1 - 0.8 * vrSuave(VR.ten)), curva = (ff, bb) => { let d = ''; for (let i = 0; i <= 30; i++) { const p = G.ponto(i / 30, ff, bb); d += (i ? 'L' : 'M') + p[0].toFixed(1) + ' ' + p[1].toFixed(1); } return d; }, h1 = G.f - G.f * 0.41 * abre, h2 = G.f - G.f * 0.5 * abre;
+  at('.rd-beira', 'd', curva(h1, G.b * vrMix(1, 0.8, abre))); at('.rd-fundo', 'd', curva(h2, G.b * vrMix(1, 0.55, abre))); let m = ''; const n = W < 350 ? 14 : 18, xy = (p) => p[0].toFixed(1) + ' ' + p[1].toFixed(1);
+  for (let i = 2; i <= n - 2; i++) { const k = i / n, p = xy(G.ponto(k, h1, G.b * 0.8)); m += 'M' + xy(G.ponto(k + 0.8 / n, G.f, G.b)) + 'L' + p + 'L' + xy(G.ponto(k - 0.8 / n, G.f, G.b)); } at('.rd-malha', 'd', m); es('.rd-malha', 'opacity', (abre * 0.55).toFixed(2));
+  const yp = G.P(G.L)[1], prego = (x) => `M${(x - 4.5).toFixed(1)} ${(yp - 12).toFixed(1)}h9v24h-9z`; at('.rd-pregos', 'd', prego(G.L) + prego(G.R)); { const o = vrSuave(ro * 3).toFixed(2); if (fr.style.opacity !== o) fr.style.opacity = tras.style.opacity = o; }
+  const H = new Date(D.t), h = H.getHours() + H.getMinutes() / 60, dia = h >= 5.5 && h < 18.5, v = dia ? (h - 5.5) / 13 : ((h - 18.5 + 24) % 24) / 11, cx = (G.L + G.R) / 2, ax = cx + vrMix(-1, 1, v) * (W / 2 - 42), ay = 48 - 34 * 4 * v * (1 - v) + (1 - ro) * 24, forca = Math.max(0.35, Math.min(1, v * 9, (1 - v) * 9)); // o sol e a lua andam na hora de verdade
+  const onde = `translate(${ax.toFixed(1)} ${ay.toFixed(1)})`; at('.rd-sol', 'transform', onde); at('.rd-lua', 'transform', onde); at('.rd-estrelas', 'transform', `translate(${cx.toFixed(1)} 0)`); es('.rd-sol', 'opacity', dia ? forca : 0); es('.rd-lua', 'opacity', dia ? 0 : forca); es('.rd-estrelas', 'opacity', dia ? 0 : (0.6 + 0.3 * Math.sin(VR.seg * 1.7)).toFixed(1));
+  const a = VR.ave, av = q('.rd-ave'); if (!a || a.p <= 0) { if (av.style.display !== 'none') av.style.display = 'none'; return; } if (av.style.display) av.style.display = ''; const py = G.P(a.x)[1] - 4, x = vrMix(a.indo ? a.x - a.l * -70 : a.x + a.l * -90, a.x, a.p), y = vrMix(a.indo ? -34 : -52, py, a.p);
+  av.setAttribute('transform', `translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${(a.l < 0 ? 0.95 : -0.95)} .95) rotate(${a.voa ? -10 : a.bica ? 16 : 0})`); av.style.opacity = vrLim(a.p * 4, 0, 1).toFixed(2); at('.rd-asa', 'transform', a.voa ? 'translate(0 -9) scale(1 ' + (Math.sin(VR.seg * 26) * 1.6).toFixed(2) + ') translate(0 9)' : '');
+}
+// Um passo da rede: abre ou fecha, balança, estica quando a próxima foto tá chegando, e às vezes chega um passarinho. Devolve se ainda tem o que mexer.
+function redePasso(dt) {
+  const el = vrEl(), D = el && vrDados(el); if (!D) { VR.ro = 0; VR.redeDe = 0; return false; } VR.seg += dt;
+  if (D.rede) { VR.vro += ((1 - VR.ro) * 38 - VR.vro * 7.5) * dt; VR.ro += VR.vro * dt; VR.ten += (vrLim(1 - (D.rede - D.t) / (5 * MIN), 0, 1) - VR.ten) * Math.min(1, dt * 0.9); }
+  else if (VR.redeDe) { if (!VR.f && !VR.dedo) { VR.redeDe = 0; VR.ro = 0; } } else if (VR.ro > 0) { VR.ro = Math.max(0, VR.ro - dt / 0.38); VR.vro = 0; }
+  if (!D.rede && VR.ro <= 0) { VR.ave = null; VR.ten = 0; return false; }
+  VR.bv += (-VR.bx * 1.9 - VR.bv * 0.1 + 0.026 * Math.cos(VR.seg * 1.378)) * dt; VR.bx = vrLim(VR.bx + VR.bv * dt, -1, 1); // nunca para de vez
+  const W = el.clientWidth, L = W / 2 - Math.min(360, W - 76) * 0.36, s = VR.seg; let a = VR.ave; if (!a) { const l = Math.random() < 0.6 ? -1 : 1, x = Math.max(52, (L + 42) / 2); a = VR.ave = { l, x: l < 0 ? x : W - x, em: s + (VR.jaVeio ? 50 : 18) + Math.random() * (VR.jaVeio ? 60 : 8), p: 0, peso: 0 }; VR.jaVeio = true; a.vai = a.em + 9 + Math.random() * 8; }
+  if (s > a.vai + 1.6 || !D.rede) VR.ave = null; else { a.indo = s < a.vai; a.p = a.indo ? vrSuave((s - a.em) / 2) : 1 - vrSuave((s - a.vai) / 1.6); a.voa = a.p < 0.985; a.peso = a.voa ? a.peso * (1 - Math.min(1, dt * 7)) : a.peso + (1 - a.peso) * Math.min(1, dt * 9); a.bica = !a.voa && Math.sin(s * 2.3 + a.em) > 0.93; }
+  return true;
+}
+function redeEmpurra(x) { const el = vrEl(); if (!el || vrQuieto()) return; const r = el.getBoundingClientRect(); vibrar(8); VR.bv = vrLim(VR.bv + (x && x > r.left + r.width / 2 ? -1 : 1) * 1.15, -1.7, 1.7); if (VR.ave && VR.ave.indo && VR.ave.p > 0) VR.ave.vai = VR.seg; vrAnda(); } // empurrou: o passarinho se manda
+// As frases trocam sozinhas: a que sai some, a que entra sobe devagar. Entre uma e outra, um relógio só.
+function redeTroca(el, D) {
+  clearTimeout(V.redeT); const f = el.querySelector('.rd-fala'); if (!D.rede || !f) { V.redeN = null; return; } V.redeT = setTimeout(() => render(false), Math.max(60, (V.redeFalta || 6e4) + 30)); if (V.redeN === f.dataset.n + f.textContent) return; V.redeN = f.dataset.n + f.textContent;
+  if (f.getAnimations) f.getAnimations().forEach((x) => x.cancel()); rtAnima(f, [{ opacity: 0, transform: 'translateY(7px)' }, { opacity: 1, transform: 'none' }], { duration: 900, easing: 'ease-out', fill: 'backwards' }); if (V.redeFalta > 1800) rtAnima(f, [{ opacity: 1 }, { opacity: 0 }], { duration: 700, delay: V.redeFalta - 700, easing: 'ease-in', fill: 'forwards' });
 }
 const vrAnda = () => { if (VR.raf) return; VR.ult = performance.now(); VR.raf = requestAnimationFrame(vrQuadro); };
 function vrEmpurra(v) { if (vrQuieto() || !vrEl()) return; VR.vang += v; vrAnda(); } // um tranco no fio: a foto balança e para
@@ -4164,11 +4224,12 @@ function vrAntes(tela) {
   if (esc(el.dataset.centro) === m[1] || V.vgPousa) return; const q = el.querySelector('.vr-peca'); VR.antes = { id: el.dataset.centro, ms: +el.dataset.ms, q: q ? q.cloneNode(true) : null, alt: el.querySelector('.vr-cena').offsetHeight };
 }
 function vrDepois() {
-  const el = vrEl(); if (!el) { if (VR.fant.length) vrLimpa(); return; }
-  const a = VR.antes; VR.antes = null;
-  if (a) { const D = vrDados(el), m = [...el.querySelectorAll('.vr-mini')].find((x) => x.dataset.v === a.id), r = m ? +m.dataset.i - D.c : a.ms < +el.dataset.ms ? -1 : 1, d = Math.sign(r) || -1; vrLimpa();
+  const el = vrEl(); if (!el) { if (VR.fant.length) vrLimpa(); VR.visto = null; VR.ro = 0; VR.redeDe = 0; clearTimeout(V.redeT); return; }
+  const a = VR.antes, Dr = vrDados(el) || {}, era = VR.visto; VR.antes = null; VR.visto = { c: el.dataset.centro, rede: !!Dr.rede }; if (Dr.rede) VR.redeDe = 0;
+  if (Dr.rede && (!era || (!era.rede && era.c !== el.dataset.centro))) { VR.ro = era || vrQuieto() ? 1 : 0.6; VR.vro = 0; VR.ten = vrLim(1 - (Dr.rede - Dr.t) / (5 * MIN), 0, 1); } // abriu o app ou voltou pro agora: já é rede. Do cesto pra rede, o fio cede na tua frente
+  if (a) { const D = vrDados(el), m = [...el.querySelectorAll('.vr-mini')].find((x) => x.dataset.v === a.id), r = m ? +m.dataset.i - D.c : a.ms < +el.dataset.ms ? -1 : 1, d = Math.sign(r) || -1; vrLimpa(); if (era && era.rede && !Dr.rede) VR.redeDe = d;
     if (vrQuieto()) { VR.f = 0; VR.vf = 0; } else { VR.f = vrLim(VR.f + d, -1.3, 1.3); if (a.q) { a.q.style.cssText = ''; vrFantasma(a.q, d); } VR.soltaEm = VR.feitoAte > Date.now() ? VR.feitoAte : 0; VR.feitoAte = 0; vrAnda(); } }
-  vrPinta();
+  if (vrQuieto()) { VR.ro = Dr.rede ? 1 : 0; VR.redeDe = 0; VR.bx = 0; } VR.leve = false; vrPinta(); redeTroca(el, Dr); if ((Dr.rede || VR.ro > 0) && !vrQuieto()) vrAnda();
 }
 // ---------- Teclado aberto (105) ----------
 // A folha sobe e encosta no teclado, e a foto encolhe enquanto se digita: nome, dia, hora e o botão ficam à vista.
