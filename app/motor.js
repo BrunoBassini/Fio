@@ -6,7 +6,9 @@
    REGRAS   = barramento: olham os eventos e geram novos eventos */
 (function (raiz) {
   'use strict';
-  const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA, VIRADA = 5 * HORA;
+  const MIN = 60000, HORA = 60 * MIN, DIA = 24 * HORA, VIRADA = 5 * HORA; // VIRADA: uma hora que cai dentro do dia, em qualquer época (pra achar o dia a partir da meia-noite dele)
+  // O dia vira às 3h: quem levanta 4h50 já tá no dia novo. Até 24/12/2026 virava às 5h, e o que foi registrado antes fica no dia em que tava.
+  const MUDOU = new Date(2026, 11, 24, 5).getTime(), virada = (ms) => (ms < MUDOU ? 5 : 3) * HORA, abreDia = (base) => base + (base + 5 * HORA <= MUDOU ? 5 : 3) * HORA;
   const NOME_MODELO = { home: 'Home', correria: 'Presencial', leve: 'Presencial', livre: 'Folga' };
   const NOME_DIA = ['Domingo', 'Segunda', 'Terça', 'Quarta', 'Quinta', 'Sexta', 'Sábado'];
   const TODOS = ['home', 'correria', 'leve', 'livre'], UTEIS = ['home', 'correria', 'leve'];
@@ -63,7 +65,7 @@
 
   // ===================== TEMPO =====================
   const hm = (s) => { const [h, m] = s.split(':').map(Number); return h * 60 + m; };
-  function inicioDoDia(ms) { const d = new Date(ms - VIRADA); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); } // dia vira às 5h
+  function inicioDoDia(ms) { const d = new Date(ms - virada(ms)); return new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime(); } // a meia-noite do dia em que ms cai
   const chaveDia = (ms) => { const d = new Date(inicioDoDia(ms)); return d.getFullYear() + '-' + (d.getMonth() + 1) + '-' + d.getDate(); };
   const diaSemana = (ms) => new Date(inicioDoDia(ms)).getDay();
   const fmtHora = (ms) => { const d = new Date(ms); return d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'); };
@@ -382,6 +384,7 @@
   const BLOCOS_PADRAO = [{ id: 'manha', nome: 'Rotina da manhã', ate: '09:00' }, { id: 'trabalho', nome: 'Trabalho', ate: '18:00' }, { id: 'noite', nome: 'Rotina da noite', ate: '24:00' }];
   const blocos = () => (CFG.blocos && CFG.blocos.length ? CFG.blocos : BLOCOS_PADRAO);
   function blocoDaHora(ms) { const h = new Date(ms).getHours() * 60 + new Date(ms).getMinutes(), bs = blocos(); return bs.find((b) => h < hm(b.ate)) || bs[bs.length - 1]; }
+  const blocoDeAgora = (agora) => (agora >= inicioDoDia(agora) + DIA ? blocos()[blocos().length - 1] : blocoDaHora(agora)); // passou da meia-noite e o dia ainda não virou: é o último bloco, não a manhã
   const blocoDoItem = (p) => blocos().find((b) => b.id === p.bloco) || blocoDaHora(p.ms);
   function fimDoBloco(b, base) { return base + hm(b.ate) * MIN; }
   const blocoNome = (ms) => ({ 'Manhã': 'Rotina da manhã', 'Tarde': 'Rotina da tarde', 'Noite': 'Rotina da noite' })[blocoDe(ms)];
@@ -627,11 +630,11 @@
     const ps = passosDoDia(eventos, agora), v = quadroDoAgora(eventos, agora);
     const escolhido = blocoId ? blocos().find((x) => x.id === blocoId) : null;
     const semResposta = !!(v.agora && v.agora.esperando); // o agora é um período esperando o toque: o fio mostra o bloco da hora, não o de quando ele devia ter começado
-    const b = escolhido || (v.agora && !semResposta ? blocos().find((x) => x.id === v.agora.bloco) || blocoDaHora(agora) : blocoDaHora(agora));
+    const b = escolhido || (v.agora && !semResposta ? blocos().find((x) => x.id === v.agora.bloco) || blocoDeAgora(agora) : blocoDeAgora(agora));
     const contas = ps.filter((p) => p.bloco === b.id && p.estado !== 'passou')
       .map((p) => ({ id: p.id, titulo: p.titulo, ms: p.ms, dur: p.dur, kit: p.kit, por: p.por || null, motivo: p.motivo || null, estado: p.estado === 'feito' || p.motivo === 'naoPrecisa' ? 'ok' : p.estado === 'deixado' ? 'pulou' : 'vem' }));
     contas.forEach((c) => { if (c.estado === 'pulou') c.estado = 'deixado'; }); // Hoje não já é resposta: fica quieto no fio, sem pendurar
-    const outro = escolhido && escolhido.id !== (v.agora && !semResposta ? v.agora.bloco : blocoDaHora(agora).id); // olhando outro bloco: ninguém é "agora" lá
+    const outro = escolhido && escolhido.id !== (v.agora && !semResposta ? v.agora.bloco : blocoDeAgora(agora).id); // olhando outro bloco: ninguém é "agora" lá
     const atual = v.agora && contas.find((c) => c.id === v.agora.id), prim = atual || (outro || semResposta ? null : contas.find((c) => c.estado === 'vem')); if (prim) prim.estado = 'agora';
     const iA = prim ? contas.indexOf(prim) : -1; contas.forEach((c, i) => { if (i < iA && c.estado === 'vem') c.estado = 'pulou'; }); // começou antes e ficou sem resposta: anel vazio, sem vermelho
     const a = proximaAncora(agora, eventos); let noBloco = a && blocoDaHora(a.saida).id === b.id ? a : null;
@@ -641,7 +644,7 @@
   }
   function fioDaAncora(eventos, agora) {
     const a = proximaAncora(agora, eventos); if (!a) return null;
-    const base = inicioDoDia(agora), ini = Math.max(base + 5 * HORA, a.saida - 3 * HORA);
+    const base = inicioDoDia(agora), ini = Math.max(abreDia(base), a.saida - 3 * HORA);
     const ancs = ancorasDoDia(agora, true, eventos).filter((x) => x.ms + (x.dur || 30) * MIN <= a.saida && x.ms >= ini);
     const ini2 = ancs.length ? Math.max(...ancs.map((x) => x.ms + (x.dur || 30) * MIN)) : ini;
     const contas = passosDoDia(eventos, agora).filter((p) => p.ms >= ini2 && p.ms <= a.saida && p.estado !== 'passou')
@@ -912,7 +915,7 @@
 
   // O que rolou numa semana (segunda a domingo). atras: 0 = esta, 1 = a passada. areas: de que ela foi feita, da maior pra menor.
   function semanaDe(eventos, agora, atras) {
-    const ini = inicioSemana(agora) - (atras || 0) * 7 * DIA, fim = ini + 7 * DIA, dela = (e) => e.em >= ini + VIRADA && e.em < fim + VIRADA, feitos = feitosIds(eventos, dela);
+    const ini = inicioSemana(agora) - (atras || 0) * 7 * DIA, fim = ini + 7 * DIA, dela = (e) => e.em >= abreDia(ini) && e.em < abreDia(fim), feitos = feitosIds(eventos, dela);
     const area = {}; (CFG.passos || []).forEach((p) => { area[p.id] = p.area; }); (CFG.ancoras || []).forEach((a) => { area[a.id] = area[a.id + '-volta'] = a.area; }); capturas(eventos).forEach((c) => { area['cap-' + c.cid] = c.area; });
     const por = {}; feitos.forEach((e) => { const a = area[e.pid]; if (a) por[a] = (por[a] || 0) + 1; });
     const dias = (f) => new Set(feitos.filter(f).map((e) => chaveDia(e.em))).size;
@@ -971,7 +974,7 @@
   }
   // Contexto congelado no momento do toque: o que o app sabia naquela hora. Editar a rotina depois não reescreve o passado.
   function contexto(eventos, agora, t, dados) {
-    const h = new Date(agora).getHours(), hh = h < 5 ? h + 24 : h;
+    const h = new Date(agora).getHours(), hh = h < virada(agora) / HORA ? h + 24 : h;
     const ctx = { dia: chaveDia(agora), faixa: hh < 12 ? 'manha' : hh < 18 ? 'tarde' : 'noite', modelo: modeloDe(eventos, agora), energia: energia(eventos, agora) };
     if (dados && dados.pid) {
       const p = passosDoDia(eventos, agora).find((x) => x.id === dados.pid);
@@ -1170,7 +1173,7 @@
       const modelo = {}; eventos.filter((e) => e.t === 'passo.criado').forEach((e) => { modelo[e.passo.id] = e.passo; });
       return eventos.filter((e) => e.t === 'passo.deixado' && eloDe(e.pid) && eloDe(e.pid).raiz && !parados.has(eloDe(e.pid).raiz))
         .map((e) => ({ e, quando: inicioDoDia(e.em) + DIA + 18 * HORA + 30 * MIN }))
-        .filter((x) => agora >= inicioDoDia(x.quando) + VIRADA && !criadoNoDia.has(chaveDia(x.quando) + '|' + x.e.pid) && modelo[x.e.pid]) // já aparece na agenda do dia, marcado pras 18h30
+        .filter((x) => agora >= abreDia(inicioDoDia(x.quando)) && !criadoNoDia.has(chaveDia(x.quando) + '|' + x.e.pid) && modelo[x.e.pid]) // já aparece na agenda do dia, marcado pras 18h30
         .map((x) => evento('passo.criado', x.quando, { sistema: true, passo: Object.assign({}, modelo[x.e.pid], { porque: 'Ficou de ontem. Hoje fecha.' }) }));
     },
     // Kit pronto conclui o passo do quadro que é dono desse kit (o da escola, o do trabalho na porta).
@@ -1187,7 +1190,7 @@
     function baseadoVirouODia(eventos, agora) {
       const b = baseados(eventos, agora).atual, desde = b && (b.continua || b.aberto);
       if (!b || agora < desde || chaveDia(desde) === chaveDia(agora)) return [];
-      return [evento('baseado.fechado', inicioDoDia(desde) + DIA + VIRADA - MIN, { bid: b.bid, inferido: true, sistema: true })];
+      return [evento('baseado.fechado', abreDia(inicioDoDia(desde) + DIA) - MIN, { bid: b.bid, inferido: true, sistema: true })];
     }
   ];
   function rodarRegras(eventos, agora) {
@@ -1196,7 +1199,7 @@
     return novos;
   }
 
-  const api = { trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).

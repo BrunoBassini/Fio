@@ -5,12 +5,12 @@
 (function (raiz) {
   const MIN = 60000, HORA = 60 * MIN;
   const N_MIN = 3;            // mínimo de ocorrências para citar um padrão
-  const FAIXAS = [['manha', 5, 12], ['tarde', 12, 18], ['noite', 18, 29]];
+  const FAIXAS = [['manha', 3, 12], ['tarde', 12, 18], ['noite', 18, 29]], MUDOU = new Date(2026, 11, 24, 5).getTime(); // o dia virava às 5h até aqui; agora, às 3h (motor)
   const NOME_FAIXA = { manha: 'de manhã', tarde: 'à tarde', noite: 'à noite' };
   const NIVEL = { baixa: 0, ok: 1, boa: 2 };
   const NOME_NIVEL = ['baixa', 'média', 'boa'];
 
-  const faixaDe = (ms) => { const h = new Date(ms).getHours(), hh = h < 5 ? h + 24 : h; return (FAIXAS.find((f) => hh >= f[1] && hh < f[2]) || FAIXAS[2])[0]; };
+  const faixaDe = (ms) => { const h = new Date(ms).getHours(), hh = h < (ms < MUDOU ? 5 : 3) ? h + 24 : h; return (FAIXAS.find((f) => hh >= f[1] && hh < f[2]) || FAIXAS[2])[0]; };
   const mediana = (xs) => { if (!xs.length) return null; const s = xs.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; };
   const fmtHora = (ms) => { const d = new Date(ms); return d.getHours() + 'h' + String(d.getMinutes()).padStart(2, '0'); };
 

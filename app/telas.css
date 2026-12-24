@@ -1686,3 +1686,17 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .cel-ok{flex:none;color:var(--agora-texto,var(--ink));font-weight:800;white-space:nowrap}
 .cel-bt{width:auto;min-height:44px;padding:0 var(--space-4);flex:none}
 .ob-traz{display:flex;flex-direction:column;gap:var(--space-2);align-items:stretch;margin-top:var(--space-5)}
+/* Dia fechado e antes de começar (110) */
+.varal.is-fecho .vr-hora{display:none}
+.vr-cena>.dia-fechado:first-child{margin-top:78px!important;flex-direction:column;align-items:center;text-align:center;gap:var(--space-1)}
+.dia-fechado .nv-fala.t-titulo{font-size:var(--fs-titulo)}
+.dia-fechado p.nv-fala{color:var(--ink-muted);font-weight:700}
+.dia-fechado .dia-meta{margin-top:var(--space-2)}
+.vr-cena>.amanha-fio{width:100%!important;max-width:none!important;border:0;background:none;padding:var(--space-3) 0 0;font:inherit;color:inherit;text-align:left;cursor:pointer;display:block}
+.amanha-fio>.nv-rotulo{display:block;padding:0 var(--space-4);margin-bottom:var(--space-3)}
+.am-linha{position:relative;display:block;height:92px;overflow:visible}
+.am-linha>svg{position:absolute;left:0;top:0;width:100%;height:24px;overflow:visible}
+.am-linha>svg path{stroke-width:4;vector-effect:non-scaling-stroke}
+.am-linha .vr-mini{cursor:inherit}
+.am-mais{position:absolute;right:12px;top:44px;color:var(--ink-muted);font-weight:800;font-size:15px}
+.cedo-fala{text-align:center;color:var(--ink-muted);font-weight:700;margin:var(--space-1) 0 0}
