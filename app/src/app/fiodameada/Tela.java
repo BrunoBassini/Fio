@@ -37,8 +37,8 @@ import org.json.JSONObject;
 public class Tela extends Activity {
   private static final String CASA = "https://brunobassini.github.io/Fio/"; private static final int ARQUIVO = 7, LIBERA = 8;
   static volatile boolean naFrente; private static volatile Tela viva;
-  private final Handler relogio = new Handler(Looper.getMainLooper()); private final Runnable dorme = () -> { if (web != null) web.onPause(); };
-  private FrameLayout raiz; private WebView web; private View semNet; private ValueCallback<Uri[]> escolha; private String casa = CASA, abrir; private boolean pronta, falhou;
+  private WebView web; private final Handler relogio = new Handler(Looper.getMainLooper()); private final Runnable dorme = () -> { if (web != null) web.onPause(); };
+  private FrameLayout raiz; private View semNet; private ValueCallback<Uri[]> escolha; private String casa = CASA, abrir; private boolean pronta, falhou;
 
   @Override protected void onCreate(Bundle b) {
     super.onCreate(b); viva = this; Aviso.canais(this); boolean prova = (getApplicationInfo().flags & ApplicationInfo.FLAG_DEBUGGABLE) != 0;

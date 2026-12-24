@@ -1,1 +1,125 @@
-print('ainda nao'); raise SystemExit(1)
+#!/usr/bin/env python3
+"""Prova o app num Android de mentira: abre as telas, traz uma cópia, marca, bloqueia, põe pra dormir, responde pelo aviso e confere o que ficou gravado."""
+import json, os, re, subprocess, sys, time, urllib.request
+import websocket
+PK = 'app.fiodameada'; CASA = 'http://localhost:8000/'; PIN = '1357'; ruim = []; os.makedirs('provas', exist_ok=True)
+def sh(*a, t=60): return subprocess.run(['adb'] + list(a), capture_output=True, text=True, timeout=t).stdout
+def S(*a, **k): return sh('shell', *a, **k)
+def foto(n): open('provas/%s.png' % n, 'wb').write(subprocess.run(['adb', 'exec-out', 'screencap', '-p'], capture_output=True, timeout=60).stdout)
+def ok(n, c, d=''): print(('OK    ' if c else 'FALHA ') + n, d if not c or len(str(d)) < 200 else str(d)[:200], flush=True); (None if c else ruim.append(n)); return c
+def tela():
+    for _ in range(4):
+        S('uiautomator', 'dump', '/sdcard/t.xml'); x = S('cat', '/sdcard/t.xml')
+        if '<node' in x: return x
+        time.sleep(1)
+    return ''
+def nos(txt=None, rid=None):
+    r = []
+    for m in re.finditer(r'<node [^>]*>', tela()):
+        q = m.group(0); t = re.search(r' text="([^"]*)"', q); i = re.search(r'resource-id="([^"]*)"', q); b = re.search(r'bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"', q)
+        if b and (txt is None or (t and re.fullmatch(txt, t.group(1), re.I))) and (rid is None or (i and rid in i.group(1))): r.append((tuple(map(int, b.groups())), t.group(1) if t else ''))
+    return r
+def textos(): return [t for _, t in nos() if t]
+def bate(c, e=1.8): S('input', 'tap', str((c[0] + c[2]) // 2), str((c[1] + c[3]) // 2)); time.sleep(e)
+def toca(txt, e=1.8):
+    a = nos(txt); (bate(a[0][0], e) if a else print('  não achei', txt, 'em', textos()[:30])); return bool(a)
+def abre_aviso(nome):
+    a = nos(nome); b = nos(rid='expand_button'); b = min(b, key=lambda c: abs(c[0][1] + c[0][3] - a[0][0][1] - a[0][0][3])) if a and b else None; (bate(b[0]) if b else None); return bool(b)
+def botao(bt, nome): # o botão logo abaixo desse nome
+    a = nos(nome); f = [c for c, _ in nos(bt) if a and c[1] > a[0][0][1]]; (bate(min(f, key=lambda c: c[1])) if f else None); return bool(f)
+def cortina(n): S('cmd', 'statusbar', 'expand-notifications'); time.sleep(2.5); foto(n)
+def fecha(): S('cmd', 'statusbar', 'collapse'); time.sleep(1)
+def trava(n=None): fecha(); S('input', 'keyevent', '223'); time.sleep(3); acende(n)
+def acende(n=None): S('input', 'keyevent', '224'); time.sleep(3); (foto(n) if n else None)
+def destrava(): S('input', 'keyevent', '224'); time.sleep(1); S('wm', 'dismiss-keyguard'); time.sleep(2.5); S('input', 'text', PIN); time.sleep(1); S('input', 'keyevent', '66'); time.sleep(2.5)
+def abre(casa=False): S('am', 'start', '-W', '-n', PK + '/.Tela', *(['--es', 'casa', CASA] if casa else [])); time.sleep(4)
+class Pag: # fala com a tela por dentro
+    def __init__(s):
+        pid = S('pidof', PK).strip(); sh('forward', 'tcp:9222', 'localabstract:webview_devtools_remote_' + pid); s.n = 0
+        for _ in range(20):
+            try: l = [x for x in json.load(urllib.request.urlopen('http://localhost:9222/json', timeout=5)) if x.get('type') == 'page']; s.w = websocket.create_connection(l[0]['webSocketDebuggerUrl'], timeout=30, suppress_origin=True); return
+            except Exception as e: err = e; time.sleep(1)
+        raise err
+    def js(s, x):
+        s.n += 1; s.w.send(json.dumps({'id': s.n, 'method': 'Runtime.evaluate', 'params': {'expression': x, 'returnByValue': True, 'awaitPromise': True, 'userGesture': True}}))
+        while True:
+            r = json.loads(s.w.recv())
+            if r.get('id') == s.n: r = r['result']; return ('ERRO ' + str(r['exceptionDetails'].get('exception', {}).get('description'))) if 'exceptionDetails' in r else r['result'].get('value')
+def evs(p): return p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).eventos.filter(e=>/^(passo|periodo)\\./.test(e.t)).map(e=>[e.t,e.pid,e.em])") or []
+def fila(): m = re.search(r'name="fila">([^<]*)<', S('run-as', PK, 'cat', 'shared_prefs/fio.xml')); return json.loads(m.group(1).replace('&quot;', '"')) if m else []
+def alarmes(): return len(re.findall(r'tag=\*walarm\*:toca|\*walarm\*:toca', S('dumpsys', 'alarm')))
+
+srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8000', '--directory', 'tela'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); sh('reverse', 'tcp:8000', 'tcp:8000')
+print('android', S('getprop', 'ro.build.version.release').strip(), 'webview', re.findall(r'versionName=(\S+)', S('dumpsys', 'package', 'com.google.android.webview'))[:1]); print(sh('install', '-r', 'fio-prova.apk').strip()[-7:])
+S('settings', 'put', 'system', 'time_12_24', '24'); S('svc', 'power', 'stayon', 'true'); S('cmd', 'uimode', 'night', 'yes'); S('input', 'keyevent', '82'); abre(True); time.sleep(5); foto('01_primeira')
+
+# 1. trazer a cópia pelo escolhedor de arquivo do celular
+agora = int(time.time() * 1000); M = 60000; H = lambda ms: time.strftime('%H:%M', time.localtime(ms / 1000)); 
+fuso = S('getprop', 'persist.sys.timezone').strip(); print('fuso', fuso, S('date').strip())
+hh = lambda ms: S('date', '-d', '@%d' % (ms // 1000), '+%H:%M').strip(); td = [0, 1, 2, 3, 4, 5, 6]
+p = Pag(); print('tela', p.js('[innerWidth,innerHeight,devicePixelRatio,!!window.FioApp,navigator.userAgent.slice(-60)]')); t0 = p.js('Date.now()')
+base = json.loads(p.js("localStorage.getItem('fio.prototipo.v1')") or '{}')
+if not base: p.js("document.querySelector('#ob-nome').value='Zeca';obNome('Zeca')"); p.js("document.querySelector('[data-a=obNext]').click()"); time.sleep(1); base = json.loads(p.js("localStorage.getItem('fio.prototipo.v1')") or '{}')
+cfg = p.js('JSON.parse(JSON.stringify(Motor.config()))'); cfg.update(nome='Zeca', lembretes=[], missoes=[], compromissos=[], kits={'k': {'nome': 'Mochila', 'itens': ['chave', 'crachá', 'marmita']}}, ancoras=[], passos=[
+    {'id': 'antes', 'titulo': '🥣 Mingau', 'area': 'casa', 'hora': hh(t0 - 40 * M), 'dias': td, 'dur': 60, 'porque': '', 'passo': ''},
+    {'id': 'cafe', 'titulo': '☕ Café', 'area': 'casa', 'hora': hh(t0 + 5 * M), 'dias': td, 'dur': 20, 'porque': 'Comer cedo segura a energia.', 'passo': ''},
+    {'id': 'merc', 'titulo': '🛒 Mercado', 'area': 'pessoal', 'hora': hh(t0 + 60 * M), 'dias': td, 'dur': 40, 'porque': 'Casa abastecida.', 'passo': 'só abre a lista'}])
+open('fio-dados.json', 'w').write(json.dumps({'app': 'fio', 'guardadoEm': t0, 'dados': {'cfg': cfg, 'eventos': [], 'marcas': {}}})); sh('push', 'fio-dados.json', '/sdcard/Download/fio-dados.json'); S('am', 'broadcast', '-a', 'android.intent.action.MEDIA_SCANNER_SCAN_FILE', '-d', 'file:///sdcard/Download/fio-dados.json')
+if p.js("!!document.querySelector('[data-a=obVolta]')"): p.js("document.querySelector('[data-a=obVolta]').click()"); time.sleep(1)
+r = p.js("(()=>{const b=document.querySelector('.ob-traz .trazer-arq').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,devicePixelRatio]})()"); wv = [c for c, _ in nos(rid='') if c[2] - c[0] > 900][:1]
+topo = int(re.search(r'top=(\d+)', S('dumpsys', 'window', 'displays') or '') .group(1)) if False else None
+v = re.findall(r'class="android.webkit.WebView"[^>]*bounds="\[(\d+),(\d+)\]', tela()); oy = int(v[0][1]) if v else 0; ox = int(v[0][0]) if v else 0
+if r and not isinstance(r, str): S('input', 'tap', str(int(ox + r[0] * r[2])), str(int(oy + r[1] * r[2]))); time.sleep(4); foto('02_escolhe')
+achou = toca('fio-dados.json', 4); (None if achou else (toca('Downloads', 3), toca('fio-dados.json', 4))); foto('03_trouxe'); tx = p.js("document.body.innerText") or ''
+ok('traz a cópia pelo escolhedor do celular', p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')||'{}').pronto") is True and p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).cfg.nome") == 'Zeca', tx[:160])
+if ruim: # sem o escolhedor, segue por dentro pra provar o resto
+    p.js("(()=>{const o=" + json.dumps(open('fio-dados.json').read()) + ";const s=JSON.parse(localStorage.getItem('fio.prototipo.v1')||'{}');const d=JSON.parse(o).dados;localStorage.setItem('fio.prototipo.v1',JSON.stringify(Object.assign({v:2,pronto:true,relogio:{sim:0,real:0,vel:1,verdade:true},modoTeste:false,discreto:false,aba:'hoje',kit:'k',dev:false},s,{cfg:d.cfg,eventos:[],pronto:true})));location.reload()})()"); time.sleep(5)
+
+# 2. liberar os avisos pela folha
+time.sleep(1); foto('04_libera'); ok('pede pra liberar', 'Deixa eu te chamar?' in (p.js("document.querySelector('#camada').innerText") or ''))
+p.js("document.querySelector('.cel-bt[data-v=notificar]').click()"); time.sleep(2.5); foto('05_notificar'); ok('o Android pergunta', toca('Allow|Permitir', 2.5)); ok('liberou notificar', json.loads(p.js('FioApp.estado()'))['notificar'], p.js('FioApp.estado()'))
+p.js("(document.querySelector('.cel-bt[data-v=bateria]')||{click(){}}).click()"); time.sleep(2.5); toca('Allow|Permitir', 2.5); ok('tudo liberado', all(json.loads(p.js('FioApp.estado()')).get(k) for k in ('notificar', 'hora', 'bateria')), p.js('FioApp.estado()')); time.sleep(1.5); foto('06_liberado')
+p.js("(document.querySelector('[data-a=celPronto].nv-btn')||{click(){}}).click()"); time.sleep(2); foto('07_hoje'); ok('o celular tem o que tocar', alarmes() >= 2, alarmes())
+
+# 3. o topo
+cortina('08_topo'); T = textos(); ok('o fio no topo diz o agora e o que vem', 'Mingau' in T and any(x.startswith('depois, café às') for x in T), T[:12]); fecha()
+# 4. voltar do Android: fecha folha antes de sair, e na última tela vai pra casa
+p.js("document.querySelector('nav [data-v=agenda]').click()"); time.sleep(1.2); S('input', 'tap', '540', '900'); time.sleep(.8); S('input', 'keyevent', '4'); time.sleep(1.2); ok('voltar volta de tela', p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).aba") == 'hoje', p.js("[JSON.parse(localStorage.getItem('fio.prototipo.v1')).aba,history.length,JSON.stringify(history.state)]"))
+f = p.js("(()=>{const b=document.querySelector('nav .fab').getBoundingClientRect();return [b.left+b.width/2,b.top+b.height/2,devicePixelRatio]})()"); S('input', 'tap', str(int(ox + f[0] * f[2])), str(int(oy + f[1] * f[2]))); time.sleep(2.5); foto('09_teclado'); al = p.js("[innerHeight,!!document.querySelector('#capTexto'),document.documentElement.classList.contains('teclado')]"); ok('o + abre com o teclado', bool(al and al[1]), al)
+S('input', 'keyevent', '4'); time.sleep(1); S('input', 'keyevent', '4'); time.sleep(1.2); ok('voltar fecha a folha', not p.js("!!document.querySelector('#capTexto')")); ok('e o app continua aberto', PK in S('dumpsys', 'activity', 'activities').split('ResumedActivity')[1][:200] if 'ResumedActivity' in S('dumpsys', 'activity', 'activities') else False)
+# 5. baixar a cópia
+p.js("FioApp.guarda('fio-dados-prova.json','{\"a\":1}')"); time.sleep(1); ok('Baixar cai em Downloads', 'fio-dados-prova.json' in S('ls', '/sdcard/Download')); ok('cópia do dia guardada no app', '.json' in S('run-as', PK, 'ls', 'files/copias'), S('run-as', PK, 'ls', 'files/copias'))
+
+# 6. bloqueado e dormindo: o café toca na hora
+print('senha', S('locksettings', 'set-pin', PIN).strip()); S('settings', 'put', 'secure', 'lock_screen_lock_after_timeout', '0'); S('input', 'keyevent', '3'); time.sleep(1); S('input', 'keyevent', '223'); time.sleep(2); S('dumpsys', 'battery', 'unplug'); print(S('dumpsys', 'deviceidle', 'force-idle').strip())
+alvo = int(t0 // M * M + 5 * M); d = ''
+while time.time() * 1000 < alvo + 90000:
+    d = S('dumpsys', 'notification', '--noredact')
+    if 'Comer cedo' in d: break
+    time.sleep(1)
+dif = p_dif = (int(S('date', '+%s').strip()) * 1000 - alvo) / 1000; ok('tocou bloqueado e dormindo, na hora', 'Comer cedo' in d and dif < 15, '%.0f s depois' % dif)
+S('dumpsys', 'deviceidle', 'unforce'); S('dumpsys', 'battery', 'reset'); acende('10_trava_tocou'); T = textos(); ok('o aviso e o topo aparecem na tela bloqueada', 'Café' in T and any('depois, mercado às' in x for x in T), T[:14])
+if not nos(r'Comer cedo.*') or not nos(r'\+10 min'): abre_aviso('Comer cedo.*')
+foto('11_trava_aberto'); T = textos(); ok('Fiz e +10 min no aviso, bloqueado', '+10 min' in T and 'Fiz' in T, T[:16]); f = botao(r'Fiz', r'Comer cedo.*'); time.sleep(1); foto('12_trava_fiz'); T = textos(); ok('Fiz sem desbloquear: o aviso sai e o topo anda', f and not any('Comer cedo' in x for x in T) and 'Mercado' in T, T[:12])
+q = fila(); ok('a resposta ficou guardada pra tela', bool(q) and q[-1]['a'] == 'fiz' and q[-1]['p'] == 'cafe', q)
+# 7. abrir o app: a resposta vira Fiz de verdade
+destrava(); abre(); time.sleep(3); p = Pag(); foto('13_abriu_depois'); E = evs(p); ok('ao abrir, o Fiz entra com a hora do toque', any(e[0] == 'passo.feito' and e[1] == 'cafe' and abs(e[2] - q[-1]['em']) < 1000 for e in E) if q else False, E); ok('e a fila esvazia', fila() == [], fila())
+# 8. a mesma resposta pela tela tira o aviso da cortina, e um timer de fogo toca com o app fechado
+p.js("(()=>{const k='fio.prototipo.v1',s=JSON.parse(localStorage.getItem(k)),t=Date.now();s.eventos.push(Motor.evento('timer.iniciado',t,{tid:'arroz',nome:'🍚 Arroz',tipo:'cozinha',fim:t+50000}));s.eventos.push(Motor.evento('passo.adiado',t,{pid:'merc',ate:Math.floor(t/1000)*1000+75000}));localStorage.setItem(k,JSON.stringify(s));location.reload()})()"); time.sleep(6); S('input', 'keyevent', '3'); time.sleep(1); S('input', 'keyevent', '223')
+for _ in range(80):
+    d = S('dumpsys', 'notification', '--noredact')
+    if 'Arroz pronto' in d and 'Casa abastecida' in d: break
+    time.sleep(1)
+acende('14_trava_fogo'); T = textos(); ok('a panela chama com o app fechado', 'Arroz pronto' in d, T[:16]); ok('e a foto adiada também', 'Casa abastecida' in d); destrava(); cortina('15_cortina_dois'); (None if nos('Tirei') else abre_aviso('Arroz pronto|tira do fogo')); foto('16_panela'); ok('Tirei cala a panela', botao('Tirei', 'Arroz pronto.*|.*tira do fogo.*') and 'Arroz pronto' not in S('dumpsys', 'notification', '--noredact').split('Archive')[0], textos()[:14])
+(None if nos(r'\+10 min') else abre_aviso('Casa abastecida.*')); foto('17_mercado'); f = botao(r'\+10 min', r'.*Casa abastecida.*'); time.sleep(1); q = fila(); ok('+10 min marca de novo', f and any(x['a'] == 'mais10' and 'av' in x for x in q), q); fecha(); foto('18_depois')
+# 9. sem internet
+S('svc', 'wifi', 'disable'); S('svc', 'data', 'disable'); sh('reverse', '--remove-all'); srv.kill(); S('am', 'force-stop', PK); time.sleep(2); abre(); time.sleep(4); foto('19_sem_internet'); p = Pag(); ok('abre sem internet nenhuma', bool(p.js("!!document.querySelector('nav .fab')")), p.js('document.body.innerText.slice(0,200)')); E = evs(p); ok('e o que foi respondido tá lá', any(e[0] == 'passo.adiado' and e[1] == 'merc' for e in E), E[-4:]); ok('depois de fechar à força, volta a marcar', alarmes() >= 1, alarmes())
+# 10. tema claro, e religar o celular
+p.js("document.querySelector('.nv-avatar').click()"); time.sleep(1); p.js("document.querySelector('#tela [data-v=ajustes]').click()"); time.sleep(1.5); foto('20_ajustes'); p.js("(document.querySelector('.aj-tema.tema-claro')||{click(){}}).click()"); time.sleep(2); foto('21_claro'); p.js("(document.querySelector('.aj-tema.tema-escuro')||{click(){}}).click()"); time.sleep(1)
+S('locksettings', 'clear', '--old', PIN); n0 = alarmes(); sh('reboot'); time.sleep(20); subprocess.run(['adb', 'wait-for-device'], timeout=240)
+for _ in range(90):
+    if S('getprop', 'sys.boot_completed').strip() == '1': break
+    time.sleep(2)
+time.sleep(25); ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('input', 'keyevent', '82'); time.sleep(2); cortina('22_religou'); ok('e o fio volta pro topo', 'Hora' in ' '.join(textos()) or any('depois' in x or 'última' in x or 'às ' in x for x in textos()), textos()[:10])
+c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1800:]); c = [l for l in sh('logcat', '-d', '-s', 'chromium:I').split('\n') if 'CONSOLE' in l and ('rror' in l)]; print('console:', c[:8])
+print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)
