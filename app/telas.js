@@ -14,6 +14,7 @@ const CHAVE_REAL = 'fio.prototipo.real';
 try { if (!localStorage.getItem(CHAVE) && localStorage.getItem(CHAVE_VELHA)) localStorage.setItem(CHAVE, localStorage.getItem(CHAVE_VELHA)); if (!localStorage.getItem(CHAVE_REAL) && localStorage.getItem('ancora.prototipo.real')) localStorage.setItem(CHAVE_REAL, localStorage.getItem('ancora.prototipo.real')); } catch (e) {} // dados de quando o app se chamava Âncora
 const TESTE = /[?&]teste=1/.test(location.search); // testes automáticos e quem quer simular dia e hora
 const t0 = (d, h, m) => new Date(2026, 11, d, h, m).getTime();
+const semHtml = (s) => String(s).replace(/&(amp|lt|gt|quot|#39);/g, (x) => ({ '&amp;': '&', '&lt;': '<', '&gt;': '>', '&quot;': '"', '&#39;': "'" })[x]); // o contrário do esc
 const esc = (s) => String(s == null ? '' : s).replace(/[&<>"']/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
 const vibrar = (p) => { try { navigator.vibrate && navigator.vibrate(p); } catch (e) {} };
 // As áreas de partida. Dieta, Metas e Projetos eram as antigas: o que ainda vier com elas aparece como Pessoal.
@@ -640,18 +641,20 @@ const RD_RESP = 16e3, RD_FRASE = 45e3, RD_FRASES = {
   livre: ['hoje o fio tá frouxo.', 'aproveita o ócio.', 'não fazer nada também conta.', 'fica aí. eu seguro o fio.', 'larga o celular também.', 'rede é feita de fio, sabia?', 'sem pressa nenhuma.', 'deixa o novelo dormir.', 'o cesto espera. tu descansa.'],
   dia: ['vai ver o céu.', 'curte teu dia.', 'pega um ventinho.'], noite: ['olha a lua.', 'a noite é tua.', 'baixa a luz. baixa o ritmo.'], folga: ['folga é folga.', 'o trabalho nem sabe que tu tá aqui.'],
   trab: ['pausa também é trabalho.', 'água, janela, ombro solto.', 'levanta um pouco.', 'o fio espera.', 'olha pra longe um minuto.'], desc: ['descanso não precisa de motivo.', 'nada pra encaixar aqui.', 'fica aí. eu seguro o fio.', 'deixa o novelo dormir.', 'sem pressa nenhuma.'] };
+function redeLista(chave, t, tipo) { // a ordem muda a cada vão, e não repete até rodar todas
+  let h = 7; for (const c of chave) h = (h * 31 + c.charCodeAt(0)) >>> 0; const base = tipo === 'livre' ? RD_FRASES.livre.concat(ehNoite(t) ? RD_FRASES.noite : RD_FRASES.dia, M.excecoes(S.eventos, t).folga ? RD_FRASES.folga : []) : RD_FRASES[tipo];
+  return base.map((tx, i) => [Math.imul(h ^ (i * 2654435761), 1597334677) >>> 0, tx]).sort((a, b) => a[0] - b[0]).map((x) => x[1]); }
 function redeFala(chave, t, tipo) {
   if (!V.rede || V.rede.k !== chave) V.rede = { k: chave, t0: Date.now() - RD_RESP }; // abriu o app de novo: já tá descansando, não recomeça a respirada
   const s = Date.now() - V.rede.t0, q = vrQuieto(); if (s < RD_RESP && !q) { const n = Math.floor(s / 4e3); return { n, tx: n % 2 ? 'e solta.' : 'puxa o ar…', falta: 4e3 - (s % 4e3) }; }
-  let h = 7; for (const c of chave) h = (h * 31 + c.charCodeAt(0)) >>> 0; const base = tipo === 'livre' ? RD_FRASES.livre.concat(ehNoite(t) ? RD_FRASES.noite : RD_FRASES.dia, M.excecoes(S.eventos, t).folga ? RD_FRASES.folga : []) : RD_FRASES[tipo]; // a ordem muda a cada vão, e não repete até rodar todas
-  const l = base.map((tx, i) => [Math.imul(h ^ (i * 2654435761), 1597334677) >>> 0, tx]).sort((a, b) => a[0] - b[0]).map((x) => x[1]), i = (q ? 0 : Math.floor((s - RD_RESP) / RD_FRASE)) + Math.floor(V.rede.t0 / 6e4) % 97; return { n: 4 + i, tx: l[i % l.length], falta: RD_FRASE - ((s - RD_RESP) % RD_FRASE) };
+  const l = redeLista(chave, t, tipo), i = (q ? 0 : Math.floor((s - RD_RESP) / RD_FRASE)) + Math.floor(V.rede.t0 / 6e4) % 97; return { n: 4 + i, tx: l[i % l.length], falta: RD_FRASE - ((s - RD_RESP) % RD_FRASE) };
 }
 const respirando = (t, ate) => ate > t && mget('fio.respira') === M.chaveDia(t) + '|' + ate; // tá na rede: ela dura até a hora combinada, não acaba 10 min antes
 function vVao(t, ate, o) {
   o = o || {}; let l = lugarDeAgora(t); if (l.pausa && l.pausa < ate) { ate = l.pausa; o.ateNome = l.j.curto || l.j.nome; } else if (l.j && l.j.fim < ate) { if (l.j.fim > t + 10 * MIN || respirando(t, l.j.fim)) { ate = l.j.fim; o.ateNome = ''; } else l = { j: null }; } // o vão acaba quando o lugar muda; nos últimos minutos, já vale o depois
   const dentro = l.j && !l.pausa, livre = Math.round((ate - Math.floor(t / MIN) * MIN) / MIN), chave = M.chaveDia(t) + '|' + ate, dep = o.ateNome ? Novelo.falaBaixa(tiraEmoji(o.ateNome).replace(/\s*\([^()]{1,24}\)\s*$/, '')).replace(/^(o|a) /, '') : '';
   const cx = (cls, cab, sub, resto) => `<section class="bloco car-vao ${cls}" data-livre="${livre}" data-ate="${ate}" aria-label="Hora vaga até ${hFala(ate)}"><div class="vg-tempo"><b>${cab}</b><span>${sub}</span></div>${resto}</section>`;
-  const rede = (tipo, sub, pe) => { const perto = ate - t <= 5 * MIN, f = perto ? { n: 'fim', tx: 'o fio já tá esticando.', falta: 6e4 } : redeFala(chave, t, tipo); V.redeFalta = f.falta; return cx('is-respira is-rede', `<span class="rd-fala" data-n="${f.n}">${esc(f.tx)}</span>`, sub, pe); };
+  const rede = (tipo, sub, pe) => { V.redeVi = { k: chave, ate, tipo, sub: semHtml(sub), roxo: !!dentro }; const perto = ate - t <= 5 * MIN, f = perto ? { n: 'fim', tx: 'o fio já tá esticando.', falta: 6e4 } : redeFala(chave, t, tipo); V.redeFalta = f.falta; return cx('is-respira is-rede', `<span class="rd-fala" data-n="${f.n}">${esc(f.tx)}</span>`, sub, pe); };
   if (M.emDescanso(t)) return rede('desc', 'teu descanso, até ' + hFala(ate), '');
   if (mget('fio.respira') === chave) return rede(l.j && l.trab ? 'trab' : 'livre', 'te chamo às ' + hFala(ate) + (dep ? ', ' + esc(dep) : ''), `<div class="vg-pe"><button type="button" class="link" data-a="vaoVolta">${opcoesDoVao(t, livre, l).length ? 'quero uma foto' : 'sair da rede'}</button></div>`);
   const cab = dentro ? 'nada marcado' : o.titulo || livreTxt(livre), sub = (dentro && !o.barra ? esc(noJan(l.j)) + ', até ' : o.titulo && !dentro ? 'nada marcado até ' : 'até ') + hFala(ate) + (dep ? '. depois, ' + esc(dep) : ''), pags = opcoesDoVao(t, livre, l), n = pags.length; // no trabalho não é "livre": só não tem nada marcado
@@ -777,6 +780,7 @@ function vHoje() {
   const proxDoFio = !vendo && !v.agora && !V.fioBloco ? todosHoje.filter((p) => p.estado === 'pendente' && p.ms > t && fb.contas.some((c) => c.id === p.id)).sort((x, y) => x.ms - y.ms)[0] || null : null;
   // Olhando outro bloco pelas setas: o cartão acompanha o fio e mostra uma tarefa daquele bloco, não o agora.
   const doOutro = !vendo && V.fioBloco ? (() => { const ps = fb.contas.map((c) => todosHoje.find((p) => p.id === c.id)).filter(Boolean); return ps.find((p) => p.estado === 'pendente') || ps[ps.length - 1] || null; })() : null;
+  if (!vendo && !V.fioBloco) V.redeVi = null; // quem põe é a rede, se ela tiver na tela (vVao); espiando outra foto, vale a de antes
   let vaoAte = null; // hora vaga: o próximo do vão é o próprio "depois"
   // A hora vaga acaba na hora de SAIR (não na de chegar); 20 min antes da saída o vão vira o cartão dela, em reta final.
   const saiDe = (p) => p.ms - (((p.fixo && p.fixo.desloc) || (p.idaVolta && p.idaVolta.desloc) || 0) * MIN), naReta = (p) => !!p && p.ms - saiDe(p) > 0 && t >= saiDe(p) - 20 * MIN;
@@ -4550,10 +4554,20 @@ function celPlano(ja) {
   try { const t = agora(), raiz = getComputedStyle(document.documentElement), cor = (a) => { const x = areaDe(a); return raiz.getPropertyValue('--cor-' + corOk(x ? x.cor : 'areia')).trim() || '#d8cfbd'; };
     const pl = FioAvisos.plano(M, S.eventos, S.cfg, t, { cor, hora: hFala, nome: (n) => semEmo(tiraEmoji(n || '')), temHora: temHoraDela, pers: () => ancorasComPeriodo().filter(ehPeriodo),
       emoji: (p) => { const a = areaDe(p.area); return pegaEmoji(p.titulo) || p.emoji || (a && pegaEmoji(a.icone)) || CEL_EMOJI[p.area] || '🧶'; } });
+    pl.rede = null; try { pl.rede = celRede(pl, t); } catch (e) { console.error('fio na rede', e); } // sem a rede, o resto dos avisos segue
     pl.fila = +mget('fio.celFila') || 0; pl.priv = !!S.discreto; pl.fundo = raiz.getPropertyValue('--bg').trim(); const txt = JSON.stringify(pl); celPlano.dia = M.chaveDia(t);
     if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
     if (celPlano.copia !== celPlano.dia) { celPlano.copia = celPlano.dia; cel().copiaDoDia(pacoteDados()); } // uma cópia por dia fica guardada dentro do app
   } catch (e) { console.error('fio no celular', e); } }
+// A rede também mora na notificação (116). Só vai enquanto ela tá valendo na tela Hoje; se por outra tela entrou coisa no caminho, o topo volta ao normal.
+const ceuDe = (ms) => { const d = new Date(ms), h = d.getHours() + d.getMinutes() / 60, dia = h >= 5.5 && h < 18.5; return [!dia, dia ? (h - 5.5) / 13 : ((h - 18.5 + 24) % 24) / 11]; }; // a mesma conta do céu da rede (redeTraca)
+function celRede(pl, t) {
+  if (V.redeVi === undefined) try { V.redeVi = JSON.parse(localStorage.getItem('fio.redeVi') || 'null'); } catch (e) { V.redeVi = null; } // o app abriu noutra tela
+  const r = V.redeVi; celPlano.rede = redeVale(); if (!r || !(r.ate > t) || r.tipo !== 'desc' && !respirando(t, r.ate)) { try { localStorage.removeItem('fio.redeVi'); } catch (e) { /* sem guardar */ } return null; }
+  const d = M.chaveDia(t), no = pl.fotos.filter((f) => f.d === d && (f.at || f.s === 'rolando' || f.s === 'vem' && f.h && f.em > t && f.em < r.ate)).map((f) => f.p).join(); if (r.no === undefined) r.no = no; else if (r.no !== no) return null;
+  try { localStorage.setItem('fio.redeVi', JSON.stringify(r)); } catch (e) { /* sem guardar */ }
+  return FioAvisos.redeDoTopo({ ate: r.ate, tx: r.sub, roxo: r.roxo, frases: (ms) => redeLista(r.k, ms, r.tipo), ceu: ceuDe }, t); }
+const redeVale = () => (V.redeVi ? V.redeVi.k + V.redeVi.tipo + V.redeVi.sub : ''), redeNoTopo = () => { if (celVale() && celPlano.dia && redeVale() !== celPlano.rede) celPlano(); }; // deitou, saiu da rede ou começou o descanso com o app aberto
 const VNOVA = { tem: false, vi: false, tique: Date.now() }; // chegou versão nova das telas: vale até trocar (perder o aviso não perde a versão)
 const APK = { v: 22, traz: 'o fio do topo fala como fio', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
@@ -4612,7 +4626,7 @@ function avisaVersao() {
   if (VNOVA.vi || !emPaz() || (V.toast && V.toast.ate > n)) return; VNOVA.vi = true; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: n + 15000 }; V.desfazerFn = trocaVersao; render(true);
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && VNOVA.tem) avisaVersao(); });
-setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); avisaApk(); redeVolta(); celDia(); }, 1000);
+setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); avisaApk(); redeVolta(); redeNoTopo(); celDia(); }, 1000);
 if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; V.apkJa = false; celFila(); celPlano(true); render(false); });
   window.addEventListener('fio:abre', (ev) => { celFila(); const pid = ev.detail && ev.detail.p; if (!S.pronto) return; V.item = null; V.resp = null; if (S.aba !== 'hoje') trocaTela('hoje'); V.deckId = pid && M.passosDoDia(S.eventos, agora()).some((p) => p.id === pid && p.estado === 'pendente') ? pid : null; render(true); window.scrollTo(0, 0); });
   celFila(); celPlano(true); }

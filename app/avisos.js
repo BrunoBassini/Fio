@@ -9,6 +9,17 @@
   // Como o fio do topo fala: [título, texto]. O celular só preenche: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois.
   const FALA = { vem: ['{N}, {h}', 'próxima foto no fio{dep}'], vemSem: ['{N}', 'próxima foto no fio{dep}'], agora: ['{N}', 'o novelo tá aqui{dep}'], chega: ['{N}', 'o novelo tá aqui. o fio fica roxo até {ate}'],
     sair: ['{N}: sai às {h}', 'fio esticado até lá{dep}'], bora: ['Bora: {N}', 'sai às {h}, o fio vai contigo{dep}'], rola: ['{N}', 'fio roxo até {ate}{dep}'], ultima: ['', 'última foto de hoje. depois é só enrolar o fio'], dep: ['', '. depois, {n} às {h}'], depSem: ['', '. depois, {n}'] };
+  // Só respira (116): enquanto ele tá na rede, o topo é a rede. Aqui sai pronto o que muda de tempo em tempo: a frase, o balanço (b), o passarinho (a), a noite (n), onde tá o sol ou a lua (v) e o quanto o fio esticou (e).
+  // r: { ate, tx, roxo, frases(ms), ceu(ms) → [noite, onde] }
+  const REDE_MUDA = 10 * MIN, REDE_ESTICA = 5 * MIN, BALANCO = [-0.55, 0.35, -0.15, 0.6, -0.35, 0.2];
+  function redeDoTopo(r, agora) {
+    if (!r || !(r.ate > agora)) return null; const fim = r.ate - REDE_ESTICA, l = []; let foi = '';
+    for (let k = Math.floor(agora / REDE_MUDA); agora < fim && k * REDE_MUDA < fim && l.length < 100; k++) {
+      const em = k * REDE_MUDA, fr = r.frases(em).filter((s) => s.length <= 31), [n, v] = r.ceu(em); let i = k % fr.length; if (fr[i] === foi) i = (i + 1) % fr.length; foi = fr[i];
+      l.push({ em, ti: foi, b: BALANCO[k % BALANCO.length], v: Math.round(v * 100) / 100, ...(n ? { n: 1 } : k % 3 === 1 ? { a: k % 2 ? 1 : -1 } : {}) }); }
+    const [n, v] = r.ceu(fim); l.push({ em: fim, ti: 'o fio já tá esticando.', b: 0.1, v: Math.round(v * 100) / 100, e: 0.75, ...(n ? { n: 1 } : {}) });
+    return { ate: r.ate, tx: corta(r.tx, 60), ch: 'respira', ...(r.roxo ? { roxo: true } : {}), l };
+  }
   // x: { emoji(p), cor(area), nome(titulo), hora(ms), temHora(p), per(pid) }
   function plano(M, eventos, cfg, agora, x) {
     const base = M.inicioDoDia(agora), av = cfg.avisos || {}, lim = av.limite || 8, antes = av.transicao === false ? 0 : 5, fotos = [], avisos = [], ativas = M.ativas(eventos, agora);
@@ -48,7 +59,7 @@
     avisos.sort((a, b) => a.em - b.em);
     return { v: 1, topo: av.topo !== false, fala: FALA, tocando: M.timers(eventos, agora).filter((y) => y.acabou).map((y) => y.tid), fotos: fotos.sort((a, b) => a.em - b.em), avisos: avisos.slice(0, MAX) };
   }
-  const api = { plano };
+  const api = { plano, redeDoTopo };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FioAvisos = api;
 })(typeof window !== 'undefined' ? window : globalThis);
 // Dentro do app do Android faltam três coisas que o navegador tem: copiar, ler em voz alta e segurar a tela acesa. O celular faz no lugar.
