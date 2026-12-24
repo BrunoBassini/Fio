@@ -5,6 +5,10 @@
   const MIN = 60000, DIAS = 8, MAX = 160;
   const corta = (s, n) => { s = String(s || '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1).replace(/[\s,.;:]+$/, '') + '…' : s; };
   const minus = (s) => (/^\p{Lu}{2}/u.test(s) ? s : s.charAt(0).toLowerCase() + s.slice(1));
+  const juntaE = (l) => (l.length > 1 ? l.slice(0, -1).join(', ') + ' e ' + l[l.length - 1] : l[0] || '');
+  // Como o fio do topo fala: [título, texto]. O celular só preenche: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois.
+  const FALA = { vem: ['{N}, {h}', 'próxima foto no fio{dep}'], vemSem: ['{N}', 'próxima foto no fio{dep}'], agora: ['{N}', 'o novelo tá aqui{dep}'], chega: ['{N}', 'o novelo tá aqui. o fio fica roxo até {ate}'],
+    sair: ['{N}: sai às {h}', 'fio esticado até lá{dep}'], bora: ['Bora: {N}', 'sai às {h}, o fio vai contigo{dep}'], rola: ['{N}', 'fio roxo até {ate}{dep}'], ultima: ['', 'última foto de hoje. depois é só enrolar o fio'], dep: ['', '. depois, {n} às {h}'], depSem: ['', '. depois, {n}'] };
   // x: { emoji(p), cor(area), nome(titulo), hora(ms), temHora(p), per(pid) }
   function plano(M, eventos, cfg, agora, x) {
     const base = M.inicioDoDia(agora), av = cfg.avisos || {}, lim = av.limite || 8, antes = av.transicao === false ? 0 : 5, fotos = [], avisos = [], ativas = M.ativas(eventos, agora);
@@ -23,26 +27,26 @@
         const poe = (em, tipo, ti, tx, bts, mais) => doDia.push(Object.assign({ id: [tipo, p.id, dia, em].join('|'), em, t: tipo, p: p.id, d: dia, e: f.e, c: f.c, n: nome, ti, tx: corta(tx, 90), bts, ess: !!p.essencial }, mais || {}));
         const DEZ = { a: 'mais10', t: '+10 min' };
         if (per && toque) { // fim do período: só toca se ele começou
-          if (!per.encerrado) poe(per.fim, 'perfim', nome, 'era até ' + x.hora(per.fim) + '. fechou?', [{ a: 'fechei', t: 'Fechei' }, { a: 'mais30', t: 'Fico mais 30' }], estado === 'rolando' ? { ess: true } : { ess: true, ex: p.id }); }
+          if (!per.encerrado) poe(per.fim, 'perfim', nome, 'o roxo vinha até ' + x.hora(per.fim) + '. fechou?', [{ a: 'fechei', t: 'Fechei' }, { a: 'mais30', t: 'Fico mais 30' }], estado === 'rolando' ? { ess: true } : { ess: true, ex: p.id }); }
         if (estado !== 'vem' || !comHora) return; // já respondeu, ou não tem hora marcada: não toca
         if (kit) { const itens = (p.kits || [p.kit]).filter((k) => cfg.kits[k]).flatMap((k) => M.kit(eventos, ref, k).itens), falta = itens.filter((i) => !i.ok).map((i) => minus(x.nome(i.nome)));
-          poe(p.ms, 'sair', nome, 'sai às ' + x.hora(saida) + (falta.length ? ' · ' + (falta.length === itens.length ? 'leva ' : 'falta ') + falta.slice(0, 4).join(', ') + (falta.length > 4 ? ' e mais ' + (falta.length - 4) : '') : itens.length ? ' · tudo separado' : ''), [{ a: 'fiz', t: 'Saí' }, DEZ]); return; }
+          poe(p.ms, 'sair', nome, 'bora, sai às ' + x.hora(saida) + (falta.length ? '. ' + (falta.length === itens.length ? 'leva ' : 'falta ') + juntaE(falta.length > 4 ? falta.slice(0, 4).concat('mais ' + (falta.length - 4)) : falta) : itens.length ? '. tudo separado' : ''), [{ a: 'fiz', t: 'Saí' }, DEZ]); return; }
         if (per && !toque) return; // começa sozinho: não tem o que responder
-        if (per) { if (longe && !temKit.has(p.id) && !p.saiu && !p.adiamentos) poe(saida - antes * MIN, 'sair', nome, 'sai às ' + x.hora(saida), [{ a: 'saiu', t: 'Saí' }, DEZ]);
-          poe(p.ms, 'comeca', nome, (longe ? 'chegou? ' : '') + 'vai até ' + x.hora(per.fim), [f.bt, DEZ]); return; }
+        if (per) { if (longe && !temKit.has(p.id) && !p.saiu && !p.adiamentos) poe(saida - antes * MIN, 'sair', nome, 'bora, sai às ' + x.hora(saida), [{ a: 'saiu', t: 'Saí' }, DEZ]);
+          poe(p.ms, 'comeca', nome, (longe ? 'chegou? ' : '') + 'o fio fica roxo até ' + x.hora(per.fim), [f.bt, DEZ]); return; }
         if (p.origem === 'ancora') { if (temKit.has(p.id)) return; // a Hora de sair já chamou
-          poe(p.adiamentos ? p.ms : saida - (longe || p.idaVolta ? antes : 0) * MIN, longe || p.idaVolta ? 'sair' : 'foto', nome, longe ? 'sai às ' + x.hora(saida) : 'às ' + x.hora(p.ms), [{ a: 'fiz', t: longe ? 'Saí' : 'Fiz' }, DEZ]); return; }
-        poe(p.ms, 'foto', nome, p.porque || (p.passo ? 'primeiro passo: ' + p.passo : 'às ' + x.hora(p.ms)), [{ a: 'fiz', t: 'Fiz' }, DEZ]);
+          poe(p.adiamentos ? p.ms : saida - (longe || p.idaVolta ? antes : 0) * MIN, longe || p.idaVolta ? 'sair' : 'foto', nome, longe ? 'bora, sai às ' + x.hora(saida) : p.idaVolta && antes && !p.adiamentos ? 'próxima foto no fio, às ' + x.hora(p.ms) : 'chegou a vez dela no fio', [{ a: 'fiz', t: longe ? 'Saí' : 'Fiz' }, DEZ]); return; }
+        poe(p.ms, 'foto', nome, p.porque || (p.passo ? 'primeiro passo: ' + p.passo : 'chegou a vez dela no fio'), [{ a: 'fiz', t: 'Fiz' }, DEZ]);
       });
       M.lembretesDoDia(ref).filter((l) => l.hora && !l.vou && !M.areaPausada(l.area, d0)).forEach((l) => { const em = d0 + M.hm(l.hora) * MIN; // lembrete não tem Feito: só avisa
-        doDia.push({ id: ['lembrete', l.id, dia, em].join('|'), em, t: 'lembrete', p: 'lem-' + l.id, d: dia, e: x.emoji({ titulo: l.texto, area: l.area }), c: x.cor(l.area), n: corta(x.nome(l.texto), 40), ti: corta(x.nome(l.texto), 60), tx: 'lembrete · ' + x.hora(em), bts: [{ a: 'vi', t: 'Vi' }], ess: true }); });
+        doDia.push({ id: ['lembrete', l.id, dia, em].join('|'), em, t: 'lembrete', p: 'lem-' + l.id, d: dia, e: x.emoji({ titulo: l.texto, area: l.area }), c: x.cor(l.area), n: corta(x.nome(l.texto), 40), ti: corta(x.nome(l.texto), 60), tx: 'bilhete no fio, ' + x.hora(em), bts: [{ a: 'vi', t: 'Vi' }], ess: true }); });
       let k = 0; doDia.sort((a, b) => a.em - b.em).forEach((a) => { const conta = a.ess || k < lim; if (!conta) return; k++; delete a.ess; if (a.em > agora) avisos.push(a); }); // o limite do dia vale; essencial, sair e lembrete chamam sempre
     }
     ativas.filter((a) => !a.pausada && a.plano > a.decorrido).forEach((a) => { const f = fotos.find((y) => y.p === a.pid && y.d === M.chaveDia(agora)); if (!f) return; const em = agora + a.plano - a.decorrido;
       avisos.push({ id: ['fim', a.pid, f.d, Math.round(em / MIN)].join('|'), em, t: 'fim', p: a.pid, d: f.d, e: f.e, c: f.c, n: f.n, ti: f.n, tx: 'deu ' + Math.round(a.plano / MIN) + ' min. terminou?', bts: [{ a: 'fiz', t: 'Fiz' }, { a: 'maisTempo', t: 'Mais 10' }] }); });
     M.timers(eventos, agora).filter((y) => !y.pausado && !y.acabou).forEach((y) => avisos.push({ id: ['timer', y.tid, y.fim].join('|'), em: y.fim, t: 'timer', p: 'timer-' + y.tid, d: M.chaveDia(agora), tid: y.tid, e: x.emoji({ titulo: y.nome }) || '', c: y.tipo === 'cozinha' ? '#E0805C' : '#8FA6D9', n: corta(x.nome(y.nome), 40), ti: corta(x.nome(y.nome), 40) + ' pronto', tx: y.tipo === 'cozinha' ? 'tira do fogo' : 'acabou agora', bts: [{ a: 'tirei', t: y.tipo === 'cozinha' ? 'Tirei' : 'Ok' }], ...(y.tipo === 'cozinha' ? { fogo: true } : {}) }));
     avisos.sort((a, b) => a.em - b.em);
-    return { v: 1, topo: av.topo !== false, tocando: M.timers(eventos, agora).filter((y) => y.acabou).map((y) => y.tid), fotos: fotos.sort((a, b) => a.em - b.em), avisos: avisos.slice(0, MAX) };
+    return { v: 1, topo: av.topo !== false, fala: FALA, tocando: M.timers(eventos, agora).filter((y) => y.acabou).map((y) => y.tid), fotos: fotos.sort((a, b) => a.em - b.em), avisos: avisos.slice(0, MAX) };
   }
   const api = { plano };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.FioAvisos = api;
