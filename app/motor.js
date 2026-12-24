@@ -133,22 +133,28 @@
   // Hoje é de home e era pra ser presencial: o que muda no fio, sem mexer na Rotina.
   // Sai o que é DAQUELE jeito de trabalhar (tá em todos os dias dele e em nenhum do outro). Entra o que é do jeito novo.
   // O que é do dia da semana (a aula de terça e quinta) ou de todo dia fica onde tá. Na dúvida, não mexe: a pessoa troca de lado com um toque.
+  // Folga: sai tudo que é da área de trabalho, em qualquer dia que esteja, e o que tá preso nele; entra o que é dos dias de folga.
+  const nomeTrab = (n) => /trabalh|trampo|escrit[óo]rio|expediente|home ?office|presencial/i.test(n || '');
   function trocaDoDia(eventos, agora, para, vivo) { // vivo: é o dia de hoje, e o que já terminou não entra mais
     const d = diaSemana(agora), md = CFG.modeloDoDia || {}, de = md[d], base = inicioDoDia(agora), k = chaveDia(agora); if (!para || NOME_MODELO[para] === NOME_MODELO[de]) return { de, para, sai: [], entra: [] };
-    const doTipo = (m) => [0, 1, 2, 3, 4, 5, 6].filter((q) => NOME_MODELO[md[q]] === NOME_MODELO[m]), dDe = doTipo(de), dPara = doTipo(para), folga = de === 'livre' || para === 'livre', trab = (a) => { const x = (CFG.areas || []).find((q) => q.id === a); return x ? !!x.trabalho : a === 'trabalho'; };
+    const doTipo = (m) => [0, 1, 2, 3, 4, 5, 6].filter((q) => NOME_MODELO[md[q]] === NOME_MODELO[m]), dDe = doTipo(de), dPara = doTipo(para), folga = de === 'livre' || para === 'livre', trab = (a) => { const x = (CFG.areas || []).find((q) => q.id === a); return x ? !!x.trabalho || nomeTrab(x.nome) : a === 'trabalho'; }, semEmoji = (n) => String(n || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().toLowerCase();
     const feitos = new Set((eventos || []).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou' || e.t === 'periodo.saiu') && chaveDia(e.em) === k).map((e) => e.pid)), itens = [];
-    (CFG.passos || []).filter((p) => p.ativo !== false && !p.data && !recolhida(p, base)).forEach((p) => itens.push({ id: p.id, dias: p.dias || null, modelos: p.modelos || [], trab: trab(p.area) }));
-    (CFG.ancoras || []).filter((a) => !a.data && !recolhida(a, base)).forEach((a) => { itens.push({ id: a.id, dias: a.dias || [], trab: trab(a.area), per: a.formato === 'periodo' && trab(a.area) }); if (a.volta) itens.push({ id: a.id + '-volta', dias: a.volta.dias || [], trab: trab(a.area), pai: a.id }); });
+    (CFG.passos || []).filter((p) => p.ativo !== false && !p.data && !recolhida(p, base)).forEach((p) => itens.push({ id: p.id, dias: p.dias || null, modelos: p.modelos || [], trab: trab(p.area), nome: semEmoji(p.titulo), preso: p.rel ? p.rel.a : null }));
+    (CFG.ancoras || []).filter((a) => (a.data ? para === 'livre' && ancoraNoDia(a, agora) : true) && !recolhida(a, base)).forEach((a) => { const tr = trab(a.area) || (a.formato === 'periodo' && nomeTrab(a.nome)); itens.push({ id: a.id, dias: a.data ? [d] : a.dias || [], trab: tr, per: a.formato === 'periodo' && tr }); if (a.volta) itens.push({ id: a.id + '-volta', dias: a.volta.dias || [], trab: trab(a.area), pai: a.id }); });
     const todos = (x, ds) => ds.length > 0 && ds.every((q) => x.dias.includes(q)), nenhum = (x, ds) => !x.dias.some((q) => ds.includes(q)), so = (x, ds) => x.dias.length > 0 && x.dias.every((q) => ds.includes(q));
     const sai = itens.filter((x) => { if (feitos.has(x.id)) return false; if (!x.dias) return x.modelos.includes(de) && !x.modelos.includes(para); if (!x.dias.includes(d)) return false;
-      if (x.per && so(x, dDe)) return true; if (!nenhum(x, dPara)) return false; return x.trab && folga ? true : dPara.length > 0 && todos(x, dDe) && (dDe.length > 1 || x.trab) && (!folga || so(x, dDe)); }).map((x) => x.id);
+      if ((para === 'livre' && x.trab) || (x.per && so(x, dDe))) return true; if (!nenhum(x, dPara)) return false;
+      return x.trab && folga ? true : dPara.length > 0 && todos(x, dDe) && (dDe.length > 1 || x.trab) && (!folga || so(x, dDe)); }).map((x) => x.id);
+    itens.filter((x) => x.preso && sai.includes(x.preso) && !sai.includes(x.id) && !feitos.has(x.id) && x.dias && x.dias.includes(d) && nenhum(x, dPara)).forEach((x) => sai.push(x.id)); // o que tá preso no que saiu vai junto
     let entra = itens.filter((x) => { if (!x.dias) return x.modelos.includes(para) && !x.modelos.includes(de); if (x.dias.includes(d) || !nenhum(x, dDe)) return false;
-      return todos(x, dPara) && (dPara.length > 1 || x.trab) && (!folga || so(x, dPara) || (x.trab && para !== 'livre')); });
-    const per = itens.filter((x) => x.per && so(x, dPara) && !x.dias.includes(d)); if (!entra.some((x) => x.per) && per.length) entra.push(per[0]); // o trabalho do jeito novo sempre vem, mesmo que não seja igual em todos os dias
+      return todos(x, dPara) && (dPara.length > 1 || x.trab) && (!folga || (para === 'livre' && !x.trab) || so(x, dPara) || (x.trab && para !== 'livre')); });
+    const per = itens.filter((x) => x.per && so(x, dPara) && !x.dias.includes(d)); if (para !== 'livre' && !entra.some((x) => x.per) && per.length) entra.push(per[0]); // o trabalho do jeito novo sempre vem, mesmo que não seja igual em todos os dias
     if (entra.filter((x) => x.per).length > 1) { const um = entra.find((x) => x.per); entra = entra.filter((x) => !x.per || x === um); }
     const temPai = (id) => entra.some((y) => y.id === id) || (!sai.includes(id) && (CFG.ancoras || []).some((a) => a.id === id && ancoraNoDia(a, agora))); // volta sem a ida não existe
     const foi = (x) => { if (!vivo) return false; const p = (CFG.passos || []).find((q) => q.id === x.id), a = p ? null : (CFG.ancoras || []).find((q) => q.id === (x.pai || x.id)), q = p || (x.pai ? a.volta : a), h = x.per && q.fim ? q.fim : q.hora; return !!h && !(p && p.rel) && base + hm(h) * MIN + (x.per ? 0 : (q.dur || 15) * MIN) < agora; };
-    entra = entra.filter((x) => (!x.pai || temPai(x.pai)) && !foi(x)).map((x) => x.id);
+    const jaFez = (x) => !!x.nome && itens.some((y) => y.nome === x.nome && y.id !== x.id && feitos.has(y.id)); // já acordou: o Acordar da folga não entra
+    entra = entra.filter((x) => (!x.pai || temPai(x.pai)) && !foi(x) && !jaFez(x)).map((x) => x.id);
+    if (para === 'livre') itens.filter((x) => x.nome && x.dias && x.dias.includes(d) && !feitos.has(x.id) && !sai.includes(x.id) && nenhum(x, dPara) && entra.some((id) => (itens.find((y) => y.id === id) || {}).nome === x.nome)).forEach((x) => sai.push(x.id)); // a mesma tarefa em outra hora (Acordar das 5h e o da folga): fica a da folga
     return { de, para, sai, entra };
   }
 

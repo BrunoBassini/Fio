@@ -2423,12 +2423,13 @@ const tcHoje = (ms) => M.chaveDia(ms) === M.chaveDia(agora());
 const tcSo = (ms) => { const d = Math.round((M.inicioDoDia(ms) - M.inicioDoDia(agora())) / DIA), q = M.diaSemana(ms); return d === 0 ? 'hoje' : d === 1 ? 'amanhã' : d < 7 ? (q === 0 || q === 6 ? 'esse ' : 'essa ') + diaMin(q) : 'dia ' + new Date(ms).getDate(); };
 function tcAbre(ms, para) { // para null = ainda escolhendo o jeito
   if (!para) { V.troca = { ms, para: null }; return render(true); }
-  const pad = tcPadrao(ms), atual = M.modeloDe(S.eventos, ms); if (M.NOME_MODELO[para] === M.NOME_MODELO[atual]) { V.troca = null; return render(true); }
-  if (M.NOME_MODELO[para] === M.NOME_MODELO[pad]) return tcVolta(ms);
+  const pad = tcPadrao(ms), atual = M.modeloDe(S.eventos, ms); const ja = M.NOME_MODELO[para] === M.NOME_MODELO[atual];
+  if (M.NOME_MODELO[para] === M.NOME_MODELO[pad]) { if (!ja) return tcVolta(ms); V.troca = null; return render(true); }
   const c = M.trocaDoDia(S.eventos, ms, para, tcHoje(ms)), l = (S.cfg.trocaLembra || {})[M.NOME_MODELO[pad] + '>' + M.NOME_MODELO[para]] || {}, noDia = tcNoDia(ms).map((x) => x.id);
   const vira = c.sai.filter((id) => (l.fica || []).includes(id)).concat(c.entra.filter((id) => (l.nao || []).includes(id))), mais = (l.sai || []).filter((id) => noDia.includes(id) && !c.sai.includes(id));
-  if (!c.sai.length && !c.entra.length && !mais.length) return tcFaz(ms, para, [], []);
-  V.troca = { ms, para, sai: c.sai, entra: c.entra, vira, mais, resto: false }; render(true);
+  if (ja) { const x = M.excecoes(S.eventos, ms); x.sai.forEach((id) => { if (noDia.includes(id) && !c.sai.includes(id) && !mais.includes(id)) mais.push(id); }); x.entra.forEach((id) => { if (rotAcha(id) && !c.entra.includes(id)) c.entra.push(id); }); } // tocou no jeito que já tá valendo: abre pra ajustar
+  const vazia = !c.sai.length && !c.entra.length && !mais.length; if (vazia && !noDia.length) return ja ? (V.troca = null, render(true)) : tcFaz(ms, para, [], []);
+  V.troca = { ms, para, sai: c.sai, entra: c.entra, vira, mais, resto: vazia, vazia, ja }; render(true);
 }
 function tcVolta(ms) { V.troca = null; agir(diaMin(M.diaSemana(ms))[0].toUpperCase() + diaMin(M.diaSemana(ms)).slice(1) + ' voltou pra ' + TC_NOME[tcPadrao(ms)].replace('de ', '') + '.', 'Desfazer', () => emitir('dia.modelo', { dia: M.chaveDia(ms), modelo: null, sai: [], entra: [] })); }
 function tcFaz(ms, para, sai, entra) {
@@ -2455,9 +2456,9 @@ function vTroca() {
   const resto = tcNoDia(q.ms).filter((x) => !q.sai.includes(x.id) && !q.mais.includes(x.id)), f = tcFinal(q), nada = !f.sai.length && !f.entra.length, sai = q.sai.concat(q.mais);
   return `<div class="veu nv-veu" data-a="tcFecha"><div class="folha nv-folha folha-rola tc-folha" role="dialog" aria-label="${esc(diaMin(d) + ' ' + TC_NOME[q.para])}">${cab(diaMin(d) + ' ' + TC_NOME[q.para], 'só ' + so + '. a Rotina continua igual.')}
     ${sai.length ? `<div class="tc-parte"><span class="nv-rotulo">Sai do fio</span>${tcFotos(sai, 'sai', q)}</div>` : ''}${q.entra.length ? `<div class="tc-parte"><span class="nv-rotulo">Entra no fio</span>${tcFotos(q.entra, 'entra', q)}</div>` : ''}
-    <p class="nv-fala muted u-m-0 tc-dica">errei alguma? toca nela e ela troca de lado.</p>
+    <p class="nv-fala muted u-m-0 tc-dica">${q.vazia ? 'não achei nada que seja só de dia ' + TC_NOME[pad] + '. toca no que sai do fio.' : 'errei alguma? toca nela e ela troca de lado.'}</p>
     ${resto.length ? `<button type="button" class="link tc-resto" data-a="tcResto" aria-expanded="${q.resto}">${q.resto ? 'o resto fica. toca no que sai também' : 'o resto fica: ' + resto.length + (resto.length > 1 ? ' fotos' : ' foto')} <span aria-hidden="true">${q.resto ? '▴' : '▾'}</span></button>${q.resto ? `<div class="tc-parte">${tcFotos(resto.map((x) => x.id), 'resto', q)}</div>` : ''}` : ''}
-    <div class="tc-pe"><button type="button" class="nv-btn nv-btn-principal u-w100" data-a="tcVai">${nada ? 'Só mudar o nome' : 'Trocar só ' + so}</button><button type="button" class="nv-btn nv-btn-quieto u-w100" data-a="tcFecha">Deixar ${TC_NOME[pad].replace('de ', '')}</button></div></div></div>`;
+    <div class="tc-pe"><button type="button" class="nv-btn nv-btn-principal u-w100" data-a="tcVai">${nada ? 'Só mudar o nome' : 'Trocar só ' + so}</button><button type="button" class="nv-btn nv-btn-quieto u-w100" data-a="tcFecha">Deixar ${q.ja ? 'como tá' : TC_NOME[pad].replace('de ', '')}</button></div></div></div>`;
 }
 // Na hora de trocar: o que sai solta do pregador e cai, o que entra balança, e a folha desce. A gravação já foi; isso é só o gesto.
 function tcAnima() {
