@@ -13,6 +13,7 @@ import android.os.Build;
 import android.os.Bundle;
 import android.os.Handler;
 import android.os.Looper;
+import android.provider.DocumentsContract;
 import android.provider.Settings;
 import android.view.Gravity;
 import android.view.View;
@@ -60,7 +61,8 @@ public class Tela extends Activity {
     });
     web.setWebChromeClient(new WebChromeClient() {
       @Override public boolean onShowFileChooser(WebView v, ValueCallback<Uri[]> cb, FileChooserParams p) { if (escolha != null) escolha.onReceiveValue(null); escolha = cb; String[] t = p.getAcceptTypes(); boolean img = t != null && t.length > 0 && t[0].startsWith("image");
-        try { startActivityForResult(new Intent(Intent.ACTION_GET_CONTENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*"), ARQUIVO); } catch (ActivityNotFoundException e) { escolha.onReceiveValue(null); escolha = null; return false; } return true; }
+        Intent i = new Intent(img ? Intent.ACTION_GET_CONTENT : Intent.ACTION_OPEN_DOCUMENT).addCategory(Intent.CATEGORY_OPENABLE).setType(img ? "image/*" : "*/*"); if (!img) i.putExtra(DocumentsContract.EXTRA_INITIAL_URI, DocumentsContract.buildDocumentUri("com.android.externalstorage.documents", "primary:Download")); // a cópia baixada mora em Downloads: já abre lá
+        try { startActivityForResult(i, ARQUIVO); } catch (ActivityNotFoundException e) { escolha.onReceiveValue(null); escolha = null; return false; } return true; }
     });
     web.loadUrl(casa);
   }
