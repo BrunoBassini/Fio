@@ -2094,7 +2094,6 @@ function vVoce() {
   const adi = hzAdiante(t), d0 = adi.length ? hzDiaDe(adi[0]) : null, doDia = adi.filter((l) => hzDiaDe(l) === d0);
   const hzTxt = adi.length ? hzFalta(adi[0], hoje) + ': ' + doDia.slice(0, 3).map((l) => l.texto).join(', ') : 'nada chegando ainda';
   const areas = (S.cfg.areas || []), pausadas = areas.filter((a) => pausaTxt(a));
-  const kits = Object.values(S.cfg.kits || {}).map((k) => String(k.nome).replace(/^kit\s+/i, ''));
   const linha = (aba, nome, valor) => `<button class="nv-linha linhabotao" data-a="aba" data-v="${aba}"><span class="nv-linha-texto">${nome}</span><span class="nv-linha-valor">${valor}</span>${SETA}</button>`;
   const novRoxo = `<span class="voce-ico is-roxo">${Novelo.novelo({ parado: true })}</span>`;
   const icoHz = '<span class="voce-ico" aria-hidden="true"><svg viewBox="0 0 16 32"><path d="M8 2 L8 30" class="vi-fio"/><circle cx="8" cy="9" r="4" class="vi-hoje"/><circle cx="8" cy="22" r="4.2" class="vi-no"/></svg></span>';
@@ -2109,8 +2108,8 @@ function vVoce() {
       ${S.discreto ? linha('radar', 'Pontas soltas', 'esperando um lugar, sem pressa') : ''}</nav>
     <span class="nv-rotulo">Como teu dia é montado</span><nav class="nv-lista" aria-label="Como teu dia é montado">
       ${linha('semana', 'Rotina', 'o que se repete, dia por dia')}
-      ${linha('areas', 'Áreas', `<span class="voce-areas">${areas.map((a) => `<span class="area-${esc(a.id)}" title="${esc(a.nome)}"><span class="ponto"></span></span>`).join('')}</span>${pausadas.length ? ' ' + esc(pausadas.map((a) => a.nome + ' de pausa').join(', ')) : ''}`)}
-      ${linha('ajudar', 'Pra ajudar', 'kits e timers · ' + esc((kits.join(', ') || 'o que levar') ))}</nav>
+      ${linha('areas', 'Áreas', `<span class="voce-areas">${areas.map((a) => `<span class="area-${esc(a.id)}" title="${esc(a.nome)}"><span class="ponto"></span></span>`).join('')}</span>${pausadas.length ? ' ' + esc(pausadas.length === 1 ? pausadas[0].nome + ' de pausa' : pausadas.length + ' de pausa') : ''}`)}
+      ${linha('ajudar', 'Pra ajudar', 'kits e timers')}</nav>
     <div class="voce-pe">
       <button class="bloco voce-pe-cartao" data-a="aba" data-v="resumo"><span class="t-corpo">Resumo pra terapia</span><span class="t-legenda muted">só o que escolher</span></button>
       ${S.discreto ? `<button class="bloco voce-pe-cartao" data-a="aba" data-v="registro"><span class="t-corpo">Registro</span><span class="t-legenda muted">só tu vê</span></button>` : ''}</div>`;

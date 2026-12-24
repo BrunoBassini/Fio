@@ -1700,3 +1700,7 @@ nav.barra{height:64px}nav.barra button{min-height:48px}
 .am-linha .vr-mini{cursor:inherit}
 .am-mais{position:absolute;right:12px;top:44px;color:var(--ink-muted);font-weight:800;font-size:15px}
 .cedo-fala{text-align:center;color:var(--ink-muted);font-weight:700;margin:var(--space-1) 0 0}
+/* Linha com nome e valor: o nome nunca espreme; se faltar lugar, quem encolhe é o valor */
+nav .nv-linha.linhabotao>.nv-linha-texto:has(+.nv-linha-valor){flex:none}
+nav .nv-linha.linhabotao>.nv-linha-valor{flex:1;min-width:0;text-align:right;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+nav .nv-linha.linhabotao>svg{flex:none}
