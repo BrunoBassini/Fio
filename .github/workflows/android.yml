@@ -50,13 +50,12 @@ jobs:
           profile: pixel_7
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           disable-animations: true
-          script: bash -c "python3 ${{ contains(github.event.head_commit.message, '[cara]') && 'cara.py' || 'prova.py' }} 2>&1 | tee provas/prova.txt; exit \${PIPESTATUS[0]}"
+          script: bash -c "python3 prova.py 2>&1 | tee provas/prova.txt; exit \${PIPESTATUS[0]}"
       - name: guarda o que saiu
         if: always()
         run: bash guarda.sh "${{ matrix.android }}" "${{ github.token }}" "${{ github.repository }}"
   publica:
     needs: [monta, prova]
-    if: ${{ !contains(github.event.head_commit.message, '[cara]') }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

@@ -40,7 +40,6 @@ public class Tela extends Activity {
     r.setOnApplyWindowInsetsListener((v, in) -> { if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); } else v.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom()); return in; });
     setContentView(r);
   }
-  @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); if (i.hasExtra("caras")) Aviso.caras(this, i.getIntExtra("caras", 0)); }
   @Override protected void onResume() { super.onResume(); IntentFilter f = new IntentFilter("mudou"); if (Build.VERSION.SDK_INT >= 33) registerReceiver(mudou, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(mudou, f); desenha(); }
   @Override protected void onPause() { super.onPause(); unregisterReceiver(mudou); }
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { super.onRequestPermissionsResult(q, p, g); desenha(); }
@@ -78,10 +77,9 @@ public class Tela extends Activity {
     poe(dois, bot("Me avisa em 30 minutos", false, v -> marca(30, System.currentTimeMillis() + 30 * 60000L, "")), 8);
     poe(dois, bot("Me avisa amanhã às 7h", false, v -> { Calendar q = Calendar.getInstance(); q.add(Calendar.DATE, 1); q.set(Calendar.HOUR_OF_DAY, 7); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 0); q.set(Calendar.MILLISECOND, 0); marca(7, q.getTimeInMillis(), " de amanhã"); }), 8);
 
-    LinearLayout tres = cartao("3. O fio fixo"); android.content.SharedPreferences g = Aviso.guarda(this);
-    poe(tres, txt("Dois jeitos. Liga um, bloqueia e olha. Depois o outro. O Fiz dele anda pra próxima foto.", 15, FRACA, false), 2);
-    poe(tres, bot((g.getBoolean("desenhado", false) ? "Tirar" : "Mostrar") + " o fio desenhado", !g.getBoolean("desenhado", false), v -> { Aviso.liga(this, "desenhado"); desenha(); }), 10);
-    poe(tres, bot((g.getBoolean("topo", false) ? "Tirar" : "Mostrar") + " o fio no topo", false, v -> { Aviso.liga(this, "topo"); desenha(); }), 8);
+    LinearLayout tres = cartao("3. O fio no topo"); boolean topo = Aviso.guarda(this).getBoolean("topo", false);
+    poe(tres, txt("Fica o dia todo na cortina e na tela bloqueada, sem som. O Fiz anda pra próxima foto.", 15, FRACA, false), 2);
+    poe(tres, bot(topo ? "Tirar o fio do topo" : "Mostrar o fio no topo", !topo, v -> { Aviso.liga(this); desenha(); }), 10);
 
     LinearLayout q = cartao("O que aconteceu"); String di = Aviso.guarda(this).getString("diario", ""), esp = Aviso.espera(this); if (!esp.isEmpty()) poe(q, txt("esperando: " + esp, 15, Aviso.LIMA, true), 6);
     TextView l = txt(di.isEmpty() ? "nada ainda. marca um aviso ali em cima." : di, 14, di.isEmpty() ? FRACA : TINTA, false); l.setLineSpacing(d(6), 1); l.setTextIsSelectable(true); poe(q, l, 6);

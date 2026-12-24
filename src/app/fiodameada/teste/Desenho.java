@@ -71,18 +71,11 @@ final class Desenho {
     return b;
   }
 
-  /** O fio inteiro no lugar da foto do canto (16:9 é o máximo que o Android deixa): a que passou, a de agora, o novelo e a que vem. */
-  static Bitmap canto(Context c, int i, boolean tres) {
-    float q = 1.5f, w = 85.3f * K * q, h = 48 * K * q, topo = 3.5f * K * q, bar = 4.5f * K * q, e = K * q; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); int n = NOME.length, ant = (i + n - 1) % n, prox = depois(i);
-    float x = tres ? w * .45f : w * .30f, nov = tres ? w * .72f : w * .66f, xp = tres ? w * .88f : w * .86f, xa = w * .115f; int cinza = escuro(c) ? 0xFF74757D : 0xFF9A9BA2;
-    linha(k, 0, nov, w, topo, bar, Aviso.LIMA, 3.2f * e); linha(k, nov, w, w, topo, bar, cinza, 3.2f * e);
-    if (tres) foto(k, xa, y(xa, w, topo, bar), 17 * e, 14 * e, EMOJI[ant], null, COR[ant], 1, -5, false);
-    foto(k, xp, y(xp, w, topo, bar), (tres ? 17 : 21) * e, (tres ? 14 : 16) * e, EMOJI[prox], null, 0xFFB9B4A8, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 29 * e, EMOJI[i], null, COR[i], 1, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 6.5f * e);
+  /** O fio no lugar da foto do canto (16:9 é o máximo que o Android deixa). É o que dá pra desenhar sem perder o lugar no topo. */
+  static Bitmap canto(Context c, int i) {
+    float e = K * 1.5f, w = 85.3f * e, h = 48 * e, topo = 3.2f * e, bar = 5.5f * e, x = w * .33f, nov = w * .665f, xp = w * .86f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); int prox = depois(i);
+    linha(k, 0, nov, w, topo, bar, Aviso.LIMA, 3.6f * e); linha(k, nov, w, w, topo, bar, escuro(c) ? 0xFF74757D : 0xFF9A9BA2, 3.6f * e);
+    foto(k, xp, y(xp, w, topo, bar), 22 * e, 17 * e, EMOJI[prox], null, 0xFFB9B4A8, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 28 * e, EMOJI[i], null, COR[i], 1, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 7 * e);
     return b;
-  }
-
-  /** Só a foto pequena, pras pontas da linha padrão do Android. */
-  static Bitmap mini(int i, boolean apagada) {
-    int n = Math.round(40 * K); Bitmap b = Bitmap.createBitmap(n, n, Bitmap.Config.ARGB_8888); foto(new Canvas(b), n / 2f, 7 * K, 30 * K, 23 * K, EMOJI[i], null, apagada ? 0xFFB9B4A8 : COR[i], apagada ? .7f : 1, apagada ? 4 : -4, false); return b;
   }
 }

@@ -86,12 +86,14 @@ final class Aviso {
   }
 
   static void mostra(Context c, long marcado, long tocou) {
-    canais(c); long dif = Math.max(0, (tocou - marcado) / 1000);
+    canais(c); long dif = Math.max(0, (tocou - marcado) / 1000); int i = guarda(c).getInt("foto", 0); String nome = Desenho.NOME[i].toLowerCase(new Locale("pt", "BR")), quando = hora(marcado, false) + (dif < 5 ? ", na hora certa" : ", " + dif + " s depois");
     PendingIntent abre = PendingIntent.getActivity(c, 90, new Intent(c, Tela.class), PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE);
-    Notification.Builder n = new Notification.Builder(c, CANAL).setGroup("fotos").setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA)
-        .setContentTitle("Foto de teste").setContentText(hora(marcado, false) + (dif < 5 ? ", na hora certa" : ", " + dif + " s depois"))
-        .setLargeIcon(Icon.createWithBitmap(foto("☕", TERRA))).setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC)
-        .setWhen(marcado).setShowWhen(true).setContentIntent(abre).setAutoCancel(true);
+    RemoteViews a = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado);
+    a.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, i)); a.setContentDescription(R.id.desenho, "Hora do " + nome); a.setTextViewText(R.id.depois, "hora do " + nome + "  ·  " + quando);
+    f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, "Hora do " + nome); f.setTextViewText(R.id.depois, quando);
+    Notification.Builder n = new Notification.Builder(c, CANAL).setGroup("fotos").setSmallIcon(R.drawable.novelo_aviso).setColor(LIMA).setContentTitle("Hora do " + nome).setContentText(quando)
+        .setCategory(Notification.CATEGORY_REMINDER).setVisibility(Notification.VISIBILITY_PUBLIC).setWhen(marcado).setShowWhen(true).setContentIntent(abre).setAutoCancel(true)
+        .setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a);
     n.addAction(new Notification.Action.Builder(null, "Fiz", pi(c, FIZ, 80, marcado)).build());
     n.addAction(new Notification.Action.Builder(null, "+10 min", pi(c, MAIS, 81, marcado)).build());
     n.setDeleteIntent(pi(c, SAIU, 83, marcado)); capa(c, CAPA_FOTOS, "fotos", CANAL); c.getSystemService(NotificationManager.class).notify(FOTO, n.build());
@@ -113,35 +115,16 @@ final class Aviso {
   }
   static String depois(int i) { int p = Desenho.depois(i); return "depois, " + Desenho.NOME[p].toLowerCase(new Locale("pt", "BR")) + " às " + Desenho.HORA[p]; }
 
-  /** O fio fixo tem dois jeitos, pra escolher no celular: desenhado por nós, ou a linha padrão do Android (que ganha o topo). */
+  /** O fio fixo: fica no lugar de destaque do Android ("tempo real") o dia todo, sem som.
+   *  Ali não pode desenho próprio no aviso inteiro, nem dá pra curvar a barra do sistema. Então a barra saiu e o fio vai desenhado no canto. */
   static void fio(Context c) {
-    NotificationManager nm = c.getSystemService(NotificationManager.class); SharedPreferences g = guarda(c); int i = g.getInt("foto", 0); canais(c);
-    if (g.getBoolean("desenhado", false)) {
-      RemoteViews a = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado); String fala = "Agora, " + Desenho.NOME[i] + ". " + depois(i);
-      a.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, i)); a.setContentDescription(R.id.desenho, fala); a.setTextViewText(R.id.depois, depois(i));
-      f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, i)); f.setTextViewText(R.id.nome, Desenho.NOME[i]); f.setTextViewText(R.id.depois, Desenho.HORA[Desenho.depois(i)] + " " + Desenho.NOME[Desenho.depois(i)].toLowerCase(new Locale("pt", "BR")));
-      capa(c, CAPA_FIO, "fio", CANAL_FIO); nm.notify(FIO, base(c, i).setGroup("fio").setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(a).build());
-    } else { nm.cancel(FIO); nm.cancel(CAPA_FIO); }
-    if (g.getBoolean("topo", false)) {
-      Notification.Builder n = base(c, i).setLargeIcon(Icon.createWithBitmap(foto(Desenho.EMOJI[i], Desenho.COR[i]))); int anda = 40, ant = (i + Desenho.NOME.length - 1) % Desenho.NOME.length;
-      if (Build.VERSION.SDK_INT >= 36) {
-        Notification.ProgressStyle s = new Notification.ProgressStyle().addProgressSegment(new Notification.ProgressStyle.Segment(anda).setColor(LIMA)).addProgressSegment(new Notification.ProgressStyle.Segment(100 - anda).setColor(CINZA)).setProgress(anda).setStyledByProgress(false)
-            .setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.novelo)).setProgressStartIcon(Icon.createWithBitmap(Desenho.mini(ant, false))).setProgressEndIcon(Icon.createWithBitmap(Desenho.mini(Desenho.depois(i), true)));
-        Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.setStyle(s).addExtras(b).setShortCriticalText(Desenho.NOME[i]);
-      } else n.setProgress(100, anda, false);
-      nm.notify(FIO_TOPO, n.build());
-    } else nm.cancel(FIO_TOPO);
+    NotificationManager nm = c.getSystemService(NotificationManager.class); SharedPreferences g = guarda(c); int i = g.getInt("foto", 0); canais(c); nm.cancel(FIO); nm.cancel(CAPA_FIO);
+    if (!g.getBoolean("topo", false)) { nm.cancel(FIO_TOPO); return; }
+    Notification.Builder n = base(c, i).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, i)));
+    if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(Desenho.NOME[i]); }
+    nm.notify(FIO_TOPO, n.build());
   }
-  /** Bancada: várias caras do fio no topo, uma do lado da outra, só pra olhar e escolher. */
-  static void caras(Context c, int quais) {
-    canais(c); NotificationManager nm = c.getSystemService(NotificationManager.class); int i = 0; if (Build.VERSION.SDK_INT < 36) return; Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true);
-    int escuro = 0xFF8FB02F;
-    for (int q = 1; q <= 5; q++) { nm.cancel(20 + q); if ((quais & (1 << q)) == 0) continue;
-      Notification.Builder n = base(c, i).setContentTitle(Desenho.NOME[i] + " " + q).addExtras(b).setShortCriticalText(Desenho.NOME[i]).setLargeIcon(Icon.createWithBitmap(q == 3 ? foto(Desenho.EMOJI[i], Desenho.COR[i]) : Desenho.canto(c, i, q == 2 || q == 5)));
-      if (q >= 3) { Notification.ProgressStyle s = new Notification.ProgressStyle().setProgress(400).setStyledByProgress(false).setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.novelo));
-        int m = q == 4 ? 20 : 40; for (int k = 0; k < m; k++) s.addProgressSegment(new Notification.ProgressStyle.Segment(1000 / m).setColor(k * 1000 / m < 400 ? (q == 4 ? LIMA : k % 2 == 0 ? LIMA : escuro) : k % 2 == 0 || q == 4 ? CINZA : 0xFF77787F));
-        if (q != 5) s.setProgressStartIcon(Icon.createWithBitmap(Desenho.mini(3, false))).setProgressEndIcon(Icon.createWithBitmap(Desenho.mini(1, true))); n.setStyle(s); }
-      nm.notify(20 + q, n.build()); }
-  }
-  static void liga(Context c, String qual) { SharedPreferences g = guarda(c); g.edit().putBoolean(qual, !g.getBoolean(qual, false)).commit(); fio(c); }
+  /** Fiz: a foto de agora ganha cor e a próxima vem pro lugar dela. */
+  static void anda(Context c) { SharedPreferences g = guarda(c); g.edit().putInt("foto", Desenho.depois(g.getInt("foto", 0))).commit(); tira(c); fio(c); }
+  static void liga(Context c) { SharedPreferences g = guarda(c); g.edit().putBoolean("topo", !g.getBoolean("topo", false)).commit(); fio(c); }
 }
