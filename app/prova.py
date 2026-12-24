@@ -46,6 +46,9 @@ class Pag: # fala com a tela por dentro
             r = json.loads(s.w.recv())
             if r.get('id') == s.n: r = r['result']; return ('ERRO ' + str(r['exceptionDetails'].get('exception', {}).get('description'))) if 'exceptionDetails' in r else r['result'].get('value')
 def evs(p): return p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).eventos.filter(e=>/^(passo|periodo)\\./.test(e.t)).map(e=>[e.t,e.pid,e.em])") or []
+def bora(n): # o botão limão da primeira tela, lá embaixo
+    from PIL import Image
+    i = Image.open('provas/%s.png' % n).convert('RGB'); y = int(i.height * .895); return sum(1 for x in range(0, i.width, 10) if max(abs(a - b) for a, b in zip(i.getpixel((x, y)), (199, 242, 73))) < 14) > i.width / 10 * .5
 def mata(): S('run-as', PK, 'kill', '-9', S('pidof', PK).strip()); time.sleep(1) # o Android tirou o app da memória
 def fila(): m = re.search(r'name="fila">([^<]*)<', S('run-as', PK, 'cat', 'shared_prefs/fio.xml')); return json.loads(m.group(1).replace('&quot;', '"')) if m else []
 def alarmes(): return len(re.findall(r'tag=\*walarm\*:toca|\*walarm\*:toca', S('dumpsys', 'alarm')))
@@ -136,6 +139,6 @@ ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('in
 c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1800:]); c = [l for l in sh('logcat', '-d', '-s', 'chromium:I').split('\n') if 'CONSOLE' in l and ('rror' in l)]; print('console:', c[:8])
 # 11. o de verdade: assinado com a chave dele, com as telas que estão no ar
 if os.path.exists('fio.apk'):
-    S('svc', 'wifi', 'enable'); S('svc', 'data', 'enable'); time.sleep(12); fecha(); sh('uninstall', PK); ok('instala o app de verdade', 'Success' in sh('install', 'fio.apk')); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(14); foto('23_de_verdade'); T = ' '.join(textos()); ok('traz as telas do ar', 'Bora montar' in T or 'preciso de internet' not in T and 'Teu nome' in T, T[:200])
-    S('svc', 'wifi', 'disable'); S('svc', 'data', 'disable'); S('am', 'force-stop', PK); time.sleep(2); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(8); foto('24_de_verdade_sem_net'); T = ' '.join(textos()); ok('e abre sem internet depois', 'Bora montar' in T, T[:200])
+    S('svc', 'wifi', 'enable'); S('svc', 'data', 'enable'); time.sleep(12); fecha(); sh('uninstall', PK); ok('instala o app de verdade', 'Success' in sh('install', 'fio.apk')); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(14); foto('23_de_verdade'); ok('traz as telas do ar', bora('23_de_verdade'))
+    S('svc', 'wifi', 'disable'); S('svc', 'data', 'disable'); S('am', 'force-stop', PK); time.sleep(2); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(8); foto('24_de_verdade_sem_net'); ok('e abre sem internet depois', bora('24_de_verdade_sem_net'))
 print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)

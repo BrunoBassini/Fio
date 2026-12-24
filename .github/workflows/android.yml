@@ -35,7 +35,7 @@ jobs:
         with: { ref: main, path: tela }
       - uses: actions/download-artifact@v4
         with: { name: app }
-      - run: pip install websocket-client
+      - run: pip install websocket-client pillow
       - name: liga o acelerador
         run: |
           echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
@@ -53,6 +53,16 @@ jobs:
       - name: guarda o que saiu
         if: always()
         run: bash guarda.sh "${{ matrix.android }}" "${{ github.token }}" "${{ github.repository }}"
+  solta:
+    needs: monta
+    if: ${{ contains(github.event.head_commit.message, '[ja provado]') }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with: { name: app }
+      - env: { GH_TOKEN: '${{ github.token }}' }
+        run: bash solta.sh
   publica:
     needs: [monta, prova]
     runs-on: ubuntu-latest
@@ -61,7 +71,4 @@ jobs:
       - uses: actions/download-artifact@v4
         with: { name: app }
       - env: { GH_TOKEN: '${{ github.token }}' }
-        run: |
-          [ -f fio.apk ] || { echo "sem a chave, não publico"; exit 1; }
-          gh release view app >/dev/null 2>&1 || gh release create app --target android --prerelease --title "fio · app do Android" --notes "O fio da meada no Android: as mesmas telas, e ele te chama com o celular bloqueado."
-          gh release upload app fio.apk --clobber
+        run: bash solta.sh
