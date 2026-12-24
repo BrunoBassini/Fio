@@ -48,7 +48,7 @@ class Pag: # fala com a tela por dentro
 def evs(p): return p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).eventos.filter(e=>/^(passo|periodo)\\./.test(e.t)).map(e=>[e.t,e.pid,e.em])") or []
 def bora(n): # o botão limão da primeira tela, lá embaixo
     from PIL import Image
-    i = Image.open('provas/%s.png' % n).convert('RGB'); y = int(i.height * .895); return sum(1 for x in range(0, i.width, 10) if max(abs(a - b) for a, b in zip(i.getpixel((x, y)), (199, 242, 73))) < 14) > i.width / 10 * .5
+    i = Image.open('provas/%s.png' % n).convert('RGB'); y = int(i.height * .92); return sum(1 for x in range(0, i.width, 10) if max(abs(a - b) for a, b in zip(i.getpixel((x, y)), (199, 242, 73))) < 14) > i.width / 10 * .5
 def mata(): S('run-as', PK, 'kill', '-9', S('pidof', PK).strip()); time.sleep(1) # o Android tirou o app da memória
 def fila(): m = re.search(r'name="fila">([^<]*)<', S('run-as', PK, 'cat', 'shared_prefs/fio.xml')); return json.loads(m.group(1).replace('&quot;', '"')) if m else []
 def alarmes(): return len(re.findall(r'tag=\*walarm\*:toca|\*walarm\*:toca', S('dumpsys', 'alarm')))
