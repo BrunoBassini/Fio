@@ -906,7 +906,7 @@ function vrParadas(t, agId) {
 // "Hoje sem terapia": o que saiu do dia fica dito numa linha, sem virar foto. (O que é de outra pessoa não é teu: não aparece.)
 function vrSemHoje(fb, t) {
   const ex = M.excecoes(S.eventos, t), d0 = M.inicioDoDia(t), out = [], ve = (id, nome, hora) => { if (ex.cancel.has(id) && hora && M.blocoDaHora(d0 + M.hm(ex.hora[id] || hora) * MIN).id === fb.bloco.id) out.push('sem ' + Novelo.falaBaixa(tiraEmoji(nome || ''))); return ex.cancel.has(id); };
-  S.cfg.ancoras.filter((x) => (ex.entra.has(x.id) || (M.ancoraNoDia(x, t) && !ex.sai.has(x.id))) && !M.recolhida(x, d0)).forEach((x) => { if (!ve(x.id, x.curto || x.nome, x.hora) && x.volta) ve(x.id + '-volta', x.volta.nome, x.volta.hora); });
+  S.cfg.ancoras.filter((x) => (ex.entra.has(x.id) || (M.ancoraNoDia(x, t) && !ex.sai.has(x.id) && !M.folgaTira(x, ex))) && !M.recolhida(x, d0)).forEach((x) => { if (!ve(x.id, x.curto || x.nome, x.hora) && x.volta) ve(x.id + '-volta', x.volta.nome, x.volta.hora); });
   return out.length ? `<p class="vr-sem nv-fala">hoje ${esc(juntaE(out))}</p>` : '';
 }
 // De onde o roxo sai: chegou na hora ou depois, ele nasce na foto do começo (ou na última que passou antes de tu chegar). Chegou antes da hora, nasce na hora de verdade.
@@ -2285,14 +2285,15 @@ function rotItens(dia) {
     if (vem) out.push({ k: 'a', id: a.id, fixa: true, m: M.hm(a.hora || '12:00'), fim: per ? M.hm(a.fim) : 0, per: !!per, tit: a.nome, area: a.area, dur: a.dur || 20, laco: volta, sub: per ? 'até ' + hTxt(a.fim) : volta ? 'vai e volta' : '' });
     if (volta) out.push({ k: 'v', id: a.id + '-volta', fixa: true, m: M.hm(a.volta.hora || '12:00'), tit: a.volta.nome || a.nome, area: a.area, dur: a.volta.dur || 20, laco: vem, sub: 'volta' }); });
   S.cfg.compromissos.filter((c) => c.dias.includes(dia)).forEach((c) => out.push({ k: 'c', id: 'c-' + (c.id || c.nome), fixa: true, m: M.hm(c.hora || '12:00'), tit: c.nome, area: c.area || 'trabalho', dur: 30, sub: 'do celular' }));
-  out.forEach((x) => { const g = x.k === 'c' ? null : rcDe(x.id); if (g) { x.guarda = true; x.sub = rcFala(g); } }); // recolhida: guarda o lugar, apagada, com o dia em que volta
+  out.forEach((x) => { const g = x.k === 'c' ? null : rcDe(x.id); if (g) { x.guarda = true; x.sub = rcFala(g); } });
+  if (modelo === 'livre') out.forEach((x) => { const r = x.k === 'c' || x.off || x.guarda ? null : rotAcha(x.id); if (r && M.saiNaFolga(r.raiz || r.o)) { x.guarda = true; x.folga = true; x.sub = 'sai na folga'; } }); // dia de folga: o trabalho guarda o lugar, mas não vai pro fio // recolhida: guarda o lugar, apagada, com o dia em que volta
   out.forEach((x, i) => { x.i = i; x.bl = M.blocoDaHora(base + x.m * MIN).id; });
   return out.sort((a, b) => a.m - b.m || (b.semHora ? 1 : 0) - (a.semHora ? 1 : 0) || a.i - b.i);
 }
 const rotFoto = (x, left, top) => `<button class="rt-foto area-${esc(x.area || 'pessoal')} ${x.per ? 'is-per' : ''} ${x.off ? 'is-off' : ''} ${x.guarda ? 'is-guarda' : ''}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px" data-rt="${esc(x.id)}" data-m="${x.m}" ${x.k === 'c' ? 'data-celular' : ''} data-a="rotAbre" data-v="${esc(x.id)}" aria-label="${esc(tiraEmoji(x.tit))}, ${x.semHora ? 'sem hora' : hMin(x.m)}${x.per ? ' às ' + hMin(x.fim) : ''}${x.sub && !x.per && !x.semHora ? ', ' + esc(x.sub) : ''}. Toca pra mudar${x.k === 'c' ? '' : ', segura pra levar pra outro dia'}"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.tit) || iconeArea(x.area)}</span><small class="nv-num">${x.semHora ? '·' : hMin(x.m)}</small><em><b>${esc(semEmo(x.tit))}</b>${x.sub ? `<i>${esc(x.sub)}</i>` : ''}</em></button>`;
 function vSemana() {
   const dia = rotDiaAtual(), modelo = S.cfg.modeloDoDia[dia], bs = S.cfg.blocos || [], itens = rotItens(dia), W = ($('tela') && $('tela').clientWidth) || 412, POR = Math.max(3, Math.min(8, Math.floor(W / 88)));
-  const X = (k) => W * (k + 0.5) / POR, pers = itens.filter((x) => x.per); let nl = 0;
+  const X = (k) => W * (k + 0.5) / POR, pers = itens.filter((x) => x.per && !x.folga); let nl = 0;
   const linha = (l, li, ls) => { const ant = nl++, Y = (x) => 17 + 15 * 4 * (x / W) * (1 - x / W) * (0.55 + 0.45 * l.length / POR) + 2.5 * Math.sin(x / 58 + ant * 2.1); let d = '', pano = '', laco = '';
     for (let i = 0; i <= 28; i++) { const x = -6 + (W + 12) * i / 28; d += (i ? 'L' : 'M') + x.toFixed(1) + ' ' + Y(x).toFixed(1); }
     pers.forEach((q) => { const den = l.map((x, k) => (x === q || (x.m >= q.m && x.m < q.fim && itens.indexOf(x) > itens.indexOf(q)) ? k : -1)).filter((k) => k >= 0); if (!den.length) return; // o pano: do período até a última foto que cabe nele
@@ -2424,17 +2425,18 @@ const tcSo = (ms) => { const d = Math.round((M.inicioDoDia(ms) - M.inicioDoDia(a
 function tcAbre(ms, para) { // para null = ainda escolhendo o jeito
   if (!para) { V.troca = { ms, para: null }; return render(true); }
   const pad = tcPadrao(ms), atual = M.modeloDe(S.eventos, ms); const ja = M.NOME_MODELO[para] === M.NOME_MODELO[atual];
-  if (M.NOME_MODELO[para] === M.NOME_MODELO[pad]) { if (!ja) return tcVolta(ms); V.troca = null; return render(true); }
+  if (M.NOME_MODELO[para] === M.NOME_MODELO[pad]) { if (!ja) return tcVolta(ms); if (para !== 'livre') { V.troca = null; return render(true); } } // folga da Rotina: abre pra ver o que ela tirou
   const c = M.trocaDoDia(S.eventos, ms, para, tcHoje(ms)), l = (S.cfg.trocaLembra || {})[M.NOME_MODELO[pad] + '>' + M.NOME_MODELO[para]] || {}, noDia = tcNoDia(ms).map((x) => x.id);
   const vira = c.sai.filter((id) => (l.fica || []).includes(id)).concat(c.entra.filter((id) => (l.nao || []).includes(id))), mais = (l.sai || []).filter((id) => noDia.includes(id) && !c.sai.includes(id));
-  if (ja) { const x = M.excecoes(S.eventos, ms); x.sai.forEach((id) => { if (noDia.includes(id) && !c.sai.includes(id) && !mais.includes(id)) mais.push(id); }); x.entra.forEach((id) => { if (rotAcha(id) && !c.entra.includes(id)) c.entra.push(id); }); } // tocou no jeito que já tá valendo: abre pra ajustar
-  const vazia = !c.sai.length && !c.entra.length && !mais.length; if (vazia && !noDia.length) return ja ? (V.troca = null, render(true)) : tcFaz(ms, para, [], []);
+  if (ja) { const x = M.excecoes(S.eventos, ms), fio = new Set(M.passosDoDia(S.eventos, ms).map((p) => p.id)); vira.splice(0, vira.length, ...c.sai.filter((id) => x.fica.has(id) || ((l.fica || []).includes(id) && fio.has(id) && !x.sai.has(id))), ...c.entra.filter((id) => (l.nao || []).includes(id) && !x.entra.has(id)));
+    x.sai.forEach((id) => { if (noDia.includes(id) && !c.sai.includes(id) && !mais.includes(id)) mais.push(id); }); x.entra.forEach((id) => { if (rotAcha(id) && !c.entra.includes(id)) c.entra.push(id); }); } // tocou no jeito que já tá valendo: abre pra ajustar
+  const vazia = !c.sai.length && !c.entra.length && !mais.length; if (vazia && (!noDia.length || M.NOME_MODELO[para] === M.NOME_MODELO[pad])) return ja ? (V.troca = null, render(true)) : tcFaz(ms, para, [], []);
   V.troca = { ms, para, sai: c.sai, entra: c.entra, vira, mais, resto: vazia, vazia, ja }; render(true);
 }
 function tcVolta(ms) { V.troca = null; agir(diaMin(M.diaSemana(ms))[0].toUpperCase() + diaMin(M.diaSemana(ms)).slice(1) + ' voltou pra ' + TC_NOME[tcPadrao(ms)].replace('de ', '') + '.', 'Desfazer', () => emitir('dia.modelo', { dia: M.chaveDia(ms), modelo: null, sai: [], entra: [] })); }
-function tcFaz(ms, para, sai, entra) {
+function tcFaz(ms, para, sai, entra, fica) {
   const nm = diaMin(M.diaSemana(ms)), ns = sai.length, ne = entra.length, conta = [ns ? ns + (ns > 1 ? ' saíram' : ' saiu') : '', ne ? ne + (ne > 1 ? ' entraram' : ' entrou') : ''].filter(Boolean).join(', ');
-  V.troca = null; V.janCache = null; agir(nm[0].toUpperCase() + nm.slice(1) + ' ' + TC_NOME[para] + ', só ' + tcSo(ms) + '.' + (conta ? ' ' + conta[0].toUpperCase() + conta.slice(1) + '.' : ''), 'Desfazer', () => emitir('dia.modelo', { dia: M.chaveDia(ms), modelo: para, sai, entra }));
+  V.troca = null; V.janCache = null; agir(nm[0].toUpperCase() + nm.slice(1) + ' ' + TC_NOME[para] + ', só ' + tcSo(ms) + '.' + (conta ? ' ' + conta[0].toUpperCase() + conta.slice(1) + '.' : ''), 'Desfazer', () => emitir('dia.modelo', { dia: M.chaveDia(ms), modelo: para, sai, entra, ...(fica && fica.length ? { fica } : {}) }));
 }
 // O que o dia tem na Rotina (o de sempre), já sem o desligado, o recolhido e o que foi feito.
 function tcNoDia(ms) {
@@ -2511,7 +2513,7 @@ const diaExc = () => M.chaveDia(agora() + (V.exc || 0) * DIA);
 function vExcecao() {
   const alvo = agora() + V.exc * DIA, d = M.diaSemana(alvo), ex = M.excecoes(S.eventos, alvo);
   const linhas = [];
-  S.cfg.ancoras.filter((a) => a.data ? M.inicioDoDia(a.data + 12 * M.HORA) === M.inicioDoDia(alvo) : (ex.entra.has(a.id) || (a.dias.includes(d) && !ex.sai.has(a.id))) && !M.recolhida(a, M.inicioDoDia(alvo))).forEach((a) => {
+  S.cfg.ancoras.filter((a) => a.data ? M.inicioDoDia(a.data + 12 * M.HORA) === M.inicioDoDia(alvo) : (ex.entra.has(a.id) || (a.dias.includes(d) && !ex.sai.has(a.id) && !M.folgaTira(a, ex))) && !M.recolhida(a, M.inicioDoDia(alvo))).forEach((a) => {
     linhas.push({ aid: a.id, nome: a.nome, hora: ex.hora[a.id] || a.hora, tem: !ex.cancel.has(a.id), volta: false });
     if (a.volta && !ex.cancel.has(a.id)) {
       const vid = a.id + '-volta', meu = ex.entra.has(vid) || (a.volta.dias.includes(d) && !ex.sai.has(vid)), quem = ex.quem[vid] || (meu ? 'eu' : (a.volta.outro || 'outra pessoa'));
@@ -3816,7 +3818,7 @@ document.addEventListener('click', (ev) => {
     rotFecha: () => { const r = V.rotFolha; V.rotFolha = null; if (!rotMudou(r) || !r.dias.length) { render(true); return; } desfazivel('Fechei sem mudar ' + semEmo(rotAcha(r.id).tit) + '.', () => rotSalva(r), 'Mudar assim mesmo'); },
     rotTira: () => { const r = V.rotFolha, d = rotDiaAtual(), x = rotAcha(r.id); V.rotFolha = null; mudarCfg('Tirei ' + daDia(d) + ': ' + semEmo(x.tit) + '.', () => rotPoe(r.id, { dias: x.dias.filter((q) => q !== d) })); },
     rotFicha: () => { const r = V.rotFolha, x = rotAcha(r.id); V.rotFolha = null; if (rotMudou(r) && r.dias.length) rotSalva(r); if (x.k === 'p') { V.editar = r.id; V.prePasso = null; V.edRep = null; V.edDias = null; } else { V.editarAnc = x.raiz.id; V.preAnc = null; } render(true); },
-    modeloDoDia: () => { const d = +el.dataset.d, v = el.dataset.v; if (S.cfg.modeloDoDia[d] === v) return; mudarCfg(M.NOME_DIA[d] + ' agora é dia de ' + M.NOME_MODELO[v].toLowerCase() + '.', () => { S.cfg.modeloDoDia[d] = v; }); },
+    modeloDoDia: () => { const d = +el.dataset.d, v = el.dataset.v; if (S.cfg.modeloDoDia[d] === v) return; mudarCfg(M.NOME_DIA[d] + ' agora é dia de ' + M.NOME_MODELO[v].toLowerCase() + '.' + (v === 'livre' && rotItens(d).some((x) => { const r = x.k === 'c' || x.off ? null : rotAcha(x.id); return r && M.saiNaFolga(r.raiz || r.o); }) ? ' O que é de trabalho sai do fio nesse dia, toda semana.' : ''), () => { S.cfg.modeloDoDia[d] = v; }); },
     agSemana: () => { V.semana = +el.dataset.v; V.dia = V.semana ? iniSemana() : null; render(true); },
     pontaAbrir: () => { V.item = { k: 'passo', id: 'cap-' + el.dataset.c }; render(true); },
     fecharPonta: () => { V.ponta = null; render(true); },
@@ -3955,7 +3957,7 @@ document.addEventListener('click', (ev) => {
       if (l === 'resto') q.mais = q.mais.concat(id); else if (q.mais.includes(id)) tira('mais'); else if (q.vira.includes(id)) tira('vira'); else q.vira = q.vira.concat(id); render(true); },
     tcVai: () => { const q = V.troca, f = tcFinal(q), k = M.NOME_MODELO[tcPadrao(q.ms)] + '>' + M.NOME_MODELO[q.para], junta = (velho, viu, agoraSim) => (velho || []).filter((id) => !viu.includes(id)).concat(agoraSim), l = (S.cfg.trocaLembra || {})[k] || {}, noDia = tcNoDia(q.ms).map((x) => x.id);
       S.cfg.trocaLembra = Object.assign({}, S.cfg.trocaLembra, { [k]: { fica: junta(l.fica, q.sai, q.sai.filter((id) => q.vira.includes(id))), nao: junta(l.nao, q.entra, q.entra.filter((id) => q.vira.includes(id))), sai: junta(l.sai, noDia, q.mais) } }); salvarCfg();
-      vibrar(12); tcAnima(); tcFaz(q.ms, q.para, f.sai, f.entra); },
+      vibrar(12); tcAnima(); tcFaz(q.ms, q.para, f.sai, f.entra, q.sai.filter((id) => q.vira.includes(id))); },
     recolhe: () => rcAbre(el.dataset.v || el.dataset.p),
     rcFecha: () => { V.recolhe = null; render(true); },
     rcModo: () => { V.recolhe.modo = el.dataset.v; vibrar(6); render(true); if (el.dataset.v === 'dia' && !V.recolhe.dia) { const i = $('rc-dia'); if (i) { i.focus(); try { i.showPicker(); } catch (e) {} } } },

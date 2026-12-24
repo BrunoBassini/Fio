@@ -112,7 +112,7 @@
   function excecoes(eventos, agora) {
     const k = chaveDia(agora), novo = () => { // lembrete com efeito ("hoje é com outra pessoa") já tira a perna do seu dia; um evento do dia ainda pode mudar
       const quem = {}; (CFG.lembretes || []).filter((l) => l.efeito && lembreteNoDia(l, agora)).forEach((l) => { quem[l.efeito.aid + '-' + (l.efeito.perna || 'volta')] = l.efeito.quem; });
-      return { cancel: new Set(), hora: {}, quem, modelo: null, sai: new Set(), entra: new Set(), passo: {}, kitExtra: {} }; };
+      return { cancel: new Set(), hora: {}, quem, modelo: null, sai: new Set(), entra: new Set(), fica: new Set(), passo: {}, kitExtra: {} }; };
     let r = novo();
     (eventos || []).forEach((e) => {
       if (e.dia !== k) return;
@@ -121,12 +121,20 @@
       if (e.t === 'ancora.voltou') r.cancel.delete(e.aid);
       if (e.t === 'ancora.hora') { if (e.hora) r.hora[e.aid] = e.hora; else delete r.hora[e.aid]; }
       if (e.t === 'ancora.quem') { if (e.quem) r.quem[e.aid] = e.quem; else delete r.quem[e.aid]; }
-      if (e.t === 'dia.modelo') { r.modelo = e.modelo || null; r.sai = new Set(e.modelo ? e.sai || [] : []); r.entra = new Set(e.modelo ? e.entra || [] : []); } // trocou o jeito do dia: as fotos que saem e as que entram, só nele
+      if (e.t === 'dia.modelo') { r.modelo = e.modelo || null; r.sai = new Set(e.modelo ? e.sai || [] : []); r.entra = new Set(e.modelo ? e.entra || [] : []); r.fica = new Set(e.modelo ? e.fica || [] : []); } // trocou o jeito do dia: as fotos que saem e as que entram, só nele
       if (e.t === 'passo.hoje') { if (e.limpar) delete r.passo[e.pid]; else r.passo[e.pid] = Object.assign(r.passo[e.pid] || {}, e.muda); }
       if (e.t === 'kit.extra') { const l = (r.kitExtra[e.kit] = (r.kitExtra[e.kit] || []).filter((n) => n !== e.item)); if (e.on) l.push(e.item); }
     });
+    r.folga = (r.modelo || (CFG.modeloDoDia || {})[diaSemana(agora)]) === 'livre'; let com = null;
+    r.comecou = (id) => { if (!com) com = new Set((eventos || []).filter((e) => (e.t === 'passo.feito' || e.t === 'passo.comecou' || e.t === 'periodo.comecou' || e.t === 'periodo.saiu') && chaveDia(e.em) === k).map((e) => e.pid)); return com.has(id); };
     return r;
   }
+  // Dia de folga (o da Rotina ou o de só hoje): o que é da área de trabalho na rotina não vai pro fio, e o que tá preso nele vai junto.
+  // Fica o que a pessoa trouxe de volta na folha da troca, o que ela já começou ou fez, e o que tem data marcada.
+  const nomeTrab = (n) => /trabalh|trampo|escrit[óo]rio|expediente|home ?office|presencial/i.test(n || '');
+  const areaTrab = (a) => { const x = (CFG.areas || []).find((q) => q.id === a); return x ? !!x.trabalho || nomeTrab(x.nome) : a === 'trabalho'; };
+  const saiNaFolga = (x) => !x.data && !(x.modelos && !x.dias) && (areaTrab(x.area) || (x.formato === 'periodo' && nomeTrab(x.nome)));
+  const folgaTira = (x, ex, id) => { id = id || x.id; return ex.folga && !ex.entra.has(id) && !ex.fica.has(id) && saiNaFolga(x) && !ex.comecou(id); };
   // Tipo do dia: o "só hoje" vence a semana modelo.
   const modeloDe = (eventos, agora) => excecoes(eventos, agora).modelo || CFG.modeloDoDia[diaSemana(agora)];
 
@@ -134,10 +142,9 @@
   // Sai o que é DAQUELE jeito de trabalhar (tá em todos os dias dele e em nenhum do outro). Entra o que é do jeito novo.
   // O que é do dia da semana (a aula de terça e quinta) ou de todo dia fica onde tá. Na dúvida, não mexe: a pessoa troca de lado com um toque.
   // Folga: sai tudo que é da área de trabalho, em qualquer dia que esteja, e o que tá preso nele; entra o que é dos dias de folga.
-  const nomeTrab = (n) => /trabalh|trampo|escrit[óo]rio|expediente|home ?office|presencial/i.test(n || '');
   function trocaDoDia(eventos, agora, para, vivo) { // vivo: é o dia de hoje, e o que já terminou não entra mais
-    const d = diaSemana(agora), md = CFG.modeloDoDia || {}, de = md[d], base = inicioDoDia(agora), k = chaveDia(agora); if (!para || NOME_MODELO[para] === NOME_MODELO[de]) return { de, para, sai: [], entra: [] };
-    const doTipo = (m) => [0, 1, 2, 3, 4, 5, 6].filter((q) => NOME_MODELO[md[q]] === NOME_MODELO[m]), dDe = doTipo(de), dPara = doTipo(para), folga = de === 'livre' || para === 'livre', trab = (a) => { const x = (CFG.areas || []).find((q) => q.id === a); return x ? !!x.trabalho || nomeTrab(x.nome) : a === 'trabalho'; }, semEmoji = (n) => String(n || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().toLowerCase();
+    const d = diaSemana(agora), md = CFG.modeloDoDia || {}, de = md[d], base = inicioDoDia(agora), k = chaveDia(agora); if (!para || (para !== 'livre' && NOME_MODELO[para] === NOME_MODELO[de])) return { de, para, sai: [], entra: [] };
+    const doTipo = (m) => [0, 1, 2, 3, 4, 5, 6].filter((q) => NOME_MODELO[md[q]] === NOME_MODELO[m]), dDe = doTipo(de), dPara = doTipo(para), folga = de === 'livre' || para === 'livre', trab = areaTrab, semEmoji = (n) => String(n || '').replace(/[^\p{L}\p{N} ]/gu, '').trim().toLowerCase();
     const feitos = new Set((eventos || []).filter((e) => (e.t === 'passo.feito' || e.t === 'periodo.comecou' || e.t === 'periodo.saiu') && chaveDia(e.em) === k).map((e) => e.pid)), itens = [];
     (CFG.passos || []).filter((p) => p.ativo !== false && !p.data && !recolhida(p, base)).forEach((p) => itens.push({ id: p.id, dias: p.dias || null, modelos: p.modelos || [], trab: trab(p.area), nome: semEmoji(p.titulo), preso: p.rel ? p.rel.a : null }));
     (CFG.ancoras || []).filter((a) => (a.data ? para === 'livre' && ancoraNoDia(a, agora) : true) && !recolhida(a, base)).forEach((a) => { const tr = trab(a.area) || (a.formato === 'periodo' && nomeTrab(a.nome)); itens.push({ id: a.id, dias: a.data ? [d] : a.dias || [], trab: tr, per: a.formato === 'periodo' && tr }); if (a.volta) itens.push({ id: a.id + '-volta', dias: a.volta.dias || [], trab: trab(a.area), pai: a.id }); });
@@ -145,7 +152,7 @@
     const sai = itens.filter((x) => { if (feitos.has(x.id)) return false; if (!x.dias) return x.modelos.includes(de) && !x.modelos.includes(para); if (!x.dias.includes(d)) return false;
       if ((para === 'livre' && x.trab) || (x.per && so(x, dDe))) return true; if (!nenhum(x, dPara)) return false;
       return x.trab && folga ? true : dPara.length > 0 && todos(x, dDe) && (dDe.length > 1 || x.trab) && (!folga || so(x, dDe)); }).map((x) => x.id);
-    itens.filter((x) => x.preso && sai.includes(x.preso) && !sai.includes(x.id) && !feitos.has(x.id) && x.dias && x.dias.includes(d) && nenhum(x, dPara)).forEach((x) => sai.push(x.id)); // o que tá preso no que saiu vai junto
+    itens.filter((x) => x.preso && sai.includes(x.preso) && !sai.includes(x.id) && !feitos.has(x.id) && x.dias && x.dias.includes(d) && (dPara.includes(d) || nenhum(x, dPara))).forEach((x) => sai.push(x.id)); // o que tá preso no que saiu vai junto
     let entra = itens.filter((x) => { if (!x.dias) return x.modelos.includes(para) && !x.modelos.includes(de); if (x.dias.includes(d) || !nenhum(x, dDe)) return false;
       return todos(x, dPara) && (dPara.length > 1 || x.trab) && (!folga || (para === 'livre' && !x.trab) || so(x, dPara) || (x.trab && para !== 'livre')); });
     const per = itens.filter((x) => x.per && so(x, dPara) && !x.dias.includes(d)); if (para !== 'livre' && !entra.some((x) => x.per) && per.length) entra.push(per[0]); // o trabalho do jeito novo sempre vem, mesmo que não seja igual em todos os dias
@@ -168,7 +175,7 @@
     const a = [];
     CFG.ancoras.forEach((x) => {
       if (areaPausada(x.area, agora)) return; // área de férias: nem ida nem volta
-      const hoje = (ex.entra.has(x.id) || (ancoraNoDia(x, agora) && !ex.sai.has(x.id))) && !recolhida(x, base);
+      const hoje = (ex.entra.has(x.id) || (ancoraNoDia(x, agora) && !ex.sai.has(x.id) && !folgaTira(x, ex))) && !recolhida(x, base);
       if (hoje && ex.cancel.has(x.id)) return; // sem ida, sem volta
       const hIda = ex.hora[x.id] || x.hora;
       if (hoje) a.push(Object.assign({}, x, { hora: hIda, ms: base + hm(hIda) * MIN, tipo: 'ancora', perna: x.volta ? 'ida' : null, mudou: !!ex.hora[x.id] }));
@@ -405,7 +412,7 @@
     const mudou = {}; (eventos || []).filter((e) => e.t === 'passo.mudado').forEach((e) => { mudou[e.pid + '|' + e.de] = e.para; });
     const levado = (pid) => mudou[pid + '|' + k] !== undefined && mudou[pid + '|' + k] !== k;
     const trazido = new Set(Object.entries(mudou).filter(([chave, para]) => para === k && chave.split('|')[1] !== k).map(([chave]) => chave.split('|')[0]));
-    const repete = (p) => ex.entra.has(p.id) ? true : ex.sai.has(p.id) ? false : p.dias ? p.dias.includes(d) : p.data ? inicioDoDia(p.data + VIRADA) === base : (p.modelos || []).includes(modelo); // mal formado não derruba o dia // dias do modelo, dias escolhidos ou uma vez só
+    const repete = (p) => ex.entra.has(p.id) ? true : ex.sai.has(p.id) || folgaTira(p, ex) ? false : p.dias ? p.dias.includes(d) : p.data ? inicioDoDia(p.data + VIRADA) === base : (p.modelos || []).includes(modelo); // mal formado não derruba o dia // dias do modelo, dias escolhidos ou uma vez só
     let lista = CFG.passos.filter((p) => p.ativo !== false && (repete(p) || trazido.has(p.id)) && !levado(p.id) && !recolhida(p, base)).map((p) => {
       let ms = null;
       const so = ex.passo[p.id];
@@ -575,7 +582,7 @@
   function notasDoDia(eventos, agora) {
     const d = diaSemana(agora), ex = excecoes(eventos, agora), out = [];
     if (ex.modelo && ex.modelo !== CFG.modeloDoDia[d]) out.push('Hoje é dia de ' + NOME_MODELO[ex.modelo].toLowerCase() + ', só hoje.');
-    CFG.ancoras.filter((x) => ancoraNoDia(x, agora) && !ex.sai.has(x.id) && !recolhida(x, inicioDoDia(agora))).forEach((x) => {
+    CFG.ancoras.filter((x) => ancoraNoDia(x, agora) && !ex.sai.has(x.id) && !folgaTira(x, ex) && !recolhida(x, inicioDoDia(agora))).forEach((x) => {
       if (ex.cancel.has(x.id)) { out.push('Hoje não tem: ' + x.nome[0].toLowerCase() + x.nome.slice(1) + '.'); return; }
       if (ex.hora[x.id]) out.push(x.nome + ': hoje às ' + ex.hora[x.id].replace(/^0/, '').replace(':', 'h') + '.');
       if (!x.volta) return;
@@ -1205,7 +1212,7 @@
     return novos;
   }
 
-  const api = { abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).
