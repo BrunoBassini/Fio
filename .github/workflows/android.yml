@@ -32,7 +32,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/checkout@v4
-        with: { ref: tela-prova, path: tela }
+        with: { ref: main, path: tela }
       - uses: actions/download-artifact@v4
         with: { name: app }
       - run: pip install websocket-client
