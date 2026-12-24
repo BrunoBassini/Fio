@@ -6,6 +6,7 @@
 <title>fio da meada</title>
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="theme-color" content="#111215">
+<meta name="fio-versao" content="fio-20261224-1851">
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <link rel="icon" type="image/png" href="icones/fio-192.png">
@@ -40,7 +41,8 @@
 if ('serviceWorker' in navigator) window.addEventListener('load', () => {
   const tinha = !!navigator.serviceWorker.controller; let avisou = false;
   navigator.serviceWorker.addEventListener('controllerchange', () => { if (tinha && !avisou) { avisou = true; window.dispatchEvent(new Event('fio:nova')); } });
-  navigator.serviceWorker.register('sw.js').then((r) => { const ve = () => r.update().catch(() => {}); ve(); document.addEventListener('visibilitychange', () => { if (!document.hidden) ve(); }); }).catch(() => {});
+  navigator.serviceWorker.register('sw.js').then((r) => { const ve = () => r.update().catch(() => {}); ve(); setInterval(() => { if (!document.hidden) ve(); }, 12e5); // aberto por muito tempo: procura a cada 20 min
+    window.FioNova = { procura: () => r.update().then((x) => !!(x.installing || x.waiting)) }; document.addEventListener('visibilitychange', () => { if (!document.hidden) ve(); }); }).catch(() => {});
 });
 </script>
 </body>

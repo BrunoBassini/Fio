@@ -2822,6 +2822,7 @@ function vAjustes() {
       <div class="entre"><span class="t-corpo">Modo discreto<br><span class="t-legenda muted">Registro sai da barra e abre com PIN</span></span>${tog(S.discreto, 'discreto', '', 'Modo discreto')}</div>
       <p class="t-legenda muted u-m-0">Tudo fica só neste celular, sempre.</p></div>
     ${vMeusDados()}
+    ${vVersao()}
     ${(() => { const at = M.validos(S.eventos).filter((e) => e.t === 'atrito.anotado'); return `<span class="nv-rotulo">O que te travou</span><div class="bloco u-col u-gap-2"><p class="t-legenda muted u-m-0">segura o novelo, na tela Hoje, pra anotar na hora.</p>${at.slice(-8).reverse().map((e) => `<p class="t-corpo u-m-0">${esc(e.texto)}<br><span class="t-legenda muted">${M.fmtHora(e.em)}${e.onde ? ' · ' + esc(Novelo.falaBaixa(e.onde)) : ''}</span></p>`).join('') || '<p class="t-corpo muted u-m-0">nenhum ainda.</p>'}${at.length ? `<button class="link" data-a="atritosCopiar">copiar os ${at.length}</button>` : ''}</div>`; })()}
     <span class="nv-rotulo aj-teste">Teste</span><div class="nv-lista"><div class="nv-linha"><span class="nv-linha-texto">Modo teste<br><span class="nv-linha-valor">Mostra o relógio de teste no topo, pra simular dia e hora. Desligado, o app usa a hora de agora.</span></span>${tog(S.modoTeste, 'modoTeste', '', 'Modo teste')}</div></div>
 `;
@@ -3993,6 +3994,8 @@ document.addEventListener('click', (ev) => {
     limiteBaseado: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.metas.limiteBaseado = Math.max(0, Math.min(9, S.cfg.metas.limiteBaseado + (+el.dataset.d))); salvarCfg(); desfazivel('Meta do Registro: ' + S.cfg.metas.limiteBaseado + ' por dia.', () => { S.cfg = antes; salvarCfg(); }); },
     pausa15: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.metas.pausa15 = !S.cfg.metas.pausa15; salvarCfg(); desfazivel(S.cfg.metas.pausa15 ? 'Pausa de 15 min ligada.' : 'Pausa de 15 min desligada.', () => { S.cfg = antes; salvarCfg(); }); },
     limiteAvisos: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.avisos.limite = Math.max(3, Math.min(30, S.cfg.avisos.limite + (+el.dataset.d))); salvarCfg(); desfazivel('Até ' + S.cfg.avisos.limite + ' avisos por dia.', () => { S.cfg = antes; salvarCfg(); }); },
+    trocaVersao: () => trocaVersao(),
+    procuraVersao: () => { V.procura = 'indo'; render(true); const fim = (r) => { if (V.procura === 'indo') V.procura = VNOVA.tem ? null : r; render(true); }; setTimeout(() => window.FioNova.procura().then((tem) => fim(tem ? 'baixando' : 'ok')).catch(() => fim('sem')), 350); },
     celBaixa: () => apkBaixa(),
     celPede: () => { if (cel()) cel().pede(el.dataset.v); },
     celPronto: () => { mset('fio.celChamei', 1); V.cel = null; render(true); },
@@ -4551,6 +4554,7 @@ function celPlano(ja) {
     if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
     if (celPlano.copia !== celPlano.dia) { celPlano.copia = celPlano.dia; cel().copiaDoDia(pacoteDados()); } // uma cópia por dia fica guardada dentro do app
   } catch (e) { console.error('fio no celular', e); } }
+const VNOVA = { tem: false, vi: false, tique: Date.now() }; // chegou versão nova das telas: vale até trocar (perder o aviso não perde a versão)
 const APK = { v: 22, traz: 'o fio do topo fala como fio', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
 const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
@@ -4575,7 +4579,14 @@ function celTraz() { let t = ''; try { t = cel().trazida ? cel().trazida() : '';
 const celEstado = () => { if (!V.cel) { try { V.cel = JSON.parse(cel().estado()); } catch (e) { V.cel = {}; } } return V.cel; };
 function celLinhas(tudo) { const e = celEstado(), l = (k, ok, nome, sub) => `<div class="entre cel-linha"><span class="t-corpo">${nome}<br><span class="t-legenda muted">${sub}</span></span>${ok ? '<span class="cel-ok">✓ liberado</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="${k}">Liberar</button>`}</div>`;
   return l('notificar', e.notificar, 'Te chamar', 'na hora da foto, na hora de sair e quando o timer acabar') + l('hora', e.hora, 'Tocar na hora certa', 'sem isso o celular pode atrasar') + l('bateria', e.bateria, 'Fora da economia de bateria', 'pro celular não me fazer dormir')
-    + (tudo ? `<div class="entre"><span class="t-corpo">Fio no topo<br><span class="t-legenda muted">o agora e o que vem, na cortina e na tela bloqueada, sem som</span></span>${tog(S.cfg.avisos.topo !== false, 'celTopo', '', 'Fio no topo')}</div>${celVersao() ? `<div class="entre cel-linha cel-app"><span class="t-corpo">App do Android<br><span class="t-legenda muted">versão 1.${celVersao()}${apkVelho() ? ' · tem a 1.' + APK.v + ': ' + APK.traz : ''}</span></span>${apkVelho() ? '<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celBaixa">Baixar</button>' : '<span class="cel-ok">✓ em dia</span>'}</div>` : ''}` : ''); }
+    + (tudo ? `<div class="entre"><span class="t-corpo">Fio no topo<br><span class="t-legenda muted">o agora e o que vem, na cortina e na tela bloqueada, sem som</span></span>${tog(S.cfg.avisos.topo !== false, 'celTopo', '', 'Fio no topo')}</div>` : ''); }
+// Versão (115): o que tá rodando agora, e um botão pra procurar. Quem perdeu o aviso acha aqui.
+const versaoTela = () => { const e = document.querySelector('meta[name=fio-versao]'), m = e && /^fio-(\d{4})(\d\d)(\d\d)-(\d\d)(\d\d)$/.exec(e.content); return m ? Date.UTC(+m[1], m[2] - 1, +m[3], +m[4], +m[5]) : 0; };
+function vVersao() {
+  const v = window.FioNova ? versaoTela() : 0, app = cel() && celVersao() ? `<div class="entre cel-linha cel-app"><span class="t-corpo">App do Android<br><span class="t-legenda muted">versão 1.${celVersao()}${apkVelho() ? ' · tem a 1.' + APK.v + ': ' + APK.traz : ''}</span></span>${apkVelho() ? '<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celBaixa">Baixar</button>' : '<span class="cel-ok">✓ em dia</span>'}</div>` : ''; if (!v && !app) return '';
+  const fala = { indo: 'procurando…', baixando: 'baixando a nova…', ok: 'é a mais nova', sem: 'sem internet agora' }[V.procura];
+  return `<span class="nv-rotulo">Versão</span><div class="bloco u-col u-gap-2 aj-versao">${v ? `<div class="entre cel-linha vs-telas"><span class="t-corpo">Telas do fio<br><span class="t-legenda muted" role="status">${VNOVA.tem ? 'chegou uma nova. teus dados ficam' : fala || 'de ' + dataBr(v) + ', ' + hFala(v)}</span></span>${VNOVA.tem ? '<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="trocaVersao">Trocar agora</button>' : V.procura === 'ok' ? '<span class="cel-ok">✓ em dia</span>' : V.procura === 'indo' || V.procura === 'baixando' ? '' : '<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="procuraVersao">Procurar</button>'}</div>` : ''}${app}</div>`;
+}
 // As telas chegam sozinhas, o fio.apk não: quem avisa que tem um novo é a tela. APK.v é o que tá no ar (o número depois de "1."); muda aqui DEPOIS que o app novo sai.
 function celVersao() { const m = /^1\.(\d+)$/.exec(String(celEstado().versao || '')); return m ? +m[1] : 0; }
 function apkVelho() { return celVale() && celVersao() > 0 && celVersao() < APK.v; }
@@ -4588,11 +4599,20 @@ function avisaApk() { // uma vez por dia, no máximo três dias por versão, e n
 const celPergunta = () => { if (!celVale() || mget('fio.celChamei')) return false; const e = celEstado(); return !(e.notificar && e.hora && e.bateria) || !!V.celFolha; };
 const vCelPergunta = () => `<div class="veu nv-veu" data-a="celPronto"><div class="folha nv-folha u-col u-gap-3" role="dialog" aria-label="Liberar os avisos"><h2 class="t-titulo u-m-0">Deixa eu te chamar?</h2><p class="nv-fala u-m-0">até com o celular bloqueado. poucos e certeiros.</p>${celLinhas(false)}<button type="button" class="nv-btn nv-btn-principal" data-a="celPronto">Pronto</button></div></div>`;
 if (rcLimpa()) salvarCfg(); render(true); alarmeDoTimer();
-// Chegou versão nova enquanto o app tava aberto (quem avisa é a página do app instalado). Um aviso só, e nunca por cima do que tu tá fazendo: sem o toque, ela entra sozinha na próxima abertura.
-let versaoNova = false;
-window.addEventListener('fio:nova', () => { versaoNova = true; });
-function avisaVersao() { if (!versaoNova || !S.pronto || document.hidden || V.capTexto || document.querySelector('.abre, #camada .veu, #camada .folha') || (V.toast && V.toast.ate > Date.now())) return; versaoNova = false; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: Date.now() + 9000 }; V.desfazerFn = () => location.reload(); render(true); }
-setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); avisaApk(); celDia(); }, 1000);
+// Chegou versão nova enquanto o app tava aberto (quem avisa é a página do app instalado). Um aviso, e nunca por cima do que tu tá fazendo.
+// Perdeu o aviso: saiu do app por mais de um minuto e voltou, ela entra sozinha; e em Ajustes › Versão fica o Trocar agora.
+window.addEventListener('fio:nova', () => { VNOVA.tem = true; V.procura = null; });
+const emPaz = () => S.pronto && !document.hidden && !V.capTexto && !V.captura && !V.editar && !V.editarAnc && !V.junto && !V.arrastando && !document.querySelector('.abre, #camada .veu, #camada .folha');
+// Tava na rede e foi espiar outra foto: 10 segundos sem tocar em nada e o fio volta pra rede sozinho.
+let toqueEm = Date.now(); ['pointerdown', 'pointermove', 'scroll', 'keydown'].forEach((e) => document.addEventListener(e, () => { toqueEm = Date.now(); }, { capture: true, passive: true }));
+function redeVolta() { if (S.aba !== 'hoje' || !(V.deckId || V.fioBloco) || Date.now() - toqueEm < 1e4 || !emPaz() || V.verso || V.resp || V.item || VR.dedo) return; const [d, a] = String(mget('fio.respira') || '').split('|'); if (d !== M.chaveDia(agora()) || !(+a > agora())) return; V.deckId = null; V.fioBloco = null; render(true); }
+function trocaVersao() { salvar(); location.reload(); }
+function avisaVersao() {
+  const n = Date.now(), fora = n - VNOVA.tique; VNOVA.tique = n; if (!VNOVA.tem) return; if (fora > 6e4 && emPaz()) return trocaVersao(); if (fora > 6e4) VNOVA.vi = false;
+  if (VNOVA.vi || !emPaz() || (V.toast && V.toast.ate > n)) return; VNOVA.vi = true; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: n + 15000 }; V.desfazerFn = trocaVersao; render(true);
+}
+document.addEventListener('visibilitychange', () => { if (!document.hidden && VNOVA.tem) avisaVersao(); });
+setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); avisaApk(); redeVolta(); celDia(); }, 1000);
 if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; V.apkJa = false; celFila(); celPlano(true); render(false); });
   window.addEventListener('fio:abre', (ev) => { celFila(); const pid = ev.detail && ev.detail.p; if (!S.pronto) return; V.item = null; V.resp = null; if (S.aba !== 'hoje') trocaTela('hoje'); V.deckId = pid && M.passosDoDia(S.eventos, agora()).some((p) => p.id === pid && p.estado === 'pendente') ? pid : null; render(true); window.scrollTo(0, 0); });
   celFila(); celPlano(true); }
