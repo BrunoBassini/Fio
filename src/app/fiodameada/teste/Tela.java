@@ -40,6 +40,7 @@ public class Tela extends Activity {
     r.setOnApplyWindowInsetsListener((v, in) -> { if (Build.VERSION.SDK_INT >= 30) { android.graphics.Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout()); v.setPadding(s.left, s.top, s.right, s.bottom); } else v.setPadding(0, in.getSystemWindowInsetTop(), 0, in.getSystemWindowInsetBottom()); return in; });
     setContentView(r);
   }
+  @Override protected void onNewIntent(android.content.Intent i) { super.onNewIntent(i); if (i.hasExtra("caras")) Aviso.caras(this, i.getIntExtra("caras", 0)); }
   @Override protected void onResume() { super.onResume(); IntentFilter f = new IntentFilter("mudou"); if (Build.VERSION.SDK_INT >= 33) registerReceiver(mudou, f, Context.RECEIVER_NOT_EXPORTED); else registerReceiver(mudou, f); desenha(); }
   @Override protected void onPause() { super.onPause(); unregisterReceiver(mudou); }
   @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { super.onRequestPermissionsResult(q, p, g); desenha(); }

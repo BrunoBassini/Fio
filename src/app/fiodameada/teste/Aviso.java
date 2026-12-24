@@ -132,5 +132,16 @@ final class Aviso {
       nm.notify(FIO_TOPO, n.build());
     } else nm.cancel(FIO_TOPO);
   }
+  /** Bancada: várias caras do fio no topo, uma do lado da outra, só pra olhar e escolher. */
+  static void caras(Context c, int quais) {
+    canais(c); NotificationManager nm = c.getSystemService(NotificationManager.class); int i = 0; if (Build.VERSION.SDK_INT < 36) return; Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true);
+    int escuro = 0xFF8FB02F;
+    for (int q = 1; q <= 5; q++) { nm.cancel(20 + q); if ((quais & (1 << q)) == 0) continue;
+      Notification.Builder n = base(c, i).setContentTitle(Desenho.NOME[i] + " " + q).addExtras(b).setShortCriticalText(Desenho.NOME[i]).setLargeIcon(Icon.createWithBitmap(q == 3 ? foto(Desenho.EMOJI[i], Desenho.COR[i]) : Desenho.canto(c, i, q == 2 || q == 5)));
+      if (q >= 3) { Notification.ProgressStyle s = new Notification.ProgressStyle().setProgress(400).setStyledByProgress(false).setProgressTrackerIcon(Icon.createWithResource(c, R.drawable.novelo));
+        int m = q == 4 ? 20 : 40; for (int k = 0; k < m; k++) s.addProgressSegment(new Notification.ProgressStyle.Segment(1000 / m).setColor(k * 1000 / m < 400 ? (q == 4 ? LIMA : k % 2 == 0 ? LIMA : escuro) : k % 2 == 0 || q == 4 ? CINZA : 0xFF77787F));
+        if (q != 5) s.setProgressStartIcon(Icon.createWithBitmap(Desenho.mini(3, false))).setProgressEndIcon(Icon.createWithBitmap(Desenho.mini(1, true))); n.setStyle(s); }
+      nm.notify(20 + q, n.build()); }
+  }
   static void liga(Context c, String qual) { SharedPreferences g = guarda(c); g.edit().putBoolean(qual, !g.getBoolean(qual, false)).commit(); fio(c); }
 }
