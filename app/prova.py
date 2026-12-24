@@ -46,13 +46,14 @@ class Pag: # fala com a tela por dentro
             r = json.loads(s.w.recv())
             if r.get('id') == s.n: r = r['result']; return ('ERRO ' + str(r['exceptionDetails'].get('exception', {}).get('description'))) if 'exceptionDetails' in r else r['result'].get('value')
 def evs(p): return p.js("JSON.parse(localStorage.getItem('fio.prototipo.v1')).eventos.filter(e=>/^(passo|periodo)\\./.test(e.t)).map(e=>[e.t,e.pid,e.em])") or []
+def mata(): S('run-as', PK, 'kill', '-9', S('pidof', PK).strip()); time.sleep(1) # o Android tirou o app da memória
 def fila(): m = re.search(r'name="fila">([^<]*)<', S('run-as', PK, 'cat', 'shared_prefs/fio.xml')); return json.loads(m.group(1).replace('&quot;', '"')) if m else []
 def alarmes(): return len(re.findall(r'tag=\*walarm\*:toca|\*walarm\*:toca', S('dumpsys', 'alarm')))
 
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8000', '--directory', 'tela'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); sh('reverse', 'tcp:8000', 'tcp:8000')
 print('android', S('getprop', 'ro.build.version.release').strip(), 'webview', re.findall(r'versionName=(\S+)', S('dumpsys', 'package', 'com.google.android.webview'))[:1]); print(sh('install', '-r', 'fio-prova.apk').strip()[-7:])
 S('settings', 'put', 'system', 'time_12_24', '24'); S('svc', 'power', 'stayon', 'true'); S('cmd', 'uimode', 'night', 'yes'); S('input', 'keyevent', '82')
-of = (10 - int(time.strftime('%H', time.gmtime())) + 12) % 24 - 12; S('cmd', 'alarm', 'set-timezone', 'Etc/GMT%+d' % -of); time.sleep(1); print('hora de mentira', S('date').strip()); abre(True); time.sleep(5); foto('01_primeira') # de manhã, seja que hora for
+of = (10 - int(time.strftime('%H', time.gmtime())) + 12) % 24 - 12; S('settings', 'put', 'global', 'hide_error_dialogs', '1'); S('settings', 'put', 'global', 'auto_time_zone', '0'); S('cmd', 'alarm', 'set-timezone', 'Etc/GMT%+d' % -of); time.sleep(1); print('hora de mentira', S('date').strip()); abre(True); time.sleep(5); foto('01_primeira') # de manhã, seja que hora for
 
 # 1. trazer a cópia pelo escolhedor de arquivo do celular
 agora = int(time.time() * 1000); M = 60000; H = lambda ms: time.strftime('%H:%M', time.localtime(ms / 1000)); 
@@ -91,7 +92,7 @@ S('input', 'keyevent', '4'); time.sleep(1); S('input', 'keyevent', '4'); time.sl
 p.js("FioApp.guarda('fio-dados-prova.json','{\"a\":1}')"); time.sleep(1); ok('Baixar cai em Downloads', 'fio-dados-prova.json' in S('ls', '/sdcard/Download')); ok('cópia do dia guardada no app', '.json' in S('run-as', PK, 'ls', 'files/copias'), S('run-as', PK, 'ls', 'files/copias'))
 
 # 6. bloqueado e dormindo: o café toca na hora
-print('senha', S('locksettings', 'set-pin', PIN).strip()); S('settings', 'put', 'secure', 'lock_screen_lock_after_timeout', '0'); S('input', 'keyevent', '3'); time.sleep(3); S('am', 'kill', PK); time.sleep(1); print('app fora da memória:', S('pidof', PK).strip() == ''); S('input', 'keyevent', '223'); time.sleep(2); S('dumpsys', 'battery', 'unplug'); print(S('dumpsys', 'deviceidle', 'force-idle').strip())
+print('senha', S('locksettings', 'set-pin', PIN).strip()); S('settings', 'put', 'secure', 'lock_screen_lock_after_timeout', '0'); S('input', 'keyevent', '3'); time.sleep(3); mata(); ok('app fora da memória', S('pidof', PK).strip() == ''); S('input', 'keyevent', '223'); time.sleep(2); S('dumpsys', 'battery', 'unplug'); print(S('dumpsys', 'deviceidle', 'force-idle').strip())
 alvo = int(t0 // M * M + 5 * M); d = ''
 while time.time() * 1000 < alvo + 90000:
     d = S('dumpsys', 'notification', '--noredact')
@@ -100,12 +101,12 @@ while time.time() * 1000 < alvo + 90000:
 dif = p_dif = (int(S('date', '+%s').strip()) * 1000 - alvo) / 1000; ok('tocou bloqueado e dormindo, na hora', 'Comer cedo' in d and dif < 15, '%.0f s depois' % dif)
 S('dumpsys', 'deviceidle', 'unforce'); S('dumpsys', 'battery', 'reset'); acende('10_trava_tocou'); T = textos(); ok('o aviso e o topo aparecem na tela bloqueada', 'Café' in T and any('depois, mercado às' in x for x in T), T[:14])
 if not nos(r'Comer cedo.*') or not nos(r'\+10 min'): abre_aviso('Comer cedo.*')
-foto('11_trava_aberto'); T = textos(); ok('Fiz e +10 min no aviso, bloqueado', '+10 min' in T and 'Fiz' in T, T[:16]); f = botao(r'Fiz', r'Comer cedo.*'); time.sleep(1); foto('12_trava_fiz'); T = textos(); ok('Fiz sem desbloquear: o aviso sai e o topo anda', f and not any('Comer cedo' in x for x in T) and 'Mercado' in T, T[:12])
+foto('11_trava_aberto'); T = textos(); ok('Fiz e +10 min no aviso, bloqueado', '+10 min' in T and 'Fiz' in T, T[:16]); f = botao(r'Fiz', r'Comer cedo.*'); time.sleep(1); foto('12_trava_fiz'); T = textos(); ok('Fiz sem desbloquear: o aviso sai e o topo anda', f and not any('Comer cedo' in x for x in T) and 'Mingau' in T and any(x.startswith('depois, mercado') for x in T), T[:12])
 q = fila(); ok('a resposta ficou guardada pra tela', bool(q) and q[-1]['a'] == 'fiz' and q[-1]['p'] == 'cafe', q)
 # 7. abrir o app: a resposta vira Fiz de verdade
 destrava(); abre(); time.sleep(3); p = Pag(); foto('13_abriu_depois'); E = evs(p); ok('ao abrir, o Fiz entra com a hora do toque', any(e[0] == 'passo.feito' and e[1] == 'cafe' and abs(e[2] - q[-1]['em']) < 1000 for e in E) if q else False, E); ok('e a fila esvazia', fila() == [], fila())
 # 8. a mesma resposta pela tela tira o aviso da cortina, e um timer de fogo toca com o app fechado
-p.js("(()=>{const k='fio.prototipo.v1',s=JSON.parse(localStorage.getItem(k)),t=Date.now();s.eventos.push(Motor.evento('timer.iniciado',t,{tid:'arroz',nome:'🍚 Arroz',tipo:'cozinha',fim:t+50000}));s.eventos.push(Motor.evento('passo.adiado',t,{pid:'merc',ate:Math.floor(t/1000)*1000+75000}));localStorage.setItem(k,JSON.stringify(s));location.reload()})()"); time.sleep(6); S('input', 'keyevent', '3'); time.sleep(3); S('am', 'kill', PK); S('input', 'keyevent', '223')
+p.js("(()=>{const k='fio.prototipo.v1',s=JSON.parse(localStorage.getItem(k)),t=Date.now();s.eventos.push(Motor.evento('timer.iniciado',t,{tid:'arroz',nome:'🍚 Arroz',tipo:'cozinha',fim:t+50000}));s.eventos.push(Motor.evento('passo.adiado',t,{pid:'merc',ate:Math.floor(t/1000)*1000+75000}));localStorage.setItem(k,JSON.stringify(s));location.reload()})()"); time.sleep(6); S('input', 'keyevent', '3'); time.sleep(3); mata(); S('input', 'keyevent', '223')
 for _ in range(80):
     d = S('dumpsys', 'notification', '--noredact')
     if 'Arroz pronto' in d and 'Casa abastecida' in d: break
@@ -124,6 +125,6 @@ for _ in range(90):
 for _ in range(30):
     if alarmes(): break
     time.sleep(3)
-ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('input', 'keyevent', '82'); time.sleep(2); cortina('22_religou'); ok('e o fio volta pro topo', 'Hora' in ' '.join(textos()) or any('depois' in x or 'última' in x or 'às ' in x for x in textos()), textos()[:10])
+ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('input', 'keyevent', '82'); time.sleep(8); print('hora depois de religar', S('date').strip()); cortina('22_religou'); ok('e o fio volta pro topo', 'Hora' in ' '.join(textos()) or any('depois' in x or 'última' in x or 'às ' in x for x in textos()), textos()[:10])
 c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1800:]); c = [l for l in sh('logcat', '-d', '-s', 'chromium:I').split('\n') if 'CONSOLE' in l and ('rror' in l)]; print('console:', c[:8])
 print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)
