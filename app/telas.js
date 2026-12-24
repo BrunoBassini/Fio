@@ -3978,6 +3978,7 @@ document.addEventListener('click', (ev) => {
     limiteBaseado: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.metas.limiteBaseado = Math.max(0, Math.min(9, S.cfg.metas.limiteBaseado + (+el.dataset.d))); salvarCfg(); desfazivel('Meta do Registro: ' + S.cfg.metas.limiteBaseado + ' por dia.', () => { S.cfg = antes; salvarCfg(); }); },
     pausa15: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.metas.pausa15 = !S.cfg.metas.pausa15; salvarCfg(); desfazivel(S.cfg.metas.pausa15 ? 'Pausa de 15 min ligada.' : 'Pausa de 15 min desligada.', () => { S.cfg = antes; salvarCfg(); }); },
     limiteAvisos: () => { const antes = JSON.parse(JSON.stringify(S.cfg)); S.cfg.avisos.limite = Math.max(3, Math.min(30, S.cfg.avisos.limite + (+el.dataset.d))); salvarCfg(); desfazivel('Até ' + S.cfg.avisos.limite + ' avisos por dia.', () => { S.cfg = antes; salvarCfg(); }); },
+    celBaixa: () => apkBaixa(),
     celPede: () => { if (cel()) cel().pede(el.dataset.v); },
     celPronto: () => { mset('fio.celChamei', 1); V.cel = null; render(true); },
     celVolta: () => { if (cel()) trazerPacote(cel().ultimaCopia()); },
@@ -4489,6 +4490,7 @@ function celPlano(ja) {
     if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
     if (celPlano.copia !== celPlano.dia) { celPlano.copia = celPlano.dia; cel().copiaDoDia(pacoteDados()); } // uma cópia por dia fica guardada dentro do app
   } catch (e) { console.error('fio no celular', e); } }
+const APK = { v: 22, traz: 'o fio do topo fala como fio', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
 const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
 function celFila() { // o que tu respondeu pelo aviso, na ordem
@@ -4512,7 +4514,16 @@ function celTraz() { let t = ''; try { t = cel().trazida ? cel().trazida() : '';
 const celEstado = () => { if (!V.cel) { try { V.cel = JSON.parse(cel().estado()); } catch (e) { V.cel = {}; } } return V.cel; };
 function celLinhas(tudo) { const e = celEstado(), l = (k, ok, nome, sub) => `<div class="entre cel-linha"><span class="t-corpo">${nome}<br><span class="t-legenda muted">${sub}</span></span>${ok ? '<span class="cel-ok">✓ liberado</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="${k}">Liberar</button>`}</div>`;
   return l('notificar', e.notificar, 'Te chamar', 'na hora da foto, na hora de sair e quando o timer acabar') + l('hora', e.hora, 'Tocar na hora certa', 'sem isso o celular pode atrasar') + l('bateria', e.bateria, 'Fora da economia de bateria', 'pro celular não me fazer dormir')
-    + (tudo ? `<div class="entre"><span class="t-corpo">Fio no topo<br><span class="t-legenda muted">o agora e o que vem, na cortina e na tela bloqueada, sem som</span></span>${tog(S.cfg.avisos.topo !== false, 'celTopo', '', 'Fio no topo')}</div>` : ''); }
+    + (tudo ? `<div class="entre"><span class="t-corpo">Fio no topo<br><span class="t-legenda muted">o agora e o que vem, na cortina e na tela bloqueada, sem som</span></span>${tog(S.cfg.avisos.topo !== false, 'celTopo', '', 'Fio no topo')}</div>${celVersao() ? `<div class="entre cel-linha cel-app"><span class="t-corpo">App do Android<br><span class="t-legenda muted">versão 1.${celVersao()}${apkVelho() ? ' · tem a 1.' + APK.v + ': ' + APK.traz : ''}</span></span>${apkVelho() ? '<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celBaixa">Baixar</button>' : '<span class="cel-ok">✓ em dia</span>'}</div>` : ''}` : ''); }
+// As telas chegam sozinhas, o fio.apk não: quem avisa que tem um novo é a tela. APK.v é o que tá no ar (o número depois de "1."); muda aqui DEPOIS que o app novo sai.
+function celVersao() { const m = /^1\.(\d+)$/.exec(String(celEstado().versao || '')); return m ? +m[1] : 0; }
+function apkVelho() { return celVale() && celVersao() > 0 && celVersao() < APK.v; }
+function apkBaixa() { vibrar(8); aviso('Quando baixar, abre o arquivo e toca em Atualizar. Teus dados ficam.'); setTimeout(() => { location.href = APK.url; }, 60); }
+function avisaApk() { // uma vez por dia, no máximo três dias por versão, e nunca por cima do que tu tá fazendo
+  if (!celVale() || V.apkJa || !S.pronto || document.hidden || V.capTexto || document.querySelector('.abre, #camada .veu, #camada .folha') || (V.toast && V.toast.ate > Date.now())) return; const v = celVersao(); if (!v) return; V.apkJa = true;
+  const tinha = +mget('fio.apkTem') || 0; if (v !== tinha) mset('fio.apkTem', v); if (tinha && v > tinha) { V.toast = { texto: 'App atualizado: versão 1.' + v + '.', acao: 'Ok', ate: Date.now() + 7000 }; V.desfazerFn = () => { V.toast = null; render(true); }; render(true); return; }
+  if (v >= APK.v) return; const dia = M.chaveDia(agora()), [av, ad, an] = String(mget('fio.apkVi') || '').split('|'), n = av === String(APK.v) ? +an || 0 : 0; if ((n && ad === dia) || n >= 3) return;
+  mset('fio.apkVi', APK.v + '|' + dia + '|' + (n + 1)); V.toast = { texto: 'Tem app novo pra instalar: ' + APK.traz + '.', acao: 'Baixar', ate: Date.now() + 12000 }; V.desfazerFn = apkBaixa; render(true); }
 const celPergunta = () => { if (!celVale() || mget('fio.celChamei')) return false; const e = celEstado(); return !(e.notificar && e.hora && e.bateria) || !!V.celFolha; };
 const vCelPergunta = () => `<div class="veu nv-veu" data-a="celPronto"><div class="folha nv-folha u-col u-gap-3" role="dialog" aria-label="Liberar os avisos"><h2 class="t-titulo u-m-0">Deixa eu te chamar?</h2><p class="nv-fala u-m-0">até com o celular bloqueado. poucos e certeiros.</p>${celLinhas(false)}<button type="button" class="nv-btn nv-btn-principal" data-a="celPronto">Pronto</button></div></div>`;
 if (rcLimpa()) salvarCfg(); render(true); alarmeDoTimer();
@@ -4520,8 +4531,8 @@ if (rcLimpa()) salvarCfg(); render(true); alarmeDoTimer();
 let versaoNova = false;
 window.addEventListener('fio:nova', () => { versaoNova = true; });
 function avisaVersao() { if (!versaoNova || !S.pronto || document.hidden || V.capTexto || document.querySelector('.abre, #camada .veu, #camada .folha') || (V.toast && V.toast.ate > Date.now())) return; versaoNova = false; V.toast = { texto: 'O fio ganhou coisa nova.', acao: 'Trocar agora', ate: Date.now() + 9000 }; V.desfazerFn = () => location.reload(); render(true); }
-setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); celDia(); }, 1000);
-if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; celFila(); celPlano(true); render(false); });
+setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); avisaApk(); celDia(); }, 1000);
+if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; V.apkJa = false; celFila(); celPlano(true); render(false); });
   window.addEventListener('fio:abre', (ev) => { celFila(); const pid = ev.detail && ev.detail.p; if (!S.pronto) return; V.item = null; V.resp = null; if (S.aba !== 'hoje') trocaTela('hoje'); V.deckId = pid && M.passosDoDia(S.eventos, agora()).some((p) => p.id === pid && p.estado === 'pendente') ? pid : null; render(true); window.scrollTo(0, 0); });
   celFila(); celPlano(true); }
 }
