@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- O que o celular leva pro Google da pessoa (Android 12 em diante): só as cópias do dia, as sete últimas. O resto (plano de avisos, telas guardadas) se refaz sozinho. -->
+<!-- O que o celular leva pro Google da pessoa (Android 12 em diante): só as cópias do dia, as sete últimas. Só vai trancada com a senha da tela (sem senha, não vai). O resto (plano de avisos, telas guardadas) se refaz sozinho. -->
 <data-extraction-rules>
-  <cloud-backup><include domain="file" path="copias/"/></cloud-backup>
+  <cloud-backup disableIfNoEncryptionCapabilities="true"><include domain="file" path="copias/"/></cloud-backup>
   <device-transfer><include domain="file" path="copias/"/></device-transfer>
 </data-extraction-rules>
