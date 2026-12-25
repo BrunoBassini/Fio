@@ -10,7 +10,7 @@
   <uses-permission android:name="android.permission.VIBRATE"/>
   <uses-permission android:name="android.permission.POST_PROMOTED_NOTIFICATIONS"/>
   <queries><intent><action android:name="android.intent.action.TTS_SERVICE"/></intent></queries>
-  <application android:label="fio" android:icon="@mipmap/icone" android:theme="@style/Fio" android:allowBackup="false" android:supportsRtl="false" android:networkSecurityConfig="@xml/rede">
+  <application android:label="fio" android:icon="@mipmap/icone" android:theme="@style/Fio" android:allowBackup="true" android:fullBackupOnly="true" android:backupAgent=".Guarda" android:dataExtractionRules="@xml/guarda" android:fullBackupContent="@xml/guarda_antes" android:restoreAnyVersion="true" android:supportsRtl="false" android:networkSecurityConfig="@xml/rede">
     <activity android:name=".Tela" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>

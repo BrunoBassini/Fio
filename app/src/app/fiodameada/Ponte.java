@@ -31,7 +31,9 @@ final class Ponte {
   @JavascriptInterface public void plano(String txt) { if (Plano.recebe(t.getApplicationContext(), txt)) t.runOnUiThread(() -> t.fundo(Plano.guarda(t).getString("fundo", "#111215"))); }
   @JavascriptInterface public String fila() { return Plano.guarda(t).getString("fila", "[]"); }
   @JavascriptInterface public String estado() {
-    try { return new JSONObject().put("notificar", Aviso.pode(t)).put("hora", Plano.horaCerta(t)).put("bateria", t.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(t.getPackageName())).put("versao", t.getPackageManager().getPackageInfo(t.getPackageName(), 0).versionName).toString(); } catch (JSONException | android.content.pm.PackageManager.NameNotFoundException e) { return "{}"; } }
+    try { return new JSONObject().put("notificar", Aviso.pode(t)).put("hora", Plano.horaCerta(t)).put("bateria", t.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(t.getPackageName())).put("versao", t.getPackageManager().getPackageInfo(t.getPackageName(), 0).versionName).put("google", Plano.guarda(t).getLong("google", 0)).put("googleLiga", googleLiga()).toString(); } catch (JSONException | android.content.pm.PackageManager.NameNotFoundException e) { return "{}"; } }
+  /** O backup do celular tá ligado? Nulo quando o Android não deixa ler: aí a tela não afirma nada. */
+  private Boolean googleLiga() { try { return android.provider.Settings.Secure.getInt(t.getContentResolver(), "backup_enabled") == 1; } catch (android.provider.Settings.SettingNotFoundException | RuntimeException e) { return null; } }
   @JavascriptInterface public void pede(String k) { t.runOnUiThread(() -> t.pede(k)); }
   @JavascriptInterface public void segura(boolean liga) { t.runOnUiThread(() -> { if (liga) t.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else t.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
   @JavascriptInterface public void copia(String txt) { t.runOnUiThread(() -> t.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("fio", txt))); }

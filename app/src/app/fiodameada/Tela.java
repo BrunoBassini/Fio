@@ -99,6 +99,7 @@ public class Tela extends Activity {
     if ("notificar".equals(k)) { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !(Plano.guarda(this).getBoolean("negou", false) && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, LIBERA);
       else fora(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); }
     else if ("hora".equals(k)) { if (Build.VERSION.SDK_INT >= 31) fora(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, eu)); }
+    else if ("google".equals(k)) { for (String i : new String[] {"android.settings.BACKUP_AND_RESET_SETTINGS", Settings.ACTION_PRIVACY_SETTINGS, Settings.ACTION_SETTINGS}) try { startActivity(new Intent(i)); return; } catch (RuntimeException e) { /* esse não tem nesse celular: tenta o próximo */ } }
     else if ("bateria".equals(k)) fora(new Intent(Settings.ACTION_REQUEST_IGNORE_BATTERY_OPTIMIZATIONS, eu));
   }
 }
