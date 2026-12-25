@@ -4565,8 +4565,9 @@ function celPlano(ja) {
 function celCopia() { if (!celVale()) return; try { const txt = pacoteDados(); let h = 7; for (let i = txt.indexOf('"dados"'); i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0; h += M.chaveDia(agora()); if (h === celCopia.foi) return; celCopia.foi = h; cel().copiaDoDia(txt); } catch (e) { console.error('cópia do dia', e); } }
 function celGuardada() { if (V.guardada === undefined) { V.guardada = 0; try { if (cel() && cel().temCopia()) { const d = lerPacote(cel().ultimaCopia()); V.guardada = d ? d.em || 1 : 0; } } catch (e) { /* sem cópia */ } } return V.guardada; } // de quando é a cópia que tá aqui, na primeira abertura
 const diaFala = (ms) => { const n = Math.round((M.inicioDoDia(agora()) - M.inicioDoDia(ms)) / DIA); return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'dia ' + dataBr(ms); };
-function vCelGoogle() { const e = cel() ? celEstado() : {}; if (e.google === undefined) return ''; const g = e.google, sub = e.googleLiga === false ? 'o backup do teu celular tá desligado' : g > 0 ? 'o celular buscou ' + diaFala(g) + ', às ' + hFala(g) : g < 0 ? 'ficou grande demais pro Google. baixa uma cópia aqui' : 'vai sozinha, de noite, carregando e no Wi-Fi. ainda não foi';
-  return `<div class="entre cel-linha dados-google"><span class="t-corpo">No teu Google<br><span class="t-legenda muted" role="status">${sub}</span></span>${g > agora() - 3 * DIA && e.googleLiga !== false ? '<span class="cel-ok">✓ em dia</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="google">${e.googleLiga === false ? 'Ligar' : 'Conferir'}</button>`}</div>`; }
+// O Android não deixa saber se o backup do celular tá ligado (a leitura diz que não mesmo quando tá): por isso a tela só fala do que viu, a hora em que ele veio buscar.
+function vCelGoogle() { const e = cel() ? celEstado() : {}; if (e.google === undefined) return ''; const g = e.google, sub = g > 0 ? 'o celular buscou ' + diaFala(g) + ', às ' + hFala(g) : g < 0 ? 'ficou grande demais pro Google. baixa uma cópia aqui' : 'vai sozinha, de noite, carregando e no Wi-Fi. ainda não foi';
+  return `<div class="entre cel-linha dados-google"><span class="t-corpo">No teu Google<br><span class="t-legenda muted" role="status">${sub}</span></span>${g > agora() - 3 * DIA ? '<span class="cel-ok">✓ em dia</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="google">Conferir</button>`}</div>`; }
 // A rede também mora na notificação (116). Só vai enquanto ela tá valendo na tela Hoje; se por outra tela entrou coisa no caminho, o topo volta ao normal.
 const ceuDe = (ms) => { const d = new Date(ms), h = d.getHours() + d.getMinutes() / 60, dia = h >= 5.5 && h < 18.5; return [!dia, dia ? (h - 5.5) / 13 : ((h - 18.5 + 24) % 24) / 11]; }; // a mesma conta do céu da rede (redeTraca)
 function celRede(pl, t) {
@@ -4577,7 +4578,7 @@ function celRede(pl, t) {
   return FioAvisos.redeDoTopo({ ate: r.ate, tx: r.sub, roxo: r.roxo, frases: (ms) => redeLista(r.k, ms, r.tipo), ceu: ceuDe }, t); }
 const redeVale = () => (V.redeVi ? V.redeVi.k + V.redeVi.tipo + V.redeVi.sub : ''), redeNoTopo = () => { if (celVale() && celPlano.dia && redeVale() !== celPlano.rede) celPlano(); }; // deitou, saiu da rede ou começou o descanso com o app aberto
 const VNOVA = { tem: false, vi: false, tique: Date.now() }; // chegou versão nova das telas: vale até trocar (perder o aviso não perde a versão)
-const APK = { v: 26, traz: 'a rede também mora na notificação', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
+const APK = { v: 28, traz: 'teus dados vão pro teu Google sozinhos', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
 const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
 function celFila() { // o que tu respondeu pelo aviso, na ordem
