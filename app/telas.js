@@ -271,7 +271,7 @@ const salvar = () => { try {
 const salvarCfg = () => { cfgSujo = true; syncAreas(); M.config(S.cfg); salvar(); render(true); };
 // Antes de qualquer toque agir, e quando o app volta pra frente, esta janela se atualiza com o que a outra gravou.
 ['click', 'submit', 'change'].forEach((ev) => window.addEventListener(ev, () => { sincronizar(); }, true));
-document.addEventListener('visibilitychange', () => { if (document.hidden) { V.liberado = false; V.pin = null; if (celPlano.t) celPlano(true); } if (!document.hidden && sincronizar()) render(false); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { V.liberado = false; V.pin = null; if (celPlano.t) celPlano(true); celCopia(); } if (!document.hidden && sincronizar()) render(false); });
 window.addEventListener('storage', (e) => {
   if (e.key === CHAVE_REV) { if (sincronizar()) render(false); return; }
   if (e.key !== CHAVE || !e.newValue) return;
@@ -346,8 +346,8 @@ const dataIso = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.g
 const dataBr = (ms) => { const d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1); };
 const falar = (txt) => { try { const u = new SpeechSynthesisUtterance(semNenhumEmoji(txt) || txt); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
 // De onde cada tela vem quando não há caminho andado (abriu o app direto nela). O ‹ do topo e o gesto de voltar do Android andam juntos: ver "Voltar", depois do render.
-const PAI_TELA = { agenda: 'hoje', radar: 'hoje', registro: 'hoje', voce: 'hoje', ajudar: 'voce', kits: 'ajudar', timer: 'ajudar', areas: 'voce', semana: 'voce', metas: 'voce', planejamento: 'voce', revisao: 'voce', stats: 'voce', carga: 'revisao', ajustes: 'voce', widget: 'voce', resumo: 'voce' };
-const NOME_TELA = { hoje: 'Hoje', agenda: 'Agenda', radar: 'Cesto', registro: 'Registro', voce: 'Você', ajudar: 'Pra ajudar', kits: 'Kits', timer: 'Timer', areas: 'Áreas', semana: 'Rotina', metas: 'Metas', planejamento: 'No horizonte', revisao: 'A semana', stats: 'A semana', carga: 'Peso dos dias', ajustes: 'Ajustes', widget: 'Widgets', resumo: 'Resumo' };
+const PAI_TELA = { agenda: 'hoje', radar: 'hoje', registro: 'hoje', voce: 'hoje', ajudar: 'voce', kits: 'ajudar', timer: 'ajudar', areas: 'voce', semana: 'voce', metas: 'voce', planejamento: 'agenda', revisao: 'voce', stats: 'voce', carga: 'revisao', ajustes: 'voce', widget: 'voce', resumo: 'voce' };
+const NOME_TELA = { hoje: 'Hoje', agenda: 'Agenda', radar: 'Cesto', registro: 'Registro', voce: 'Você', ajudar: 'Pra ajudar', kits: 'Kits', timer: 'Timer', areas: 'Áreas', semana: 'Rotina', metas: 'Metas', planejamento: 'O que vem', revisao: 'A semana', stats: 'A semana', carga: 'Peso dos dias', ajustes: 'Ajustes', widget: 'Widgets', resumo: 'Resumo' };
 const telaDeTras = (dentro) => dentro || ((V.trilha && V.trilha.length > 1 && V.trilha[V.trilha.length - 2].a) || PAI_TELA[S.aba] || 'hoje'); // dentro: sub-tela que volta pra própria tela
 const topo = (rotulo, titulo, volta) => `<button class="voltar" data-a="voltarTela"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${NOME_TELA[telaDeTras(volta)]}</button>
   <div><span class="nv-rotulo">${rotulo}</span><h1 class="t-display u-mt-1 u-mr-0 u-mb-0 u-ml-0">${titulo}</h1></div>`;
@@ -696,9 +696,9 @@ function molduraJanela(j, t, dentro) {
 const pendNome = (tit) => { const w = Novelo.falaBaixa(tiraEmoji(String(tit || '')).replace(/\s*\([^()]*\)\s*$/, '')).split(/\s+/).slice(0, 3); while (w.length > 1 && /^(a|o|as|os|da|do|de|das|dos|com|pra|pro|e|na|no|em)$/.test(w[w.length - 1])) w.pop(); return w.join(' '); }; // "tempo com a filha": fica tempo
 // A lembrança do dia: um bilhete no prendedor, ao lado do teu rosto. Não ocupa linha nenhuma, então o varal fica sempre no mesmo lugar.
 function vBilhete(t) { const ls = M.lembretesDoDia(t), outro = M.chaveDia(t) !== M.chaveDia(agora()); if (!ls.length) return ''; const l = ls[0], n = ls.length;
-  return `<button class="bilhete ${n > 1 ? 'tem-mais' : ''}" ${n > 1 ? `data-a="bilhetes"${outro ? ` data-v="${t}"` : ''}` : `data-a="lemFolha" data-v="${esc(l.id)}"`} aria-label="${n > 1 ? n + ' lembranças' : 'Lembrança'} ${outro ? 'do dia' : 'de hoje'}: ${esc(ls.map((x) => x.texto).join('; '))}"><i class="vr-prend" aria-hidden="true"></i><span>${l.hora ? `<b class="nv-num">${hTxt(l.hora)}</b> ` : ''}${esc(l.texto)}</span>${n > 1 ? `<em>+${n - 1}</em>` : ''}</button>`; }
+  return `<button class="bilhete ${n > 1 ? 'tem-mais' : ''}" ${n > 1 ? `data-a="bilhetes"${outro ? ` data-v="${t}"` : ''}` : `data-a="lemFolha" data-v="${esc(l.id)}"`} aria-label="${n > 1 ? n + ' lembretes' : 'Lembrete'} ${outro ? 'do dia' : 'de hoje'}: ${esc(ls.map((x) => x.texto).join('; '))}"><i class="vr-prend" aria-hidden="true"></i><span>${l.hora ? `<b class="nv-num">${hTxt(l.hora)}</b> ` : ''}${esc(l.texto)}</span>${n > 1 ? `<em>+${n - 1}</em>` : ''}</button>`; }
 function vBilhetes() { const outro = V.bilhetes !== true, ls = M.lembretesDoDia(outro ? V.bilhetes : agora());
-  return `<div class="veu nv-veu" data-a="bilhetesFecha"><div class="folha nv-folha" role="dialog" aria-label="Lembranças de hoje"><div class="entre"><h2 class="t-titulo u-m-0">Pra lembrar ${outro ? 'nesse dia' : 'hoje'}</h2><button class="ic-btn" data-a="bilhetesFecha" aria-label="Fechar">✕</button></div>
+  return `<div class="veu nv-veu" data-a="bilhetesFecha"><div class="folha nv-folha" role="dialog" aria-label="Lembretes ${outro ? 'do dia' : 'de hoje'}"><div class="entre"><h2 class="t-titulo u-m-0">Pra lembrar ${outro ? 'nesse dia' : 'hoje'}</h2><button class="ic-btn" data-a="bilhetesFecha" aria-label="Fechar">✕</button></div>
     <div class="bilhetes">${ls.map((l) => `<button class="bilhete" data-a="lemFolha" data-v="${esc(l.id)}"><i class="vr-prend" aria-hidden="true"></i><span>${l.hora ? `<b class="nv-num">${hTxt(l.hora)}</b> ` : ''}${esc(l.texto)}</span></button>`).join('')}</div></div></div>`; }
 function vHoje() {
   const t = agora(), d = M.diaSemana(t), hora = new Date(t).getHours();
@@ -860,7 +860,7 @@ function vHoje() {
 // No horizonte, no Painel: o fio sai do novelo de hoje e o que vem fica pendurado nele. Foto = pra fazer, bilhete = pra lembrar.
 // Perto é grande e aceso, longe é pequeno e apagado. Cada dia que passa, tudo anda um pouco pra cá.
 const hzAbre = (x) => x.k === 'volta' ? `data-a="recolhe" data-v="${esc(x.id)}"` : x.k === 'lembrete' ? `data-a="lemFolha" data-v="${esc(x.id)}"` : x.k === 'evento' ? `data-a="abrirItem" data-k="evento" data-id="${esc(x.id)}"` : x.k === 'compromisso' ? 'data-a="aba" data-v="agenda"' : `data-a="abrirItem" data-k="${x.k === 'saida' ? 'ancora' : 'passo'}" data-id="${esc(x.id)}" data-dia="${x.dia + 12 * 60 * MIN}"`;
-const HZ_ATE_LA = ' Fica no Horizonte até lá.'; // o app conta pra onde a foto foi
+const HZ_ATE_LA = ' Fica na Agenda até lá.'; // o app conta pra onde a foto foi
 const HZ_CURTO = ['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'];
 const HZ_RABISCO = '<svg viewBox="0 0 24 24" class="cb-ico" aria-hidden="true"><path d="M4 8c2.7-3 5.3 3 8 0s5.3 3 8 0M4 15.5c2.7-3 5.3 3 8 0"/></svg>';
 const hzLembra = (x) => x.k === 'lembrete' || x.k === 'volta', hzNome = (x) => semEmo(String(x.titulo).replace(/\s*\([^()]{1,24}\)\s*$/, '')) + (x.k === 'volta' ? ' volta' : ''), hzEmo = (x) => pegaEmoji(x.titulo) || (hzLembra(x) ? (x.k === 'lembrete' && (S.cfg.lembretes || []).some((l) => l.id === x.id && l.semEmoji) ? '' : emojiDoTexto(x.titulo)) || HZ_RABISCO : iconeArea(x.area)); // bilhete não tem área: o desenho sai do que tá escrito
@@ -878,7 +878,7 @@ function vHorizonteFio(t) {
   const xs = lugares(0), x0 = lugares(1), dia = M.chaveDia(t), novoDia = mget('fio.hzDia') !== dia && !vFolhaAberta(); if (novoDia) { mset('fio.hzDia', dia); V.hzAnda = Date.now(); }
   const passou = V.hzAnda ? Date.now() - V.hzAnda : 9e9, andou = passou < 1800; // redesenhou no meio: segue de onde tava
   const pts = [7].concat(xs, [100]), linha = (a, b) => { let d = 'M' + pts[a].toFixed(1) + ' 12'; for (let k = a + 1; k <= b; k++) d += ` Q ${((pts[k - 1] + pts[k]) / 2).toFixed(1)} ${12 + (k % 2 ? 7 : -5)} ${pts[k].toFixed(1)} 12`; return d; };
-  return `<section class="hz-faixa hz-fio" aria-label="No horizonte"><div class="entre"><span class="nv-rotulo">No horizonte</span><button class="link-quieto nv-rotulo" data-a="aba" data-v="planejamento">${nh.mais ? 'mais ' + nh.mais : 'ver tudo'} ›</button></div>
+  return `<section class="hz-faixa hz-fio" aria-label="O que vem"><div class="entre"><span class="nv-rotulo">O que vem</span><button class="link-quieto nv-rotulo" data-a="aba" data-v="planejamento">${nh.mais ? 'mais ' + nh.mais : 'ver tudo'} ›</button></div>
     <div class="hz-linha de-${nh.length} ${andou ? 'andou' : ''}" style="--dt:${andou ? -passou : 0}ms"><svg class="hz-fio-svg" viewBox="0 0 100 24" preserveAspectRatio="none" aria-hidden="true">${Novelo.la('vem', linha(0, pts.length - 1))}${Novelo.la('foi', 'M-6 9 Q 0 13 7 12')}</svg>
       <span class="hz-hoje" aria-hidden="true">${Novelo.novelo({ tamanho: 'sm', parado: true })}<small>hoje</small></span>
       ${nh.map((x, k) => hzFoto(x, `--x:${xs[k].toFixed(1)}%;--x0:${x0[k].toFixed(1)}%;--i:${k}`)).join('')}</div></section>`;
@@ -2120,10 +2120,10 @@ function vVoce() {
   return `<div class="entre voce-topo"><div class="linha u-gap-3"><button class="av-pegar av-papel ${S.cfg.foto ? 'tem-foto' : ''}" data-a="fotoEscolher" aria-label="${S.cfg.foto ? 'Trocar tua foto' : 'Pôr tua foto'}">${rostoAv()}<span class="av-cam" aria-hidden="true">📷</span></button><div><h1 class="t-display u-m-0">${esc(S.cfg.nome || 'Você')}</h1><p class="t-corpo muted u-m-0">${esc(dia)}</p></div></div><button class="nv-avatar is-pequeno engrenagem" data-a="aba" data-v="ajustes" aria-label="Ajustes: tema, avisos, voz, nome">${ENGRENAGEM}</button></div>
     <button class="bloco voce-semana u-col u-gap-2" data-a="aba" data-v="revisao" aria-label="Tua semana: abrir"><span class="entre"><span class="nv-rotulo">Tua semana</span><span class="voce-ver">ver ›</span></span>
       ${sem.length ? Novelo.semana(sem) : ''}<span class="nv-fala t-corpo">${esc(resumoCarinhoso(r, semanaAberta(t)))}</span></button>
-    <span class="nv-rotulo">O que vem</span><nav class="nv-lista" aria-label="O que vem">
-      ${linha2('planejamento', icoHz, 'No horizonte', esc(hzTxt))}
+    <span class="nv-rotulo">Pra frente</span><nav class="nv-lista" aria-label="Pra frente">
+      ${linha2('planejamento', icoHz, 'O que vem', esc(hzTxt))}
       ${linha2('metas', novRoxo, 'Metas', ms.length ? esc(ms.slice(0, 3).map((m) => Novelo.falaBaixa(m.nome)).join(', ')) : 'nenhuma ainda')}
-      ${S.discreto ? linha('radar', 'Pontas soltas', 'esperando um lugar, sem pressa') : ''}</nav>
+      ${S.discreto ? linha('radar', 'Cesto', 'esperando um lugar, sem pressa') : ''}</nav>
     <span class="nv-rotulo">Como teu dia é montado</span><nav class="nv-lista" aria-label="Como teu dia é montado">
       ${linha('semana', 'Rotina', 'o que se repete, dia por dia')}
       ${linha('areas', 'Áreas', `<span class="voce-areas">${areas.map((a) => `<span class="area-${esc(a.id)}" title="${esc(a.nome)}"><span class="ponto"></span></span>`).join('')}</span>${pausadas.length ? ' ' + esc(pausadas.length === 1 ? pausadas[0].nome + ' de pausa' : pausadas.length + ' de pausa') : ''}`)}
@@ -2486,7 +2486,7 @@ function tcAnima() {
   const y = f.scrollTop; document.body.append(v); v.firstElementChild.scrollTop = y; setTimeout(() => v.remove(), 900);
 }
 
-// ---------- Recolher do varal (97) ----------
+// ---------- Recolher do fio (97) ----------
 // Férias, pausa, obra: a foto some dos dias até uma data e volta sozinha. Nada conta como deixado, e a Rotina guarda o lugar dela.
 const rcData = (ms) => { const d = new Date(ms); return d.getDate() + ' de ' + HZ_CURTO[d.getMonth()]; };
 const rcDe = (id) => { const x = rotAcha(id); if (!x) return null; const g = x.o.guarda || (x.raiz && x.raiz.guarda) || null, h = M.inicioDoDia(agora()); return g && (g.ate === null || g.ate === undefined || g.ate > h) ? g : null; }; // tá recolhida agora (ou a partir de amanhã)
@@ -2506,7 +2506,7 @@ function vRecolhe() {
   const q = V.recolhe, x = rotAcha(q.id); if (!x) return ''; const g = rcDe(q.id), j = rcJunto(q.id), ate = rcAte(q), t = agora(), min = dataIso(M.inicioDoDia(t) + DIA + 12 * M.HORA), W = ($('tela') && $('tela').clientWidth) || 412, LW = Math.min(560, W), so = (id) => { const y = rotAcha(id); return (pegaEmoji(y.tit) ? pegaEmoji(y.tit) + ' ' : '') + esc(semEmo(y.tit)); };
   const chip = (m, n) => `<button type="button" class="nv-chip is-escolha ${q.modo === m ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${q.modo === m}" data-a="rcModo" data-v="${m}">${n}</button>`, certo = q.modo === 'chamar' || !!ate;
   const y = (v) => 8 + 22 * 4 * (v / LW) * (1 - v / LW); let d = ''; for (let v = -8; v <= LW + 8; v += 14) d += (d ? 'L' : 'M') + v + ' ' + y(v).toFixed(1);
-  return `<div class="veu nv-veu" data-a="rcFecha"><div class="folha nv-folha folha-rola tc-folha rc-folha" role="dialog" aria-label="Recolher do varal"><div class="tc-cab"><h2 class="t-titulo u-m-0">${g ? 'Tá recolhida' : 'Recolher do varal'}</h2><p class="t-corpo muted u-m-0">${g ? (g.ate ? 'volta sozinha, ' + rcData(g.ate + 12 * M.HORA) + '.' : 'volta quando tu chamar.') : 'some do dia e volta sozinha. nada conta como deixado.'}</p></div>
+  return `<div class="veu nv-veu" data-a="rcFecha"><div class="folha nv-folha folha-rola tc-folha rc-folha" role="dialog" aria-label="Recolher do fio"><div class="tc-cab"><h2 class="t-titulo u-m-0">${g ? 'Tá recolhida' : 'Recolher do fio'}</h2><p class="t-corpo muted u-m-0">${g ? (g.ate ? 'volta sozinha, ' + rcData(g.ate + 12 * M.HORA) + '.' : 'volta quando tu chamar.') : 'some do dia e volta sozinha. nada conta como deixado.'}</p></div>
     <div class="rt-linha tc-linha rc-linha"><svg aria-hidden="true">${Novelo.la('vem', d)}</svg><span class="rt-foto area-${esc(x.area || 'pessoal')} ${x.fim ? 'is-per' : ''} ${g ? 'is-guarda' : ''}" style="left:50%;top:${(y(LW / 2) + 7).toFixed(1)}px"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.tit) || iconeArea(x.area)}</span><small class="nv-num">${hMin(tcHora(q.id))}</small><em><b>${esc(semEmo(x.tit))}</b></em></span></div>
     ${g ? `<button type="button" class="nv-btn nv-btn-principal u-w100" data-a="rcVolta" data-v="${esc(q.id)}">Voltar agora</button>` : ''}
     <span class="nv-rotulo">${g ? 'Ou muda até quando' : 'Até quando?'}</span><div class="nv-escolhas rc-quando" role="group" aria-label="Até quando">${chip('semana', '1 semana')}${chip('mes', '1 mês')}${chip('dia', 'num dia')}${chip('chamar', 'até eu chamar')}</div>
@@ -2636,8 +2636,8 @@ function vAgenda() {
   const modD = M.modeloDe(S.eventos, base), trocou = !foiDia && M.NOME_MODELO[modD] !== M.NOME_MODELO[S.cfg.modeloDoDia[dia]];
   const nReorg = ehHoje ? new Set(M.validos(S.eventos).filter((e) => e.t === 'passo.hoje' && e.reorg && e.dia === M.chaveDia(t)).map((e) => e.pid)).size : 0;
   return `<div class="entre topo-tela topo-painel"><h1 class="t-display u-m-0">Agenda</h1>${vBilhete(base)}${avatar()}</div>
-    <div class="ag-semana"><span class="t-legenda muted">${V.semana ? 'semana que vem' : 'esta semana'} · ${new Date(agBase(t, iniSemana())).getDate()} a ${new Date(agBase(t, (iniSemana() + 6) % 7)).getDate()} de ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][new Date(agBase(t, (iniSemana() + 6) % 7)).getMonth()]}</span>
-      <button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="${V.semana ? 0 : 1}">${V.semana ? '‹ esta semana' : 'semana que vem ›'}</button></div>
+    <div class="ag-semana">${V.semana ? '<button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="0">‹ esta semana</button>' : ''}<span class="t-legenda muted"${V.semana ? ' aria-label="semana que vem"' : ''}>${V.semana ? '' : 'esta semana · '}${new Date(agBase(t, iniSemana())).getDate()} a ${new Date(agBase(t, (iniSemana() + 6) % 7)).getDate()} de ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][new Date(agBase(t, (iniSemana() + 6) % 7)).getMonth()]}</span>
+      ${V.semana ? '<button class="link-quieto ag-semana-seta" data-a="aba" data-v="planejamento">o que vem ›</button>' : '<button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="1">semana que vem ›</button>'}</div>
     <div class="nv-dias rt-sem ${foiDia ? 'de-dia-foi' : ''}" role="group" aria-label="Dia">${dias}</div>
     ${vSugReorg()}
     ${trocou ? `<div class="ag-acoes tc-volta"><span class="nv-fala muted">${diaMin(dia)} ${TC_NOME[modD]}, só ${tcSo(base)}.</span><button class="link-quieto" data-a="tcVolta">voltar pra ${TC_NOME[tcPadrao(base)].replace('de ', '')}</button></div>` : ''}
@@ -2706,7 +2706,8 @@ function vMetas() {
 }
 
 // Planejamento: a fábrica de atividades. Eventos (horizonte) e projetos numa tela só.
-const vPlanejamento = () => `${topo('O que vem', 'No horizonte')}${vLembretes()}`;
+// O que vem (117): a Agenda, mais pra frente. Esta semana, semana que vem, o que vem: o mesmo fio andando.
+const vPlanejamento = () => `<div class="entre topo-tela topo-painel"><h1 class="t-display u-m-0">O que vem</h1>${avatar()}</div><div class="ag-semana"><button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="1">‹ semana que vem</button><button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="0">esta semana</button></div>${vLembretes()}`;
 // Lembretes (fio): o que te pedem e outras coisas pra não esquecer. Sem Feito; tirar tem Desfazer.
 // No horizonte: o mesmo varal, mais pra frente. O que é pra fazer é foto, o que é só pra lembrar é bilhete. Perto é aceso, longe é apagado.
 // O horizonte: o dia certo de cada lembrete, a ordem (data e hora) e a distância falada
@@ -2730,8 +2731,8 @@ function vLembretes() {
       <article class="pt-hero hz-hero area-${esc(prox.area || 'pessoal')} ${hzLembra(prox) ? 'is-lembra' : ''} ${prox.n <= 1 ? 'is-perto' : ''}" aria-label="O mais perto: ${esc(hzNome(prox))}"><i class="vr-prend e" aria-hidden="true"></i><i class="vr-prend d" aria-hidden="true"></i>
       <button class="pt-hero-abre" ${hzAbre(prox)} aria-label="${esc(hzNome(prox))}. Abrir"><span class="ct-im"><span class="vr-emo">${hzEmo(prox)}</span></span><span class="ct-txt"><span class="hz-hero-chip">${prox.n > 1 && prox.n < 7 ? 'daqui a ' + prox.n + ' dias' : hzFalta({ data: prox.dia }, hoje)}${prox.ate ? ', ou antes' : ''}</span><span class="cartao-tit">${esc(hzNome(prox))}</span><span class="ct-sub">${DIA_CURTO[d.getDay()]}, ${d.getDate()} de ${HZ_CURTO[d.getMonth()]}${prox.hora ? ' · ' + hTxt(prox.hora) : ''}</span></span></button>
       ${prox.k === 'volta' ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="rcVolta" data-v="${esc(prox.id)}">Voltar agora</button><button class="nv-btn nv-btn-quieto" data-a="recolhe" data-v="${esc(prox.id)}">Mudar o dia</button></div>` : hzLembra(prox) ? `<div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="lemAntesTarefa" data-v="${esc(prox.id)}">+ Tarefa antes</button><button class="nv-btn nv-btn-quieto" data-a="lemVirar" data-v="${esc(prox.id)}">Virar tarefa</button></div>` : ((f) => (f ? `<div class="acoes-cartao">${acoesDaFoto(f, t, {}, {})}</div>` : ''))(fotoDe(prox.id, prox.dia + 12 * 60 * MIN))}</article></div>`; })() : '';
-  return `<p class="hz-sub">foto é pra fazer. bilhete é só pra lembrar.</p>
-    ${!ls.length && !comData.length ? Novelo.vazio({ titulo: 'nada no horizonte', texto: 'Médico, aniversário, tarefa com dia: toca no + e pendura aqui.' }) : ''}
+  return `<p class="hz-sub">tem dia marcado e tá fora da rotina. foto é pra fazer, bilhete é só pra lembrar.</p>
+    ${!ls.length && !comData.length ? Novelo.vazio({ titulo: 'nada vindo por aí', texto: 'Médico, aniversário, tarefa com dia: toca no + e pendura aqui.' }) : ''}
     ${hero}<div class="hz-tela" id="hz-fio">${trecho('nos próximos dias', resto.filter((x) => x.n < 7))}${trecho('mais pra frente', resto.filter((x) => x.n >= 7 && x.n < 31), 'is-medio')}${trecho('lá longe', resto.filter((x) => x.n >= 31), 'is-longe')}${trecho('toda semana', semana.map((l) => ({ k: 'lembrete', id: l.id, titulo: l.texto, area: l.area, dias: l.dias, hora: l.hora || null })))}</div>
     ${resto.length ? '<p class="nv-fala ct-dica">segura e leva pra outro dia.</p>' : ''}`;
 }
@@ -2789,14 +2790,15 @@ function lerPacote(txt) { let o; try { o = JSON.parse(String(txt || '').trim());
   return d && d.cfg && typeof d.cfg === 'object' && Array.isArray(d.eventos) ? { cfg: d.cfg, eventos: d.eventos, marcas: d.marcas && typeof d.marcas === 'object' ? d.marcas : null, em: (o && o.guardadoEm) || null } : null; }
 function trazerPacote(txt) { const d = lerPacote(txt); if (!d) { aviso('esse arquivo não é dos dados do fio. confere e tenta de novo'); return; } V.trazer = d; V.colarDados = false; if (!S.pronto) { trazerAplica(); return; } render(true); }
 function trazerAplica() { const d = V.trazer; if (!d) return; V.trazer = null; const antes = JSON.stringify({ cfg: S.cfg, eventos: S.eventos }), era = S.pronto;
-  S.cfg = d.cfg; S.eventos = d.eventos; if (d.marcas) S.marcas = d.marcas; S.pronto = true; V.janCache = null; novaEpoca(); salvarCfg();
+  S.cfg = d.cfg; S.eventos = d.eventos; if (d.marcas) S.marcas = d.marcas; if (!era && S.marcas) ['fio.celChamei', 'fio.celFila', 'fio.apkTem', 'fio.apkVi'].forEach((k) => delete S.marcas[k]); S.pronto = true; // aparelho novo: ele tem que pedir de novo pra te chamar
+  V.janCache = null; novaEpoca(); salvarCfg();
   try { const r = S.modoTeste && localStorage.getItem(CHAVE_REAL); if (r) { const o = JSON.parse(r); o.cfg = d.cfg; o.eventos = d.eventos; if (d.marcas) o.marcas = d.marcas; o.pronto = true; localStorage.setItem(CHAVE_REAL, JSON.stringify(o)); } } catch (e) {} // com o modo teste ligado, o trazido também vale pros dados de verdade (não some ao desligar)
   if (!era) { aviso('dados trazidos. tá tudo aqui'); return; }
   desfazivel('dados trazidos. tá tudo aqui', () => { const a = JSON.parse(antes); S.cfg = a.cfg; S.eventos = a.eventos; V.janCache = null; novaEpoca(); salvarCfg(); }); }
 function vMeusDados() {
   const tr = V.trazer, quando = tr && tr.em ? dataBr(tr.em) + ' ' + M.fmtHora(tr.em) : null;
   return `<span class="nv-rotulo">Meus dados</span><div class="bloco u-col u-gap-2 meus-dados">
-      <p class="t-legenda muted u-m-0">Guarda uma cópia da rotina e do histórico. Serve pra levar pra outro celular ou pra voltar se algo der errado.</p>
+      <p class="t-legenda muted u-m-0">Guarda uma cópia da rotina e do histórico. Serve pra levar pra outro celular ou pra voltar se algo der errado.</p>${vCelGoogle()}
       <span class="t-legenda muted">guardar</span><div class="acoes-2 de-2"><button class="nv-btn nv-btn-secundario" data-a="guardarDados">Baixar</button><button class="nv-btn nv-btn-secundario" data-a="copiarDados">Copiar</button></div>
       <span class="t-legenda muted">trazer</span><div class="acoes-2 de-2"><label class="nv-btn nv-btn-quieto trazer-arq">Arquivo<input type="file" id="trazerArq" accept=".json,application/json,text/plain" class="sr"></label><button class="nv-btn nv-btn-quieto" data-a="colarDados" aria-expanded="${!!V.colarDados}">Colar</button></div>
       ${V.colarDados ? `<label class="sr" for="colarTxt">Cole aqui os dados copiados</label><textarea class="campo" id="colarTxt" rows="4" placeholder="cola aqui o que tu copiou"></textarea><button class="nv-btn nv-btn-principal" data-a="trazerColado">Trazer</button>` : ''}
@@ -2870,7 +2872,7 @@ function vWidget() {
       <div class="wg-contas" aria-label="Tarefas do bloco">${contas}${fb.ancora ? '<i class="wc no"></i>' : ''}</div>
       <div class="wg-g-meio">${anel(92)}<div><span class="nv-rotulo">${at ? 'Agora' : 'Sem tarefa agora'}</span><h2 class="wg-m-tit u-my-meio u-mx-0">${esc(at ? at.titulo : w.titulo)}</h2>${num ? `<span class="wg-m-falta ${reta ? 'is-reta' : ''}"><b class="nv-num">${num.n}</b> ${num.u} ${esc(alvo.rot)}</span>` : ''}</div></div>
       <div class="wg-prox">${prox}</div>
-      ${nh ? `<div class="wg-linha"><span>No horizonte · ${esc(nh.q)}</span><b>${esc(nh.titulo)}</b></div>` : ''}
+      ${nh ? `<div class="wg-linha"><span>O que vem · ${esc(nh.q)}</span><b>${esc(nh.titulo)}</b></div>` : ''}
     </section>
 
     <span class="nv-rotulo">Tela de bloqueio</span>
@@ -2892,7 +2894,7 @@ function obNome(v) { S.cfg.nome = v.trim(); cfgSujo = true; salvar(); }
 function vOnboarding() {
   const c = S.cfg, passo = V.ob;
   const conteudo = [
-    `<span class="nv-rotulo">Primeiro uso · 1 de 4</span><h1 class="t-display u-m-0">Oi! Bora montar tua semana?</h1><p class="t-corpo muted u-m-0">Leva uns 2 minutos. Depois é só ir pondo as coisas no +.</p><label class="rot" for="ob-nome">Como te chamo?</label><input class="campo" id="ob-nome" value="${esc(c.nome || '')}" placeholder="Teu nome" autocomplete="given-name" oninput="obNome(this.value)"><div class="ob-traz"><span class="nv-fala">já usa o fio?</span>${cel() && cel().temCopia() ? '<button type="button" class="nv-btn nv-btn-secundario" data-a="celVolta">Voltar com a última cópia</button>' : ''}<label class="nv-btn nv-btn-quieto trazer-arq">Trazer minha cópia<input type="file" id="trazerArq" accept=".json,application/json,text/plain" class="sr"></label></div>`,
+    `<span class="nv-rotulo">Primeiro uso · 1 de 4</span><h1 class="t-display u-m-0">${celGuardada() ? 'Oi de novo!' : 'Oi! Bora montar tua semana?'}</h1>${celGuardada() ? `<p class="t-corpo muted u-m-0">Teu fio tá guardado aqui${celGuardada() > 1 ? ', do jeito que tava ' + diaFala(celGuardada()) + ', às ' + hFala(celGuardada()) : ''}.</p><button type="button" class="nv-btn nv-btn-principal" data-a="celVolta">Pegar meu fio de volta</button><span class="nv-fala">ou começa um novo:</span>` : '<p class="t-corpo muted u-m-0">Leva uns 2 minutos. Depois é só ir pondo as coisas no +.</p>'}<label class="rot" for="ob-nome">Como te chamo?</label><input class="campo" id="ob-nome" value="${esc(c.nome || '')}" placeholder="Teu nome" autocomplete="given-name" oninput="obNome(this.value)"><div class="ob-traz"><span class="nv-fala">${celGuardada() ? 'ou traz de um arquivo:' : 'já usa o fio?'}</span><label class="nv-btn nv-btn-quieto trazer-arq">Trazer minha cópia<input type="file" id="trazerArq" accept=".json,application/json,text/plain" class="sr"></label></div>`,
     `<span class="nv-rotulo">2 de 4</span><h1 class="t-display u-m-0">Que tipo de dia é cada um?</h1><div class="nv-lista">${ORDEM.map((d) => `<div class="nv-linha"><span class="nv-linha-texto">${M.NOME_DIA[d]}</span><span class="u-w-180">${sel(modelos, c.modeloDoDia[d], 'modelo:' + d)}</span></div>`).join('')}</div>`,
     `<span class="nv-rotulo">3 de 4</span><h1 class="t-display u-m-0">Horários firmes</h1><p class="t-corpo muted u-m-0">Levar, buscar, compromissos. O resto do dia se organiza em volta deles.</p>${c.ancoras.length ? `<div class="nv-lista">${c.ancoras.map((a) => parAncora(a, null)).join('')}</div>` : '<p class="t-corpo u-m-0">Ainda não tem nenhum. Tu põe depois, no +, escolhendo Ida e volta ou Período.</p>'}`,
     `<span class="nv-rotulo">4 de 4</span><h1 class="t-display u-m-0">Avisos</h1><div class="nv-lista"><div class="nv-linha"><span class="nv-linha-texto">Quantos por dia, no máximo</span>${step(c.avisos.limite, 'limiteAvisos', 'Avisos por dia')}</div></div><p class="t-corpo muted u-m-0">${cel() ? 'Já já eu te peço pra liberar os avisos. Aí eu te chamo até com o celular bloqueado.' : 'Eu te chamo com o app aberto na tela. Pra te chamar com o celular bloqueado, só no app do Android.'}</p>`
@@ -2988,7 +2990,7 @@ function vNav() {
     ['fab'], ['radar', 'Cesto', '<path d="M3 10h18l-2 10H5z"/><path d="M7 10c0-8 10-8 10 0M9 14v3M15 14v3M12 14v3"/>']];
   it.push(S.discreto ? ['voce', 'Você', '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>'] : ['registro', 'Registro', '<rect x="3" y="12" width="18" height="5" rx="2.5"/><path d="M17 9c0-2 2-2 2-4M14 9c0-1.5 1.5-1.5 1.5-3"/>']);
   return it.map((x) => x[0] === 'fab' ? `<button class="fab" data-a="captura" aria-label="Captura rápida"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`
-    : `<button data-a="aba" data-v="${x[0]}" ${S.aba === x[0] ? 'aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[2]}</svg>${x[1]}</button>`).join('');
+    : `<button data-a="aba" data-v="${x[0]}" ${S.aba === x[0] || x[0] === 'agenda' && S.aba === 'planejamento' ? 'aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[2]}</svg>${x[1]}</button>`).join('');
 }
 
 // ---------- Render ----------
@@ -3838,7 +3840,7 @@ document.addEventListener('click', (ev) => {
     rotTira: () => { const r = V.rotFolha, d = rotDiaAtual(), x = rotAcha(r.id); V.rotFolha = null; mudarCfg('Tirei ' + daDia(d) + ': ' + semEmo(x.tit) + '.', () => rotPoe(r.id, { dias: x.dias.filter((q) => q !== d) })); },
     rotFicha: () => { const r = V.rotFolha, x = rotAcha(r.id); V.rotFolha = null; if (rotMudou(r) && r.dias.length) rotSalva(r); if (x.k === 'p') { V.editar = r.id; V.prePasso = null; V.edRep = null; V.edDias = null; } else { V.editarAnc = x.raiz.id; V.preAnc = null; } render(true); },
     modeloDoDia: () => { const d = +el.dataset.d, v = el.dataset.v; if (S.cfg.modeloDoDia[d] === v) return; mudarCfg(M.NOME_DIA[d] + ' agora é dia de ' + M.NOME_MODELO[v].toLowerCase() + '.' + (v === 'livre' && rotItens(d).some((x) => { const r = x.k === 'c' || x.off ? null : rotAcha(x.id); return r && M.saiNaFolga(r.raiz || r.o); }) ? ' O que é de trabalho sai do fio nesse dia, toda semana.' : ''), () => { S.cfg.modeloDoDia[d] = v; }); },
-    agSemana: () => { V.semana = +el.dataset.v; V.dia = V.semana ? iniSemana() : null; render(true); },
+    agSemana: () => { if (S.aba !== 'agenda') { trocaTela('agenda'); salvar(); window.scrollTo(0, 0); } V.semana = +el.dataset.v; V.dia = V.semana ? iniSemana() : null; render(true); },
     pontaAbrir: () => { V.item = { k: 'passo', id: 'cap-' + el.dataset.c }; render(true); },
     fecharPonta: () => { V.ponta = null; render(true); },
     amarrar: () => { const c = M.capturas(S.eventos, t).find((x) => x.cid === el.dataset.c); if (!c) return; V.ponta = null; vibrar([10, 30, 14]);
@@ -4557,8 +4559,14 @@ function celPlano(ja) {
     pl.rede = null; try { pl.rede = celRede(pl, t); } catch (e) { console.error('fio na rede', e); } // sem a rede, o resto dos avisos segue
     pl.fila = +mget('fio.celFila') || 0; pl.priv = !!S.discreto; pl.fundo = raiz.getPropertyValue('--bg').trim(); const txt = JSON.stringify(pl); celPlano.dia = M.chaveDia(t);
     if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
-    if (celPlano.copia !== celPlano.dia) { celPlano.copia = celPlano.dia; cel().copiaDoDia(pacoteDados()); } // uma cópia por dia fica guardada dentro do app
+    if (celPlano.copia !== celPlano.dia) { celPlano.copia = celPlano.dia; celCopia(); } // uma cópia por dia fica guardada dentro do app
   } catch (e) { console.error('fio no celular', e); } }
+// A cópia do dia (117): a de hoje se renova quando tu sai do app, se mudou alguma coisa. É ela que o celular leva pro teu Google de noite.
+function celCopia() { if (!celVale()) return; try { const txt = pacoteDados(); let h = 7; for (let i = txt.indexOf('"dados"'); i < txt.length; i++) h = (h * 31 + txt.charCodeAt(i)) | 0; h += M.chaveDia(agora()); if (h === celCopia.foi) return; celCopia.foi = h; cel().copiaDoDia(txt); } catch (e) { console.error('cópia do dia', e); } }
+function celGuardada() { if (V.guardada === undefined) { V.guardada = 0; try { if (cel() && cel().temCopia()) { const d = lerPacote(cel().ultimaCopia()); V.guardada = d ? d.em || 1 : 0; } } catch (e) { /* sem cópia */ } } return V.guardada; } // de quando é a cópia que tá aqui, na primeira abertura
+const diaFala = (ms) => { const n = Math.round((M.inicioDoDia(agora()) - M.inicioDoDia(ms)) / DIA); return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'dia ' + dataBr(ms); };
+function vCelGoogle() { const e = cel() ? celEstado() : {}; if (e.google === undefined) return ''; const g = e.google, sub = e.googleLiga === false ? 'o backup do teu celular tá desligado' : g > 0 ? 'o celular buscou ' + diaFala(g) + ', às ' + hFala(g) : g < 0 ? 'ficou grande demais pro Google. baixa uma cópia aqui' : 'vai sozinha, de noite, carregando e no Wi-Fi. ainda não foi';
+  return `<div class="entre cel-linha dados-google"><span class="t-corpo">No teu Google<br><span class="t-legenda muted" role="status">${sub}</span></span>${g > agora() - 3 * DIA && e.googleLiga !== false ? '<span class="cel-ok">✓ em dia</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="google">${e.googleLiga === false ? 'Ligar' : 'Conferir'}</button>`}</div>`; }
 // A rede também mora na notificação (116). Só vai enquanto ela tá valendo na tela Hoje; se por outra tela entrou coisa no caminho, o topo volta ao normal.
 const ceuDe = (ms) => { const d = new Date(ms), h = d.getHours() + d.getMinutes() / 60, dia = h >= 5.5 && h < 18.5; return [!dia, dia ? (h - 5.5) / 13 : ((h - 18.5 + 24) % 24) / 11]; }; // a mesma conta do céu da rede (redeTraca)
 function celRede(pl, t) {
