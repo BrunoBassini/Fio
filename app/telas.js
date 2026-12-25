@@ -2826,7 +2826,7 @@ function vAjustes() {
     <span class="nv-rotulo">Aparência</span><div class="aj-temas">${mini('escuro', 'Escuro')}${mini('claro', 'Claro')}${mini('auto', 'Igual ao celular')}</div>
     <span class="nv-rotulo">Privacidade</span><div class="bloco u-col u-gap-3">
       <div class="entre"><span class="t-corpo">Modo discreto<br><span class="t-legenda muted">Registro sai da barra e abre com PIN</span></span>${tog(S.discreto, 'discreto', '', 'Modo discreto')}</div>
-      <p class="t-legenda muted u-m-0">Tudo fica só neste celular, sempre.</p></div>
+      <p class="t-legenda muted u-m-0">${cel() && celEstado().google !== undefined ? 'Teus dados ficam neste celular. A única coisa que sai é a cópia, pro teu Google, trancada com a senha da tela. Vai tudo nela, até o Registro.' : 'Tudo fica só neste celular, sempre.'}</p></div>
     ${vMeusDados()}
     ${vVersao()}
     ${(() => { const at = M.validos(S.eventos).filter((e) => e.t === 'atrito.anotado'); return `<span class="nv-rotulo">O que te travou</span><div class="bloco u-col u-gap-2"><p class="t-legenda muted u-m-0">segura o novelo, na tela Hoje, pra anotar na hora.</p>${at.slice(-8).reverse().map((e) => `<p class="t-corpo u-m-0">${esc(e.texto)}<br><span class="t-legenda muted">${M.fmtHora(e.em)}${e.onde ? ' · ' + esc(Novelo.falaBaixa(e.onde)) : ''}</span></p>`).join('') || '<p class="t-corpo muted u-m-0">nenhum ainda.</p>'}${at.length ? `<button class="link" data-a="atritosCopiar">copiar os ${at.length}</button>` : ''}</div>`; })()}
@@ -2886,7 +2886,7 @@ function vResumo() {
   const txt = M.resumoTerapia(S.eventos, agora());
   return `${topo('Pra levar na sessão', 'Resumo pra terapia')}
     <label class="sr" for="resumo">Resumo</label><textarea class="campo u-py-3 u-px-4 u-lh-24" id="resumo" rows="10" readonly>${esc(txt)}</textarea>
-    <button class="nv-btn nv-btn-principal" data-a="copiar">Copiar</button><p class="t-legenda muted u-m-0">Nada sai do celular sem copiar.</p>`;
+    <button class="nv-btn nv-btn-principal" data-a="copiar">Copiar</button><p class="t-legenda muted u-m-0">Esse resumo só sai daqui se tu copiar.</p>`;
 }
 
 // ---------- Camadas ----------
@@ -4566,7 +4566,7 @@ function celCopia() { if (!celVale()) return; try { const txt = pacoteDados(); l
 function celGuardada() { if (V.guardada === undefined) { V.guardada = 0; try { if (cel() && cel().temCopia()) { const d = lerPacote(cel().ultimaCopia()); V.guardada = d ? d.em || 1 : 0; } } catch (e) { /* sem cópia */ } } return V.guardada; } // de quando é a cópia que tá aqui, na primeira abertura
 const diaFala = (ms) => { const n = Math.round((M.inicioDoDia(agora()) - M.inicioDoDia(ms)) / DIA); return n <= 0 ? 'hoje' : n === 1 ? 'ontem' : 'dia ' + dataBr(ms); };
 // O Android não deixa saber se o backup do celular tá ligado (a leitura diz que não mesmo quando tá): por isso a tela só fala do que viu, a hora em que ele veio buscar.
-function vCelGoogle() { const e = cel() ? celEstado() : {}; if (e.google === undefined) return ''; const g = e.google, sub = g > 0 ? 'o celular buscou ' + diaFala(g) + ', às ' + hFala(g) : g < 0 ? 'ficou grande demais pro Google. baixa uma cópia aqui' : 'vai sozinha, de noite, carregando e no Wi-Fi. ainda não foi';
+function vCelGoogle() { const e = cel() ? celEstado() : {}; if (e.google === undefined) return ''; const g = e.google, sub = g > 0 ? 'o celular buscou ' + diaFala(g) + ', às ' + hFala(g) : g === -2 ? 'põe senha na tela do celular: sem ela, a cópia não vai' : g < 0 ? 'ficou grande demais pro Google. baixa uma cópia aqui' : 'vai sozinha, de noite, carregando e no Wi-Fi. ainda não foi';
   return `<div class="entre cel-linha dados-google"><span class="t-corpo">No teu Google<br><span class="t-legenda muted" role="status">${sub}</span></span>${g > agora() - 3 * DIA ? '<span class="cel-ok">✓ em dia</span>' : `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="celPede" data-v="google">Conferir</button>`}</div>`; }
 // A rede também mora na notificação (116). Só vai enquanto ela tá valendo na tela Hoje; se por outra tela entrou coisa no caminho, o topo volta ao normal.
 const ceuDe = (ms) => { const d = new Date(ms), h = d.getHours() + d.getMinutes() / 60, dia = h >= 5.5 && h < 18.5; return [!dia, dia ? (h - 5.5) / 13 : ((h - 18.5 + 24) % 24) / 11]; }; // a mesma conta do céu da rede (redeTraca)
@@ -4578,7 +4578,7 @@ function celRede(pl, t) {
   return FioAvisos.redeDoTopo({ ate: r.ate, tx: r.sub, roxo: r.roxo, frases: (ms) => redeLista(r.k, ms, r.tipo), ceu: ceuDe }, t); }
 const redeVale = () => (V.redeVi ? V.redeVi.k + V.redeVi.tipo + V.redeVi.sub : ''), redeNoTopo = () => { if (celVale() && celPlano.dia && redeVale() !== celPlano.rede) celPlano(); }; // deitou, saiu da rede ou começou o descanso com o app aberto
 const VNOVA = { tem: false, vi: false, tique: Date.now() }; // chegou versão nova das telas: vale até trocar (perder o aviso não perde a versão)
-const APK = { v: 28, traz: 'teus dados vão pro teu Google sozinhos', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
+const APK = { v: 26, traz: 'teus dados vão pro teu Google sozinhos', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
 const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
 function celFila() { // o que tu respondeu pelo aviso, na ordem
