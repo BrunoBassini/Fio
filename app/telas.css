@@ -1728,7 +1728,7 @@ nav .nv-linha.linhabotao>svg{flex:none}
 [data-tema=claro] .rg-pau{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}@media (prefers-color-scheme:light){[data-tema=auto] .rg-pau{box-shadow:0 0 0 1px color-mix(in srgb,var(--ink) 16%,transparent)}}
 .registro-corrigir .entre .link{white-space:nowrap;flex:none}.rg-links{display:flex;justify-content:center;gap:24px;min-height:44px;align-items:center}.rg-links .link{min-height:44px}
 .rg-dias button{font-size:13px;line-height:15px}
-.rg-diafio .entre{min-height:44px}.rg-diafio .link{font-size:14px;min-height:44px}
+.rg-quais{display:flex;gap:8px;overflow-x:auto;margin:0 -16px;padding:0 16px;scrollbar-width:none}.rg-quais::-webkit-scrollbar{display:none}.rg-quais .nv-chip{flex:none;min-height:44px}
 
 /* O fio repara na Rotina (120) */
 .rep-no{fill:var(--agora-fill)}
