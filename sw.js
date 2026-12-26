@@ -1,6 +1,6 @@
 // fio: abre na hora, com ou sem internet. O app sai sempre da cópia guardada no celular, inteira de uma versão só.
 // Versão nova: baixa tudo por trás (ou tudo, ou nada) e troca de uma vez; a página avisa, e ela vale na próxima abertura.
-const VERSAO = 'fio-20261226-1333';
+const VERSAO = 'fio-20261226-1522';
 const ARQUIVOS = [
   './',
   './index.html',
@@ -23,6 +23,8 @@ const ARQUIVOS = [
   './marca/fio-da-meada.svg',
   './marca/icone.svg',
   './marca/silhueta.svg',
+  './marca/simbolo-claro.svg',
+  './marca/simbolo.svg',
   './novelo/base.css',
   './novelo/catalogo.js',
   './novelo/componentes.css',

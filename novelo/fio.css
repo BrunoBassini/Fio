@@ -364,16 +364,14 @@
 .nv-marca{display:block;overflow:visible}
 .nv-marca .nv-marca-letras{fill:var(--ink)}
 .nv-marca .nv-marca-bola{fill:var(--ink)}
-.nv-marca .nv-marca-fio{fill:none;stroke:var(--progresso);stroke-width:62;stroke-linecap:round}
-.nv-marca .nv-marca-ponta{fill:none;stroke:var(--la-foi);stroke-width:62;stroke-linecap:round;stroke-linejoin:round}
-.nv-marca .nv-marca-pinta{fill:var(--la-foi)}
-.nv-marca-icone .nv-marca-fundo{fill:var(--bg)}
-.nv-marca-icone .nv-marca-ponta{stroke-width:6.5}.nv-marca-silhueta .nv-marca-ponta{stroke-width:8}
-.nv-marca-silhueta .nv-marca-bola{fill:currentColor}.nv-marca-silhueta .nv-marca-ponta{stroke:currentColor}
-@media (prefers-reduced-motion:no-preference){.nv-marca.is-anima .nv-marca-ponta,.nv-marca.is-anima .nv-marca-pinta{transform-box:fill-box;transform-origin:0% 60%;animation:nvm-puxa 2.8s ease-in-out infinite}}
+.nv-marca .nv-marca-fio,.nv-marca .nv-marca-ponta{fill:none;stroke:var(--la-foi);stroke-width:66;stroke-linecap:round;stroke-linejoin:round}
+.nv-marca .nv-marca-ponta{stroke:var(--progresso)}
+.nv-marca .nv-marca-simbolo path:not(.nv-marca-bola){stroke-width:7.4}.nv-marca-silhueta .nv-marca-simbolo path:not(.nv-marca-bola){stroke-width:9}
+.nv-marca-icone .nv-marca-fundo{fill:#111215}.nv-marca-icone .nv-marca-bola{fill:#f3f0e8}.nv-marca-icone .nv-marca-fio{stroke:#c7f249}.nv-marca-icone .nv-marca-ponta{stroke:#ab8ef2}
+.nv-marca-silhueta .nv-marca-bola{fill:currentColor}.nv-marca-silhueta .nv-marca-simbolo path:not(.nv-marca-bola){stroke:currentColor}
+@media (prefers-reduced-motion:no-preference){.nv-marca.is-anima .nv-marca-ponta{transform-box:fill-box;transform-origin:0% 60%;animation:nvm-puxa 2.8s ease-in-out infinite}}
 @keyframes nvm-puxa{0%,55%,100%{transform:none}70%{transform:translateX(5%) scaleX(1.12)}85%{transform:translateX(-1%) scaleX(.97)}}
-
-[data-tema="claro"] .nv-marca .nv-marca-ponta{stroke:var(--progresso)}[data-tema="claro"] .nv-marca .nv-marca-pinta{fill:var(--progresso)}
+[data-tema="claro"] .nv-marca:not(.nv-marca-icone) .nv-marca-fio{stroke:var(--progresso)}
 
 /* ---------- Varal (fio em pé, plaquinhas penduradas) ---------- */
 .nv-varal{position:relative;display:flex;flex-direction:column}
@@ -429,3 +427,10 @@
 .fl.na-janela.jan-viva.is-passado::before{background:repeating-linear-gradient(-28deg,var(--progresso) 0 3px,color-mix(in srgb,var(--progresso) 55%,#000) 3px 4.5px)!important}
 .fl.na-janela.jan-ini.jan-viva.is-passado::before{background:repeating-linear-gradient(-28deg,var(--la-foi) 0 3px,color-mix(in srgb,var(--la-foi) 55%,#000) 3px 4.5px) top/100% 50% no-repeat,repeating-linear-gradient(-28deg,var(--progresso) 0 3px,color-mix(in srgb,var(--progresso) 55%,#000) 3px 4.5px) bottom/100% 50% no-repeat!important}
 .fl-agora.na-janela.jan-viva::before{background:repeating-linear-gradient(-28deg,var(--progresso) 0 3px,color-mix(in srgb,var(--progresso) 55%,#000) 3px 4.5px) top/100% 50% no-repeat,repeating-linear-gradient(-28deg,var(--fio) 0 3px,color-mix(in srgb,var(--ink) 12%,transparent) 3px 4.5px) bottom/100% 50% no-repeat!important}
+/* O novelo da marca (123): a volta de lã é o fio. A cor muda junto com ele. */
+.nv-novelo-vao{fill:var(--bg)}
+.nv-novelo-volta{fill:none;stroke:var(--novelo-fio,var(--la-foi));stroke-width:2.6;stroke-linecap:round}
+.is-roxo>.nv-novelo-gira{--novelo-fio:var(--progresso)}
+.nv-cresce > .nv-novelo .nv-novelo-volta{stroke:var(--progresso)}.nv-cresce > .nv-novelo .nv-novelo-vao{fill:none}
+.nv-semana-dia.is-hoje .nv-novelo .nv-novelo-volta{stroke:var(--fio-ativo)}.nv-semana-dia.is-hoje .nv-novelo .nv-novelo-vao{fill:none}
+.novelo-sinal.is-parado .nv-novelo-volta{stroke:var(--ink-muted)}.novelo-sinal.is-parado .nv-novelo-vao{fill:none}

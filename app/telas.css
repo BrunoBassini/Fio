@@ -1733,3 +1733,13 @@ nav .nv-linha.linhabotao>svg{flex:none}
 /* O fio repara na Rotina (120) */
 .rep-no{fill:var(--agora-fill)}
 .rep-leg{fill:var(--ink-muted);font-size:12.5px;font-weight:700}
+
+/* novelo de uma cor só: a volta acompanha a bola (123) */
+.ar-novelo .nv-novelo .nv-novelo-volta{stroke:var(--area)}.ar-novelo .nv-novelo .nv-novelo-vao{fill:none}
+.chip-novelo.is-roxo .nv-novelo-volta{stroke:var(--progresso)}.chip-novelo.is-roxo .nv-novelo-vao{fill:none}
+.voce-ico.is-roxo .nv-novelo-volta{stroke:var(--progresso)}.voce-ico.is-roxo .nv-novelo-vao{fill:none}
+.cesto-item .nv-cresce>.nv-novelo .nv-novelo-volta,.prat-item .nv-cresce>.nv-novelo .nv-novelo-volta{stroke:var(--area)}.cesto-item .nv-cresce>.nv-novelo .nv-novelo-vao,.prat-item .nv-cresce>.nv-novelo .nv-novelo-vao{fill:none}
+.feito-volta .nv-novelo .nv-novelo-volta{stroke:var(--ink-on-color)}.feito-volta .nv-novelo .nv-novelo-vao{fill:none}
+.ar-cor .nv-novelo-volta{stroke:var(--c)}.ar-cor .nv-novelo-vao{fill:none}
+.abre-rabo{position:absolute;left:0;top:0;overflow:visible;will-change:transform}.abre-rabo path{fill:none;stroke:var(--la-foi);stroke-width:7.4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2}
+.abre-rabo path+path{stroke:color-mix(in srgb,var(--progresso) var(--acende,0%),var(--la-foi))}
