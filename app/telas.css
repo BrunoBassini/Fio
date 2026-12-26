@@ -1715,3 +1715,9 @@ nav .nv-linha.linhabotao>svg{flex:none}
 .rd-colo{position:absolute;left:14%;right:14%;top:58px;height:126px;z-index:3;border:0;background:none;padding:0;cursor:pointer;border-radius:0 0 80px 80px}
 .varal{--rede:calc(min(112px,33vw - 25px) + 10px)}.vr-cena>.bloco.car-vao.is-rede{padding-top:var(--rede)}.vr-cena .jan-moldura:has(.is-rede){padding-top:var(--rede)}.jan-dentro>.bloco.car-vao.is-rede{padding-top:6px}
 .is-rede .vg-tempo{width:calc(100% - 72px)}.is-rede .vg-tempo b{min-height:62px;display:flex;align-items:center;justify-content:center}.vg-tempo b .rd-fala{display:inline-block;font-size:25px;line-height:31px;font-weight:800;color:var(--ink)}
+
+/* Corrigir registro: cada momento com dia e hora (119) */
+.rg-quandos{display:grid;gap:8px}
+.rg-quando{display:grid;grid-template-columns:58px minmax(0,1fr) minmax(0,1.05fr) 44px;gap:8px;align-items:center}
+.rg-quando .rot{margin:0}.rg-quando .campo{min-width:0;width:100%;padding-left:10px;padding-right:6px}
+.rg-tira{width:44px;height:44px;border:0;background:none;color:var(--ink-muted);font:inherit;font-size:22px;line-height:1;cursor:pointer}

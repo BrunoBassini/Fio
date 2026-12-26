@@ -753,12 +753,12 @@
     return Object.assign({}, k, { id, itens, falta: itens.filter((i) => !i.ok).length, fogo, pronto });
   }
 
-  // Registros de hoje e de ontem, pra corrigir hora ou apagar o que foi engano. "ids" = tudo que esse baseado gravou.
+  // Registros dos últimos 7 dias, pra corrigir dia e hora ou apagar o que foi engano. "ids" = tudo que esse baseado gravou.
   function registrosRecentes(eventos, agora) {
-    const hoje = chaveDia(agora), ontem = chaveDia(inicioDoDia(agora) - DIA + VIRADA + HORA);
-    return todosBaseados(eventos).filter((b) => [hoje, ontem].includes(chaveDia(b.aberto)))
-      .map((b) => ({ bid: b.bid, aberto: b.aberto, fechado: b.fechado, pausas: b.pausas, inferido: b.inferido, dia: chaveDia(b.aberto) === hoje ? 'hoje' : 'ontem',
-        ids: b.ids, ultimaPausa: (b.pausaIds || []).slice(-1)[0] || null }))
+    const hoje = chaveDia(agora), ontem = chaveDia(inicioDoDia(agora) - DIA + VIRADA + HORA), desde = inicioDoDia(agora) - 6 * DIA;
+    return todosBaseados(eventos).filter((b) => inicioDoDia(b.aberto) >= desde)
+      .map((b) => ({ bid: b.bid, aberto: b.aberto, fechado: b.fechado, pausas: b.pausas, pausaL: b.pausaL, inferido: b.inferido, dia: chaveDia(b.aberto) === hoje ? 'hoje' : chaveDia(b.aberto) === ontem ? 'ontem' : chaveDia(b.aberto),
+        ids: b.ids, ultimaPausa: (b.pausaL.slice(-1)[0] || {}).id || null }))
       .sort((a, b) => b.aberto - a.aberto);
   }
   const temEtiqueta = (p, e) => !!p && (p.etiquetas || []).includes(e);
@@ -767,19 +767,28 @@
     const porId = {};
     eventos.forEach((e) => {
       if (!e.t.startsWith('baseado.')) return;
-      const b = porId[e.bid] = porId[e.bid] || { bid: e.bid, aberto: null, pausas: 0, fechado: null, inferido: false, respondido: false, esperas: 0 };
+      const b = porId[e.bid] = porId[e.bid] || { bid: e.bid, aberto: null, pausas: 0, pausaL: [], fechado: null, inferido: false, respondido: false, esperas: 0 };
       if (e.t === 'baseado.aberto') b.aberto = e.em;
-      if (e.t === 'baseado.pausa') { b.pausas++; if (!b.acendeu) b.acendeu = e.em; }
+      if (e.t === 'baseado.pausa') b.pausaL.push({ id: e.id, em: e.em });
       if (e.t === 'baseado.esperou') b.esperas++;
       if (e.t === 'baseado.fechado') { b.fechado = e.em; b.inferido = !!e.inferido; }
       if (e.t === 'baseado.guardado') { b.fechado = null; b.inferido = false; b.respondido = true; b.continua = e.em; }
       if (e.t === 'baseado.respondido') b.respondido = true;
-      // Correção de hora: a última vale. Corrigir o fim também responde a pergunta da manhã.
-      if (e.t === 'baseado.corrigido') { if (e.aberto) b.aberto = e.aberto; if (e.fechado) { b.fechado = e.fechado; b.inferido = false; b.respondido = true; } }
+      // Correção de dia e hora: a última vale. pausas: { id: hora certa }; menos: ids que não foram; mais: as que ficaram sem marcar. Corrigir o fim também responde a pergunta da manhã.
+      if (e.t === 'baseado.corrigido') { if (e.aberto) b.aberto = e.aberto; if (e.fechado) { b.fechado = e.fechado; b.inferido = false; b.respondido = true; }
+        if (e.pausas) b.pausaL.forEach((p) => { if (e.pausas[p.id]) p.em = e.pausas[p.id]; }); if (e.menos) b.pausaL = b.pausaL.filter((p) => !e.menos.includes(p.id)); (e.mais || []).forEach((em, k) => b.pausaL.push({ id: e.id + '+' + k, em })); }
       (b.ids = b.ids || []).push(e.id);
-      if (e.t === 'baseado.pausa') (b.pausaIds = b.pausaIds || []).push(e.id);
     });
+    Object.values(porId).forEach((b) => { b.pausaL.sort((x, y) => x.em - y.em); b.pausas = b.pausaL.length; if (b.pausas) b.acendeu = b.pausaL[0].em; });
     return Object.values(porId).filter((b) => b.aberto !== null).sort((a, b) => a.aberto - b.aberto);
+  }
+  // Os mesmos eventos com o Registro já no dia e na hora corrigidos: é o que as contas de energia e de treino leem.
+  function registroAcertado(eventos) {
+    if (!eventos.some((e) => e.t === 'baseado.corrigido')) return eventos;
+    const solto = (t, em, b, id) => ({ t, em, id, bid: b.bid }), out = eventos.filter((e) => !['baseado.aberto', 'baseado.pausa', 'baseado.corrigido'].includes(e.t)), cru = {}; eventos.forEach((e) => { cru[e.id] = e; });
+    todosBaseados(eventos).forEach((b) => { const ab = eventos.find((e) => e.t === 'baseado.aberto' && e.bid === b.bid); out.push(ab.em === b.aberto ? ab : solto('baseado.aberto', b.aberto, b, ab.id));
+      b.pausaL.forEach((p) => out.push(cru[p.id] && cru[p.id].em === p.em ? cru[p.id] : solto('baseado.pausa', p.em, b, p.id))); });
+    return out.sort((a, b) => a.em - b.em);
   }
   // O último que acabou e o intervalo de costume (mediana dos últimos 14 dias, contando do fim de um ao começo do outro)
   function registrosUltimo(eventos, agora) {
@@ -1221,13 +1230,13 @@
     return novos;
   }
 
-  const api = { feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).
   const ENTRADA = { trocaDoDia: 0, periodos: 0, energia: 0, energiaPrevista: 0, previaAmanha: 0, excecoes: 0, notasDoDia: 0, passosDoDia: 0, agoraEProximo: 0, timers: 0, kit: 0, baseados: 0,
     capturas: 0, recomeco: 0, modoManha: 0, horizonte: 0, projetos: 0, missoes: 0, carga: 0, estatisticas: 0, revisao: 0, widget: 0, resumoTerapia: 0,
-    registrosUltimo: 0, rodarRegras: 0, contexto: 0, modeloDe: 0, resumoDoDia: 0, registrosRecentes: 0, cartaoDoPasso: 0, cartaoDoEvento: 0, itensDoDia: 0, cartaoDaAncora: 0, ativas: 0, efeitosDoFeito: 0, quadroDoAgora: 0, fioDoBloco: 0, fioDaAncora: 0, noHorizonte: 0, adiante: 0, semanaDe: 0, foraDoDia: 0, proximoDiaQueCabe: 0, temposReais: 0, tempoReal: 0, aindaImporta: 0, porta: 0, ancorasDoDia: 2, proximaAncora: 1, opcaoAdiar: 2 };
+    registrosUltimo: 0, rodarRegras: 0, contexto: 0, modeloDe: 0, resumoDoDia: 0, registrosRecentes: 0, registroAcertado: 0, cartaoDoPasso: 0, cartaoDoEvento: 0, itensDoDia: 0, cartaoDaAncora: 0, ativas: 0, efeitosDoFeito: 0, quadroDoAgora: 0, fioDoBloco: 0, fioDaAncora: 0, noHorizonte: 0, adiante: 0, semanaDe: 0, foraDoDia: 0, proximoDiaQueCabe: 0, temposReais: 0, tempoReal: 0, aindaImporta: 0, porta: 0, ancorasDoDia: 2, proximaAncora: 1, opcaoAdiar: 2 };
   Object.entries(ENTRADA).forEach(([nome, i]) => { const f = api[nome]; api[nome] = function () { const a = Array.from(arguments); a[i] = validos(a[i]); return f.apply(null, a); }; });
   api.validos = validos;
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Motor = api;
