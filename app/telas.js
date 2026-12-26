@@ -1888,30 +1888,44 @@ function vKitExtra() {
 const rgUns2 = (n) => (n ? 'uns 2, ' + n + (n === 1 ? ' vez' : ' vezes') : 'inteiro'); // uma palavra só pra isso, a do botão
 const rgAtras = (ms) => Math.round((M.inicioDoDia(agora()) - M.inicioDoDia(ms)) / DIA);
 const rgItem = (k, ms, id) => { const d = rgAtras(ms), h = hhmm(ms); return { k, id: id || '', ms, d, h, d0: d, h0: h }; };
-function rgRasc(r) { if (!V.regR || V.regR.bid !== r.bid) V.regR = { bid: r.bid, menos: [], l: [rgItem('ab', r.aberto)].concat(r.pausaL.map((p) => rgItem('ps', p.em, p.id)), r.fechado ? [rgItem('fe', r.fechado)] : []) }; return V.regR; }
+function rgRasc(r) { if (!V.regR || V.regR.bid !== r.bid) V.regR = { bid: r.bid, menos: [], on: 0, l: [rgItem('ab', r.aberto)].concat(r.pausaL.map((p) => rgItem('ps', p.em, p.id)), r.fechado ? [rgItem('fe', r.fechado)] : []) }; return V.regR; }
 const rgDiaNome = (d) => { const ms = M.inicioDoDia(agora()) - d * DIA + 12 * M.HORA; return d === 0 ? 'hoje' : d === 1 ? 'ontem' : DIA_CURTO[new Date(ms).getDay()] + ' ' + new Date(ms).getDate(); };
-function rgQuando(x, k) { const nome = { ab: 'Bolei', ps: 'Uns 2', fe: 'Acabou' }[x.k], id = x.k === 'ps' ? 'rg-ps' + k : 'rg-' + x.k, ate = Math.max(6, x.d);
-  return `<div class="rg-quando"><label class="rot" for="${id}">${nome}</label><select class="campo" data-rgq="${k}" data-c="d" aria-label="${nome}: dia">${Array.from({ length: ate + 1 }, (_, d) => `<option value="${d}"${d === x.d ? ' selected' : ''}>${rgDiaNome(d)}</option>`).join('')}</select><input class="campo" id="${id}" data-rgq="${k}" data-c="h" type="time" value="${x.h}" required>${x.k === 'ps' ? `<button type="button" class="rg-tira" data-a="regMenos" data-v="${k}" aria-label="Tirar essa: marquei a mais">×</button>` : '<span></span>'}</div>`; }
+// Um pendurado direto no fio, pela piteira (121). resta: 1 inteiro, encurta a cada uns 2. aceso: brasa na ponta.
+const rgPau = (resta, aceso) => `<i class="rg-pau ${aceso ? 'is-aceso' : ''}" style="--h:${(20 + 42 * resta).toFixed(0)}px" aria-hidden="true"></i>`;
+function rgLinha(l, peso, fazer) { const W = ($('tela') && $('tela').clientWidth) || 412, LW = Math.min(560, W), n = l.length, vai = n * 86 > LW, passo = vai ? Math.max(LW / n, 52) : fazer === 'momentos' ? LW / n : 86, larg = Math.max(LW, passo * n), Y = (x) => 8 + peso * 4 * (x / larg) * (1 - x / larg); let q = ''; for (let x = -8; x <= larg + 8; x += 12) q += (q ? 'L' : 'M') + x + ' ' + Y(x).toFixed(1);
+  return `<div class="rg-corda ${n ? '' : 'is-lisa'}" data-rola="rg"><div style="width:${larg.toFixed(0)}px;height:${n ? (peso + (fazer === 'momentos' ? 122 : 116)).toFixed(0) : 26}px"><svg class="rg-fio" aria-hidden="true">${Novelo.la('vem', q)}</svg>${l.map((x, k) => { const cx = passo * (k + 0.5); return `<button type="button" class="rg-pend ${x.on ? 'is-on' : ''}" style="left:${cx.toFixed(1)}px;top:${Y(cx).toFixed(1)}px;width:${Math.min(84, passo).toFixed(0)}px;--r:${[-4, 3, -2, 4][k % 4]}deg" ${x.at} aria-label="${x.al}">${rgPau(x.resta, x.aceso)}<b class="nv-num">${x.h}</b><small>${x.s}</small></button>`; }).join('')}</div></div>`; }
+const rgPeso = (n) => { const lim = (S.cfg.metas || {}).limiteBaseado || 2; return 4 + Math.min(40, n * 6 + Math.max(0, n - lim) * 6); }; // o mesmo jeito da semana: passou do combinado, cede mais
+const rgDiaFala = (d) => (d < 2 ? rgDiaNome(d) : naDia(new Date(M.inicioDoDia(agora()) - d * DIA + 12 * M.HORA).getDay()));
+function rgNovo(d) { // esqueceu um inteiro: já vem pendurado, tu só acerta
+  const t = agora(), cinco = (ms) => Math.floor(ms / (5 * MIN)) * 5 * MIN, b0 = M.inicioDoDia(t) - d * DIA, ult = M.registrosRecentes(S.eventos, t).filter((r) => rgAtras(r.aberto) === d && r.fechado).map((r) => r.fechado).sort().pop() || 0;
+  const fim = d ? Math.min(Math.max(b0 + 21 * M.HORA, ult + 90 * MIN), b0 + 24 * M.HORA + 90 * MIN) : cinco(t), m = (k, ms) => Object.assign(rgItem(k, ms), { nova: true, d });
+  return { bid: 'novo', novo: true, menos: [], on: 0, l: [m('ab', cinco(fim - 60 * MIN)), m('ps', cinco(fim - 50 * MIN)), m('fe', cinco(fim))] }; }
+function vRgMomentos(R, r) {
+  const x = R.l[R.on] || R.l[0], ps = R.l.filter((y) => y.k === 'ps').length, nome = { ab: 'Bolei', ps: 'uns 2', fe: 'Acabou' }; let n = 0, i = R.l.indexOf(x);
+  const l = R.l.map((y, k) => { if (y.k === 'ps') n++; const resta = y.k === 'ab' ? 1 : y.k === 'fe' ? 0 : Math.max(0.12, 1 - n / (Math.max(4, ps) + 1)); return { resta, aceso: y.k === 'ps', h: y.h ? hTxt(y.h) : '…', s: nome[y.k], on: k === i, at: `data-a="regOn" data-v="${k}" aria-pressed="${k === i}"`, al: `${nome[y.k]}, ${rgDiaNome(y.d)} ${y.h ? hTxt(y.h) : 'sem hora'}. Tocar pra acertar` }; });
+  const ab = R.l[0], tit = R.novo ? 'Qual tu esqueceu?' : rgDiaNome(ab.d)[0].toUpperCase() + rgDiaNome(ab.d).slice(1) + ', ' + (ab.h ? hTxt(ab.h) : '');
+  return `<form class="registro-corrigir" data-form="corrigirReg" data-b="${esc(R.bid)}" aria-label="${R.novo ? 'Pôr um que faltou' : 'Corrigir'}">
+    <div class="entre"><div class="tc-cab"><h2 class="t-titulo u-m-0">${tit}</h2><p class="t-corpo muted u-m-0">${R.novo ? 'põe mais ou menos. dá pra acertar depois.' : 'toca num momento e acerta.'}</p></div><button type="button" class="link" data-a="corrigirReg" data-b="">A semana</button></div>
+    ${rgLinha(l, 16, 'momentos')}
+    <div class="rg-links"><button type="button" class="link" data-a="regMais">+ uns 2</button>${x.k === 'ps' ? `<button type="button" class="link" data-a="regMenos" data-v="${i}">tirar esse</button>` : ''}${R.l.some((y) => y.k === 'fe') ? '' : '<button type="button" class="link" data-a="regFim">já acabou</button>'}</div>
+    <span class="rot">${{ ab: 'Bolei que horas?', ps: 'Esse uns 2 foi que horas?', fe: 'Acabou que horas?' }[x.k]}</span>
+    <div class="rt-hora"><button type="button" data-a="regHora" data-d="-5" aria-label="5 minutos antes">−</button><label><span class="sr">${nome[x.k]}: hora</span><input type="time" class="rt-hora-campo nv-num" id="rg-h" data-rgq="${i}" data-c="h" value="${x.h}"></label><button type="button" data-a="regHora" data-d="5" aria-label="5 minutos depois">+</button></div>
+    <div class="rt-dias rg-dias" role="group" aria-label="Que dia">${[6, 5, 4, 3, 2, 1, 0].map((d) => `<button type="button" data-a="regDia" data-v="${d}" aria-pressed="${d === x.d}">${rgDiaNome(d).replace(' ', '<br>')}</button>`).join('')}</div>
+    ${x.h && x.h < '03:00' ? '<p class="nv-fala muted u-m-0 tc-dica">até 3h ainda é a noite desse dia.</p>' : ''}
+    <button class="nv-btn nv-btn-principal u-w100" type="submit">${R.novo ? 'Pendurar ' + rgDiaFala(ab.d) : 'Pronto'}</button>
+    ${R.novo ? '' : `<button type="button" class="nv-folha-apagar" data-a="apagarReg" data-b="${esc(r.bid)}">Foi engano: apagar este</button>`}</form>`;
+}
 ['input', 'change'].forEach((tipo) => document.addEventListener(tipo, (ev) => { const e = ev.target, q = e && e.dataset && e.dataset.rgq, R = V.regR; if (q === undefined || !R || !R.l[q]) return; const x = R.l[q];
-  if (e.dataset.c === 'h') { x.h = e.value; return; } const n = +e.value - x.d; if (!n) return; x.d += n;
-  if (x.k === 'ab') R.l.forEach((y) => { if (y !== x && !y.mexi) y.d = Math.max(0, y.d + n); }); else x.mexi = true; // mudou o dia do começo: o resto vai junto
-  render(true); }));
+  x.h = e.value; if (tipo === 'change') render(true); }));
+function rgMudaDia(k, d) { const R = V.regR, x = R.l[k], n = d - x.d; if (!n) return; x.d = d; if (x.k === 'ab') R.l.forEach((y) => { if (y !== x && !y.mexi) y.d = Math.max(0, y.d + n); }); else x.mexi = true; } // mudou o dia do começo: o resto vai junto
 function vRegistros() {
   if (S.discreto && !V.liberado) { V.verRegistros = false; return ''; }
   const rs = M.registrosRecentes(S.eventos, agora());
-  const linha = (r) => V.corrigir !== r.bid
-    ? `<div class="nv-linha u-alvo-principal"><span class="nv-linha-texto nv-num">${M.fmtHora(r.aberto)}${r.fechado ? ' até ' + M.fmtHora(r.fechado) : ' · aceso'}<br><span class="nv-linha-valor">${rgUns2(r.pausas)}${r.inferido ? ' · fim estimado' : ''}</span></span><button class="link" data-a="corrigirReg" data-b="${r.bid}" aria-label="Corrigir o das ${M.fmtHora(r.aberto)}">Corrigir</button></div>`
-    : `<form class="registro-corrigir" data-form="corrigirReg" data-b="${r.bid}" aria-label="Corrigir o das ${M.fmtHora(r.aberto)}">
-      <div class="rg-quandos">${rgRasc(r).l.map((x, k) => rgQuando(x, k)).join('')}</div>
-      <div class="linha u-gap-4 u-quebra"><button type="button" class="link" data-a="regMais">+ uns 2 que não marquei</button>${rgRasc(r).l.some((x) => x.k === 'fe') ? '' : '<button type="button" class="link" data-a="regFim">já acabou</button>'}</div>
-      <p class="t-legenda muted u-m-0">passou da meia-noite? até 3h ainda é a noite do mesmo dia.</p>
-      <div class="nv-trio"><button class="nv-btn nv-btn-principal" type="submit">Salvar</button><button class="nv-btn nv-btn-quieto" type="button" data-a="corrigirReg" data-b="">Cancelar</button></div>
-      <button type="button" class="nv-folha-apagar" data-a="apagarReg" data-b="${r.bid}">Foi engano: apagar este</button></form>`;
-  const grupo = (dia, nome) => { const xs = rs.filter((r) => r.dia === dia); return xs.length ? `<span class="nv-rotulo">${nome}</span><div class="nv-lista">${xs.map(linha).join('')}</div>` : ''; };
-  return `<div class="veu nv-veu" data-a="fecharRegistros"><div class="folha nv-folha area-metas folha-rola" role="dialog" aria-label="Registros dos últimos 7 dias">
-    <div class="entre"><div><span class="nv-rotulo">Registro</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-0 u-ml-0">Últimos 7 dias</h2></div><button class="link" data-a="fecharRegistros">Fechar</button></div>
-    <p class="t-legenda muted u-m-0">Aqui é só pra corrigir o que foi marcado errado. O que aconteceu fica.</p>
-    ${grupo('hoje', 'Hoje')}${grupo('ontem', 'Ontem')}${[...new Set(rs.map((r) => r.dia))].filter((d) => d !== 'hoje' && d !== 'ontem').map((d) => grupo(d, rgDiaNome(rgAtras(rs.find((r) => r.dia === d).aberto)))).join('')}${rs.length ? '' : '<p class="t-corpo muted u-m-0">Nada marcado nesses dias.</p>'}</div></div>`;
+  const novo = V.corrigir === 'novo' && V.regR && V.regR.novo, r = novo ? null : rs.find((x) => x.bid === V.corrigir), abre = (h) => `<div class="veu nv-veu" data-a="fecharRegistros"><div class="folha nv-folha folha-rola tc-folha" role="dialog" aria-label="Registros dos últimos 7 dias">${h}</div></div>`;
+  if (novo || r) return abre(vRgMomentos(novo ? V.regR : rgRasc(r), r));
+  const dias = [0, 1, 2, 3, 4, 5, 6].map((d) => { const l = rs.filter((x) => rgAtras(x.aberto) === d).sort((a, b) => a.aberto - b.aberto), nm = rgDiaNome(d);
+    return `<section class="rg-diafio"><div class="entre"><span class="nv-rotulo">${nm}</span><button type="button" class="link" data-a="regNovo" data-v="${d}" aria-label="Esqueci um ${rgDiaFala(d)}">esqueci um</button></div>${rgLinha(l.map((x) => { const aceso = !x.fechado && x.pausas > 0, s = x.fechado ? 'até ' + hFala(x.fechado) + (x.inferido ? '?' : '') : x.pausas ? 'aceso' : 'inteiro'; return { resta: aceso ? Math.max(0.12, 1 - x.pausas * 0.2) : 1, aceso, h: hFala(x.aberto), s, at: `data-a="corrigirReg" data-b="${esc(x.bid)}"`, al: `O das ${hFala(x.aberto)}, ${s}, ${rgUns2(x.pausas)}. Tocar pra corrigir` }; }), rgPeso(l.length))}</section>`; }).join('');
+  return abre(`<div class="entre"><div class="tc-cab"><h2 class="t-titulo u-m-0">A semana no fio</h2><p class="t-corpo muted u-m-0">toca num deles pra corrigir.</p></div><button class="link" data-a="fecharRegistros">Fechar</button></div>${dias}`);
 }
 // O que já passou hoje. Neutro: sem cor de alerta, sem cobrança. Cada item volta pro quadro com um toque.
 // Verbo da tarefa no passado, falado: "Lavar a louça" → "lavou a louça"; sem verbo, o nome mesmo
@@ -3814,15 +3828,19 @@ document.addEventListener('click', (ev) => {
     },
     pausar: () => { const tm = M.timers(S.eventos, agora()).find((x) => x.tid === el.dataset.t); if (tm) agir(tm.nome + ' pausado. Não toca enquanto isso.', 'Desfazer', () => emitir('timer.pausado', { tid: tm.tid })); },
     retomar: () => { const tm = M.timers(S.eventos, agora()).find((x) => x.tid === el.dataset.t); if (tm) agir(tm.nome + ' correndo de novo.', 'Desfazer', () => emitir('timer.retomado', { tid: tm.tid })); },
-    verRegistros: () => { V.verRegistros = true; V.corrigir = null; V.regR = null; render(true); },
-    regFoto: () => { V.verRegistros = true; V.regR = null; V.corrigir = el.dataset.b || null; render(true); },
+    verRegistros: () => { V.verRegistros = true; V.corrigir = null; V.regR = null; V.regDe = null; render(true); },
+    regFoto: () => { V.verRegistros = true; V.regR = null; V.regDe = 'foto'; V.corrigir = el.dataset.b || null; render(true); },
     regMeta: () => { V.regMeta = true; render(true); },
     regMetaFecha: () => { V.regMeta = null; render(true); },
     fecharRegistros: () => { V.verRegistros = false; V.corrigir = null; render(true); },
-    corrigirReg: () => { V.corrigir = el.dataset.b || null; V.regR = null; render(true); },
-    regMais: () => { const R = V.regR; if (!R) return; const f = R.l.findIndex((x) => x.k === 'fe'), i = f < 0 ? R.l.length : f, a = R.l[i - 1]; R.l.splice(i, 0, { k: 'ps', id: '', d: a.d, h: a.h, nova: true, mexi: true }); render(true); },
-    regMenos: () => { const R = V.regR; if (!R) return; const x = R.l.splice(+el.dataset.v, 1)[0]; if (x && x.id) R.menos.push(x.id); render(true); },
-    regFim: () => { const R = V.regR; if (!R) return; const a = R.l[R.l.length - 1]; R.l.push({ k: 'fe', id: '', d: a.d, h: a.h, nova: true }); render(true); },
+    corrigirReg: () => { V.corrigir = el.dataset.b || null; V.regR = null; V.regDe = null; render(true); },
+    regNovo: () => { V.regR = rgNovo(+el.dataset.v); V.corrigir = 'novo'; render(true); },
+    regOn: () => { if (V.regR) V.regR.on = +el.dataset.v; vibrar(4); render(true); },
+    regDia: () => { const R = V.regR; if (!R) return; rgMudaDia(R.on, +el.dataset.v); vibrar(4); render(true); },
+    regHora: () => { const R = V.regR, x = R && R.l[R.on]; if (!x) return; x.h = minHora((M.hm(x.h || '12:00') + +el.dataset.d + 1440) % 1440); vibrar(4); render(true); },
+    regMais: () => { const R = V.regR; if (!R) return; const f = R.l.findIndex((x) => x.k === 'fe'), i = f < 0 ? R.l.length : f, a = R.l[i - 1]; R.l.splice(i, 0, { k: 'ps', id: '', d: a.d, h: a.h, nova: true, mexi: !R.novo }); R.on = i; render(true); },
+    regMenos: () => { const R = V.regR; if (!R) return; const x = R.l.splice(+el.dataset.v, 1)[0]; if (x && x.id) R.menos.push(x.id); R.on = Math.max(0, R.on - 1); render(true); },
+    regFim: () => { const R = V.regR; if (!R) return; const a = R.l[R.l.length - 1]; R.l.push({ k: 'fe', id: '', d: a.d, h: a.h, nova: true }); R.on = R.l.length - 1; render(true); },
     apagarReg: () => { const r = M.registrosRecentes(S.eventos, agora()).find((x) => x.bid === el.dataset.b); if (!r) return; V.corrigir = null; const id = anular(r.ids); desfazivel('Registro apagado.', () => anular([id])); },
     timerFoco: () => { V.timerFoco = el.dataset.t; render(true); },
     timerVivo: () => { V.timerVivo = el.dataset.t; render(true); },
@@ -4435,19 +4453,20 @@ document.addEventListener('submit', (ev) => {
   const val = (id) => { const e = $(id); return e ? e.value.trim() : ''; }, t = agora(), uid = (p) => p + Date.now().toString(36);
   const antesCfg = JSON.parse(JSON.stringify(S.cfg)), voltaCfg = (msg) => desfazivel(msg, () => { S.cfg = antesCfg; salvarCfg(); });
   if (tipo === 'corrigirReg') {
-    const r = M.registrosRecentes(S.eventos, t).find((x) => x.bid === f.dataset.b); if (!r) return;
+    const nv = f.dataset.b === 'novo' && V.regR && V.regR.novo, r = nv ? { bid: 'novo', aberto: null, fechado: null } : M.registrosRecentes(S.eventos, t).find((x) => x.bid === f.dataset.b); if (!r) return;
     // A hora vale no dia escolhido: antes da virada é a madrugada seguinte. Se ela ainda não chegou, é a que acabou de passar. O que não foi mexido fica com a hora exata de antes.
-    const R = rgRasc(r), noDia = (x) => { if (!x.nova && x.d === x.d0 && x.h === x.h0) return x.ms; const [h, m] = x.h.split(':').map(Number), b0 = M.inicioDoDia(t) - x.d * DIA, y = b0 + h * M.HORA + m * MIN; return y < M.abreDia(b0) && y + DIA <= t ? y + DIA : y; };
+    const R = nv ? V.regR : rgRasc(r), noDia = (x) => { if (!x.nova && x.d === x.d0 && x.h === x.h0) return x.ms; const [h, m] = x.h.split(':').map(Number), b0 = M.inicioDoDia(t) - x.d * DIA, y = b0 + h * M.HORA + m * MIN; return y < M.abreDia(b0) && y + DIA <= t ? y + DIA : y; };
     if (R.l.some((x) => !x.h)) { aviso('Falta uma hora.'); return; }
     const de = (k) => R.l.filter((x) => x.k === k).map((x) => ({ x, em: noDia(x) })), ab = de('ab')[0], fe = de('fe')[0], ps = de('ps'), aberto = ab.em, fechado = fe ? fe.em : null;
     if (aberto > t) { aviso('O começo não pode ser depois de agora.'); return; }
     if (fechado !== null && fechado > t && fechado !== r.fechado) { aviso('O fim não pode ser depois de agora.'); return; }
     if (fechado !== null && fechado < aberto) { aviso('O fim precisa ser depois do começo.'); return; }
-    const teto = fechado === null ? t : fechado, fora = ps.find((p) => (p.x.nova || p.em !== p.x.ms) && (Math.floor(p.em / MIN) < Math.floor(aberto / MIN) || p.em > teto + MIN)); if (fora) { aviso('O "uns 2" das ' + M.fmtHora(fora.em) + ' tá fora do começo e do fim.'); return; }
+    const teto = fechado === null ? t : fechado, fora = ps.find((p) => (p.x.nova || p.em !== p.x.ms) && (Math.floor(p.em / MIN) < Math.floor(aberto / MIN) || p.em > teto + MIN)); if (fora) { aviso('O uns 2 das ' + M.fmtHora(fora.em) + ' tá fora do começo e do fim.'); return; }
     const muda = {}, pausas = {}, mais = []; if (aberto !== r.aberto) muda.aberto = aberto; if (fechado !== null && fechado !== r.fechado) muda.fechado = fechado;
     ps.forEach((p) => { const em = Math.max(aberto, Math.min(teto, p.em)); if (p.x.nova) mais.push(em); else if (em !== p.x.ms) pausas[p.x.id] = em; });
     if (Object.keys(pausas).length) muda.pausas = pausas; if (mais.length) muda.mais = mais; if (R.menos.length) muda.menos = R.menos;
-    V.corrigir = null; V.regR = null; document.activeElement.blur();
+    V.corrigir = null; V.regR = null; document.activeElement.blur(); if (V.regDe === 'foto') { V.verRegistros = false; V.regDe = null; } // abriu pela foto da tela: volta pra ela
+    if (nv) { const bid = 'b' + Date.now().toString(36), dn = rgDiaFala(R.l[0].d); agir('Pendurado ' + dn + '.', 'Desfazer', () => { emitir('baseado.aberto', { bid }); emitir('baseado.corrigido', Object.assign({ bid }, muda)); }); return; }
     if (Object.keys(muda).length) agir('Registro corrigido.', 'Desfazer', () => emitir('baseado.corrigido', Object.assign({ bid: r.bid }, muda))); else render(true);
     return;
   }
