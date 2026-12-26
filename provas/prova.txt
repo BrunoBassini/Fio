@@ -1,0 +1,166 @@
+android 17 webview ['145.0.7632.218']
+Success
+hora de mentira Sat Dec 26 10:23:26 -05 2026
+tela [411, 838, 2.625, True, 'ecko) Version/4.0 Chrome/145.0.7632.218 Mobile Safari/537.36']
+escolhedor: ['sdk_gphone64_x86_64', 'Download', 'Images', 'Audio', 'Videos', 'Documents', 'Files in Download', 'Download', 'fio-dados.json', '2.33 kB', '10:23']
+OK    traz a cópia pelo escolhedor do celular Bom dia, Zeca
+SÁBADO · FOLGA
+▾
+Z
+como tu tá hoje?
+devagar
+normal
+com gás
+‹
+Trabalho
+›
+☕
+10h28
+10h24
+🥣
+Agora,
+9h43
+Mingau
+
+leva 60 min
+
+Fiz
+Mudar
+Hoje não
+Editar
+OK    pede pra liberar 
+OK    o Android pergunta 
+OK    liberou notificar {"notificar":true,"hora":true,"bateria":false,"versao":"1.34","google":0}
+OK    tudo liberado {"notificar":true,"hora":true,"bateria":true,"versao":"1.34","google":0}
+OK    o celular tem o que tocar 23
+OK    o fio no topo diz o agora e o que vem ['Mingau', 'o novelo tá aqui. depois, café às 10h28', 'Fiz', 'Silent', 'Android System', '•', '2 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap
+OK    voltar volta de tela ['hoje', 2, 'null']
+OK    o + abre com o teclado [526, True, True]
+OK    voltar fecha a folha 
+OK    e o app continua aberto 
+OK    Baixar cai em Downloads 
+OK    cópia do dia guardada no app 2026-12-26.json
+
+senha Pin set to '1357'
+OK    app fora da memória 
+Now forced in to deep idle mode
+OK    tocou bloqueado e dormindo, na hora 0 s depois
+OK    o aviso e o topo aparecem na tela bloqueada ['Café', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'Café', 'Comer cedo segura a energia.', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', 'T-Mobile', '10
+OK    Fiz e +10 min no aviso, bloqueado ['Café', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'fio', '•', 'now', 'Comer cedo segura a energia.', 'Fiz', '+10 min', 'Clear all', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-M
+OK    Fiz sem desbloquear: o aviso sai e o topo anda ['Mingau', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', '10:28']
+OK    a resposta ficou guardada pra tela [{'n': 1798298904033, 'a': 'fiz', 'p': 'cafe', 'd': '2026-12-26', 'em': 1798298904033}]
+OK    ao abrir, o Fiz entra com a hora do toque [['passo.exibido', 'antes', 1798298636653], ['passo.exibido', 'cafe', 1798298918719], ['passo.feito', 'cafe', 1798298904033]]
+OK    e a fila esvazia []
+OK    fala como fio: fio esticado até lá. depois, banho às 9h50 ['Trabalho Presencial: sai às 9h', 'fio esticado até lá. depois, banho às 9h50', 'Silent', 'Android System', '•', '6 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set 
+OK    fala como fio: sai às 9h, o fio vai contigo. depois, banho às 9h50 ['Bora: Trabalho Presencial', 'sai às 9h, o fio vai contigo. depois, banho às 9h50', 'Saí', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard 
+OK    fala como fio: fio roxo até .*. depois, banho às 9h50 ['Trabalho Presencial', 'fio roxo até 11h29. depois, banho às 9h50', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (
+OK    fala como fio: última foto de hoje. depois é só enrolar o fio ['Banho', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US
+OK    o aviso que passou da hora some inteiro, sem deixar um "fio" vazio ([('2', 'null'), ('3', 'null'), ('1', 'ban|2026-12-26')], [('2', 'null')], ['Banho', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Silent', 'Android System', '•', '8 minutes ago', '2', 'AT
+OK    a rede no topo: pega um ventinho. ['pega um ventinho.', 'te chamo às 21h, janta', 'Silent', 'Android System', '•', '8 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to change.',
+OK    a rede no topo: baixa a luz. baixa o ritmo. ['baixa a luz. baixa o ritmo.', 'te chamo às 21h, janta', 'Silent', 'Android System', '•', '8 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to
+OK    a rede no topo: o fio já tá esticando. ['o fio já tá esticando.', 'te chamo às 21h, janta', 'Silent', 'Android System', '•', '8 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to chan
+OK    a rede no topo: pausa também é trabalho. ['pausa também é trabalho.', 'te chamo às 21h, janta', 'Silent', 'Android System', '•', '9 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to ch
+OK    chegou a hora de uma foto: ela ganha da rede ['Banho', 'o novelo tá aqui. depois, janta às 21h', 'Fiz', 'Silent', 'Android System', '•', '9 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap t
+OK    com o app fechado, a rede muda sozinha e no fim volta o fio de sempre ('sim', ['primeira.', 'te chamo já'], ['Janta, 21h', 'última foto de hoje. depois é só enrolar o fio'])
+OK    só respira no app: a rede aparece no topo (te chamo às 11h23, mercado) ['hoje o fio tá frouxo.', 'te chamo às 11h23, mercado', 'Silent', 'Android System', '•', '12 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to 
+OK    e na tela bloqueada ['hoje o fio tá frouxo.', 'te chamo às 11h23, mercado', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', 'T-Mobile', '10:34', 'Sat, Dec 26', 'Charged']
+OK    saiu da rede: o topo volta ao fio ['Mercado, 11h23', 'última foto de hoje. depois é só enrolar o fio', 'Silent', 'Android System', '•', '12 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English 
+OK    com o app fechado, chega a madrugada e o topo deita sozinho (['Janta, 21h', 'última foto de hoje. depois é só enrolar o fio'], ['o novelo tá dormindo.', 'o dia começa às 5h'])
+OK    no feriado o aviso pergunta, em vez de mandar pro trabalho ['Trabalho Presencial', 'hoje é feriado. deixo de folga?', 'Folga', 'Comecei', 'Trabalho Presencial (é feriado)', 'o novelo tá aqui. o fio fica roxo até 13h16', 'Comecei', 'Silent', 'Android System', 
+OK    com os botões Folga e Comecei ['Trabalho Presencial', 'hoje é feriado. deixo de folga?', 'Folga', 'Comecei', 'Trabalho Presencial (é feriado)', 'o novelo tá aqui. o fio fica roxo até 13h16', 'Comecei', 'Silent', 'Android System', 
+OK    tocou em Folga: o aviso sai, e o trabalho sai do topo ['Mercado, 11h23', 'última foto de hoje. depois é só enrolar o fio', 'Silent', 'Android System', '•', '14 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English 
+OK    a panela chama com o app fechado ['Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Mercado', 'Casa abastecida.', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', 'T-Mobile', '10:3
+OK    e a foto adiada também 
+OK    Tirei cala a panela ['Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Mercado', 'Casa abastecida.', 'Silent', 'Android System', '•', '16 minutes ago', '2', 'AT Translated Set 2 keyboard configured', '
+OK    +10 min marca de novo [{'n': 1798299510403, 'a': 'tirei', 'p': 'timer-arroz', 'd': '2026-12-26', 'em': 1798299510403, 'tid': 'arroz'}, {'n': 1798299526593, 'a': 'mais10', 'p': 'merc', 'd': '2026-12-26', 'em': 1798299526593
+OK    abre sem internet nenhuma Bom dia, Zeca
+SÁBADO · FOLGA
+▾
+Z
+como tu tá hoje?
+devagar
+normal
+com gás
+‹
+Trabalho
+›
+☕
+10h28
+✓
+10h39
+última do dia
+🛒
+
+Agora: tempo livre · até 10h48
+
+Próxima
+Mercado
+
+vem às 10h48
+
+PRIMEIRO PASSO
+
+s
+OK    e o que foi respondido tá lá [['passo.feito', 'antes', 1798299226711], ['passo.adiado', 'merc', 1798299406323], ['passo.exibido', 'merc', 1798299535640], ['passo.adiado', 'merc', 1798299526593]]
+OK    depois de fechar à força, volta a marcar 32
+OK    religou: os avisos voltam sozinhos (32, 22)
+hora depois de religar Sat Dec 26 10:40:11 -05 2026
+OK    e o fio volta pro topo ['Mercado, 10h48', 'última foto de hoje. depois é só enrolar o fio', 'Silent', 'Serial console enabled', '•', 'now', 'Performance is impacted. To disable, check bootloader.', 'Wi-Fi', 'Bluetooth', 'Mo
+OK    sem erro no app 
+console: []
+cofres: ['com.android.localtransport/.LocalTransport', 'com.google.android.gms/.backup.migrate.service.D2dTransport', '*', 'com.google.android.gms/.backup.BackupTransportService', 'com.google.android.apps.restore/.transport.BackupTransportService']
+Selected transport com.android.localtransport/.LocalTransport (formerly com.google.android.gms/.backup.BackupTransportService)
+OK    antes de ir, ele não diz que foi {'notificar': True, 'hora': True, 'bateria': True, 'versao': '1.34', 'google': 0}
+sem senha: Running incremental backup for 1 requested packages.
+Package @pm@ with result: Success
+Package app.fiodameada with result: Transport rejected package because it wasn't able to process it at the time
+Backup finished with result: Success
+
+OK    sem senha na tela a cópia não sai, e a tela sabe ({'notificar': True, 'hora': True, 'bateria': True, 'versao': '1.34', 'google': -2}, "Running incremental backup for 1 requested packages.\nPackage @pm@ with result: Success\nPackage app.fiodameada wi
+Running incremental backup for 1 requested packages.
+Package @pm@ with result: Success
+Package app.fiodameada with progress: 512/7168
+Package app.fiodameada with progress: 1536/7168
+Package app.fiodameada with progress: 8704/7168
+Package app.fiodameada with result: Success
+Backup finished with result: Success
+
+OK    o celular levou a cópia remental backup for 1 requested packages.
+Package @pm@ with result: Success
+Package app.fiodameada with progress: 512/7168
+Package app.fiodameada with progress: 1536/7168
+Package app.fiodameada with p
+OK    e a tela sabe a hora que ele veio {'notificar': True, 'hora': True, 'bateria': True, 'versao': '1.34', 'google': 1798299647361}
+Performing Streamed Install
+Success
+OK    instalou de novo e a cópia veio junto 2026-12-26.json
+
+veio: files:
+copias
+
+files/copias:
+2026-12-26.json
+
+OK    os avisos velhos não vêm junto 
+OK    aparelho novo: ele acha o fio guardado Bom dia
+SÁBADO · FOLGA
+▾
+·
+
+teu fio ainda tá enrolado.
+
+começa com uma coisa só, que tu faz quase todo dia. o resto vem depois.
+
++ a primeira coisa
+como tu tá hoje?
+devagar
+normal
+com gás
+‹
+Trabalho
+›
+OK    e volta tudo ([True, 'Zeca', 16], 17)
+OK    instala o app de verdade 
+OK    traz as telas do ar 
+OK    e abre sem internet depois 
+TUDO CERTO []
