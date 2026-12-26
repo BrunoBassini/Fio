@@ -47,8 +47,8 @@ final class Desenho {
     if (grande) { pregador(k, cx - larg * .3f, cima + K, 17 * K); pregador(k, cx + larg * .3f, cima + K, 17 * K); } else pregador(k, cx, cima + K, 12 * K);
   }
 
-  private static void novelo(Context c, Canvas k, float x, float y, float r) {
-    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(0x33000000); k.drawCircle(x + K, y + 2 * K, r, p); Drawable d = c.getDrawable(R.drawable.novelo); d.setBounds(Math.round(x - r), Math.round(y - r), Math.round(x + r), Math.round(y + r)); d.draw(k);
+  private static void novelo(Context c, Canvas k, float x, float y, float r, boolean roxo) {
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(0x33000000); k.drawCircle(x + K, y + 2 * K, r, p); Drawable d = c.getDrawable(roxo ? R.drawable.novelo_roxo : R.drawable.novelo); d.setBounds(Math.round(x - r), Math.round(y - r), Math.round(x + r), Math.round(y + r)); d.draw(k);
   }
 
   /** O fio: limão até o agora; roxo do começo do período até o novelo, enquanto ele rola; cinza no que vem. */
@@ -64,7 +64,7 @@ final class Desenho {
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(12.5f * K); p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); p.setColor(escuro(c) ? 0xFFC9C9CF : 0xFF55565C);
     if (q.ant != null) { boolean fez = "ok".equals(q.ant.s); foto(k, xa, y(xa, w, topo, bar), 48 * K, 38 * K, q.ant.e, null, q.ant.c, fez || q.ant == q.rola ? 1 : .62f, -4, false); k.drawText(fez && !q.ant.per() ? "fiz" : q.ant.h, xa, y(xa, w, topo, bar) + 66 * K, p); }
     if (q.prox != null) { foto(k, xp, y(xp, w, topo, bar), 48 * K, 38 * K, q.prox.e, null, APAGADA, .62f, 4, false); k.drawText(q.prox.h, xp, y(xp, w, topo, bar) + 66 * K, p); }
-    foto(k, meio, y(meio, w, topo, bar), 108 * K, 76 * K, q.meio.e, q.meio.n, q.meio.c, 1, -1.5f, true); novelo(c, k, nov, y(nov, w, topo, bar), 13 * K);
+    foto(k, meio, y(meio, w, topo, bar), 108 * K, 76 * K, q.meio.e, q.meio.n, q.meio.c, 1, -1.5f, true); novelo(c, k, nov, y(nov, w, topo, bar), 13 * K, q.rola != null);
     return b;
   }
 
@@ -72,7 +72,7 @@ final class Desenho {
   static Bitmap fechado(Context c, Cena q) {
     float w = 132 * K, h = 48 * K, topo = 4 * K, bar = 5 * K, x = w * .34f, nov = w * .62f, xp = w * .86f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
     fio(c, k, q, 2 * K, nov, w - 2 * K, w, topo, bar, 3.4f * K);
-    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 28 * K, 21 * K, q.prox.e, null, APAGADA, .62f, 4, false); foto(k, x, y(x, w, topo, bar), 38 * K, 28 * K, q.meio.e, null, q.meio.c, 1, -3, false); novelo(c, k, nov, y(nov, w, topo, bar), 8 * K);
+    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 28 * K, 21 * K, q.prox.e, null, APAGADA, .62f, 4, false); foto(k, x, y(x, w, topo, bar), 38 * K, 28 * K, q.meio.e, null, q.meio.c, 1, -3, false); novelo(c, k, nov, y(nov, w, topo, bar), 8 * K, q.rola != null);
     return b;
   }
 
@@ -80,7 +80,7 @@ final class Desenho {
   static Bitmap canto(Context c, Cena q) {
     float e = K * 1.5f, w = 85.3f * e, h = 48 * e, topo = 3.2f * e, bar = 5.5f * e, x = w * (q.veio ? .33f : .44f), nov = w * (q.veio ? .665f : .1f), xp = w * .86f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
     fio(c, k, q, 0, nov, w, w, topo, bar, 3.6f * e);
-    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 22 * e, 17 * e, q.prox.e, null, APAGADA, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 28 * e, q.meio.e, null, q.veio ? q.meio.c : APAGADA, q.veio ? 1 : .8f, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 7 * e);
+    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 22 * e, 17 * e, q.prox.e, null, APAGADA, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 28 * e, q.meio.e, null, q.veio ? q.meio.c : APAGADA, q.veio ? 1 : .8f, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 7 * e, q.rola != null);
     return b;
   }
 
@@ -93,7 +93,7 @@ final class Desenho {
       float r = 5.6f * e; Path lua = new Path(), tira = new Path(); lua.addCircle(ax, ay, r, Path.Direction.CW); tira.addCircle(ax + r * .55f, ay - r * .3f, r * .86f, Path.Direction.CW); lua.op(tira, Path.Op.DIFFERENCE); p.setColor(esc ? 0xFFF3E7B8 : 0xFF9A8FB8); k.drawPath(lua, p);
     } else { p.setColor(0xFFE9B44C); k.drawCircle(ax, ay, 5 * e, p); }
     Paint t = new Paint(Paint.ANTI_ALIAS_FLAG); t.setStyle(Paint.Style.STROKE); t.setStrokeCap(Paint.Cap.ROUND); t.setStrokeJoin(Paint.Join.ROUND); t.setColor(cor); t.setAlpha(115); t.setStrokeWidth(1.5f * e); k.drawPath(barriga(w, ty, h2, b * .55f), t); t.setAlpha(255); // o lado de trás
-    float r = 8.8f * e * (1 - .1f * ten), nx = w / 2 + b * .92f, ny = ty + f - r - .6f * e, rd = r * 12 / 10.5f; k.save(); k.rotate(bal * 20, nx, ny); Drawable d = c.getDrawable(R.drawable.novelo); d.setBounds(Math.round(nx - rd), Math.round(ny - rd), Math.round(nx + rd), Math.round(ny + rd)); d.draw(k); k.restore();
+    float r = 8.8f * e * (1 - .1f * ten), nx = w / 2 + b * .92f, ny = ty + f - r - .6f * e, rd = r * 12 / 10.5f; k.save(); k.rotate(bal * 20, nx, ny); Drawable d = c.getDrawable(roxo ? R.drawable.novelo_roxo : R.drawable.novelo); d.setBounds(Math.round(nx - rd), Math.round(ny - rd), Math.round(nx + rd), Math.round(ny + rd)); d.draw(k); k.restore();
     t.setStrokeWidth(.85f * e); t.setAlpha(Math.round(255 * (.8f * abre + .1f))); Path m = new Path(); for (int i = 2; i <= 12; i++) { float u = i / 14f; float[] a = ponto(u + .8f / 14, w, ty, f, b), z = ponto(u, w, ty, h1, b * .8f), q = ponto(u - .8f / 14, w, ty, f, b); m.moveTo(a[0], a[1]); m.lineTo(z[0], z[1]); m.lineTo(q[0], q[1]); } k.drawPath(m, t); t.setAlpha(255);
     t.setStrokeWidth(1.9f * e); k.drawPath(barriga(w, ty, h1, b * .8f), t);
     float L = w * .11f, R = w * .89f; Path fio = barriga(w, ty, f, b); torce(k, fio, cor, 3.3f * e); fio = new Path(); fio.moveTo(-2 * e, ty - 3.5f * e); fio.quadTo(L * .6f, ty + .5f * e, L, ty); torce(k, fio, cor, 3.3f * e); fio = new Path(); fio.moveTo(R, ty); fio.quadTo(w - L * .6f, ty + .5f * e, w + 2 * e, ty - 3.5f * e); torce(k, fio, cor, 3.3f * e);
