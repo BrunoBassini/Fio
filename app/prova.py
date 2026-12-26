@@ -151,6 +151,21 @@ for _ in range(150):
 ok('com o app fechado, a rede muda sozinha e no fim volta o fio de sempre', 'primeira.' in a1 and any('próxima foto no fio' in x or 'última foto' in x for x in a2), (troca, a1, a2)); abre(); time.sleep(2); p = Pag()
 p.js("emitir('passo.feito',{pid:'antes'})"); time.sleep(1); p.js("location.reload()"); time.sleep(6); p = Pag(); tem = p.js("(()=>{const b=document.querySelector('[data-a=vaoRespira]');if(b)b.click();return !!b})()"); time.sleep(3); foto('35_app_rede'); fr = p.js("(document.querySelector('.car-vao .vg-tempo>span')||{}).innerText") or ''; cortina('36_rede_de_verdade'); T = textos(); ok('só respira no app: a rede aparece no topo (%s)' % fr, tem and fr and fr in T, T[:12])
 trava('37_rede_trava'); T = textos(); ok('e na tela bloqueada', bool(fr) and fr in T, T[:12]); destrava(); abre(); p = Pag(); p.js("(document.querySelector('[data-a=vaoVolta]')||{click(){}}).click()"); time.sleep(2.5); cortina('38_saiu_da_rede'); T = textos(); fecha(); ok('saiu da rede: o topo volta ao fio', not any(x.startswith('te chamo às') for x in T) and any('próxima foto no fio' in x or 'última foto' in x or 'novelo tá aqui' in x for x in T), T[:12])
+# 7d. a madrugada já vai pronta na véspera, e o feriado pergunta (118)
+cena([JANTA], (), {'ate': 60, 'tx': 'o dia começa às 5h', 'l': [{'em': .8, 'ti': 'o novelo tá dormindo.', 'b': .3, 'v': .4, 'n': 1}]}); S('input', 'keyevent', '3'); time.sleep(2); a1 = noTopo(); a2 = a1
+for _ in range(150):
+    a2 = noTopo()
+    if 'o novelo tá dormindo.' in a2: break
+    time.sleep(2)
+ok('com o app fechado, chega a madrugada e o topo deita sozinho', any('no fio' in x or 'última foto' in x for x in a1) and 'o novelo tá dormindo.' in a2 and 'o dia começa às 5h' in a2, (a1, a2)); cortina('41_madrugada'); fecha(); abre(); time.sleep(2); p = Pag()
+VEM = {'p': 'tr', 'n': 'Trabalho Presencial (é feriado)', 't': 'per', 'h': '8h', 'em': .2, 'ate': 160, 'bt': {'a': 'comecei', 't': 'Comecei'}}
+cena([VEM, JANTA], [{'id': 'feriado|tr', 'em': 12000, 't': 'comeca', 'p': 'tr', 'n': 'Trabalho Presencial', 'ti': 'Trabalho Presencial', 'tx': 'hoje é feriado. deixo de folga?', 'bts': [{'a': 'fechei', 't': 'Folga'}, {'a': 'comecei', 't': 'Comecei'}]}]); S('input', 'keyevent', '3')
+for _ in range(30):
+    if 'hoje é feriado. deixo de folga?' in S('dumpsys', 'notification', '--noredact').split('Archive')[0]: break
+    time.sleep(2)
+cortina('42_feriado'); T = textos(); ok('no feriado o aviso pergunta, em vez de mandar pro trabalho', 'hoje é feriado. deixo de folga?' in T, T[:14])
+if 'Folga' not in T: abre_aviso('Trabalho Presencial'); time.sleep(1.5); T = textos()
+foto('43_feriado_aberto'); ok('com os botões Folga e Comecei', 'Folga' in T and 'Comecei' in T, T[:20]); toca('Folga'); time.sleep(2); T = textos(); foto('44_folga'); ok('tocou em Folga: o aviso sai, e o trabalho sai do topo', not any('Trabalho Presencial' in x or 'feriado' in x for x in T), T[:14]); fecha(); abre(); time.sleep(2); p = Pag()
 # 8. a mesma resposta pela tela tira o aviso da cortina, e um timer de fogo toca com o app fechado
 p.js("(()=>{const k='fio.prototipo.v1',s=JSON.parse(localStorage.getItem(k)),t=Date.now();s.eventos.push(Motor.evento('timer.iniciado',t,{tid:'arroz',nome:'🍚 Arroz',tipo:'cozinha',fim:t+50000}));s.eventos.push(Motor.evento('passo.adiado',t,{pid:'merc',ate:Math.floor(t/1000)*1000+75000}));localStorage.setItem(k,JSON.stringify(s));location.reload()})()"); time.sleep(6); S('input', 'keyevent', '3'); time.sleep(3); mata(); S('input', 'keyevent', '223')
 for _ in range(80):
