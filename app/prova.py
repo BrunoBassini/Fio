@@ -22,7 +22,12 @@ def nos(txt=None, rid=None):
 def textos(): return [t for _, t in nos() if t]
 def bate(c, e=1.8): S('input', 'tap', str((c[0] + c[2]) // 2), str((c[1] + c[3]) // 2)); time.sleep(e)
 def toca(txt, e=1.8):
-    a = nos(txt); (bate(a[0][0], e) if a else print('  não achei', txt, 'em', textos()[:30])); return bool(a)
+    a = nos(txt)
+    for _ in range(4): # o celular de teste engasgou: espera por ele, não é o app
+        w = [] if a else nos('Wait')
+        if not w or not any("isn't responding" in x for x in textos()): break
+        bate(w[0][0], 6); a = nos(txt)
+    (bate(a[0][0], e) if a else print('  não achei', txt, 'em', textos()[:30])); return bool(a)
 def abre_aviso(nome):
     a = nos(nome); b = nos(rid='expand_button'); b = min(b, key=lambda c: abs(c[0][1] + c[0][3] - a[0][0][1] - a[0][0][3])) if a and b else None; (bate(b[0]) if b else None); return bool(b)
 def botao(bt, nome): # o botão logo abaixo desse nome
