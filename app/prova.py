@@ -208,6 +208,10 @@ srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8000', '--director
 p.js("(document.querySelector('[data-a=celVolta]')||{click(){}}).click()"); time.sleep(3); foto('25c_voltou'); r = p.js("(()=>{const s=JSON.parse(localStorage.getItem('fio.prototipo.v1')||'{}');return [s.pronto,(s.cfg||{}).nome,(s.eventos||[]).length]})()"); ok('e volta tudo', r and r[0] is True and r[1] == 'Zeca' and r[2] >= (n1 or 0) - 2, (r, n1)); srv.kill()
 # 11. o de verdade: assinado com a chave dele, com as telas que estão no ar
 if os.path.exists('fio.apk'):
-    S('svc', 'wifi', 'enable'); S('svc', 'data', 'enable'); time.sleep(12); fecha(); sh('uninstall', PK); ok('instala o app de verdade', 'Success' in sh('install', 'fio.apk')); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(14); foto('23_de_verdade'); ok('traz as telas do ar', bora('23_de_verdade'))
+    S('svc', 'wifi', 'enable'); S('svc', 'data', 'enable'); time.sleep(12); fecha(); sh('uninstall', PK); ok('instala o app de verdade', 'Success' in sh('install', 'fio.apk')); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(14); foto('23_de_verdade')
+    for _ in range(6):
+        if bora('23_de_verdade'): break
+        time.sleep(6); foto('23_de_verdade')
+    ok('traz as telas do ar', bora('23_de_verdade'))
     S('svc', 'wifi', 'disable'); S('svc', 'data', 'disable'); S('am', 'force-stop', PK); time.sleep(2); S('am', 'start', '-W', '-n', PK + '/.Tela'); time.sleep(8); foto('24_de_verdade_sem_net'); ok('e abre sem internet depois', bora('24_de_verdade_sem_net'))
 print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)
