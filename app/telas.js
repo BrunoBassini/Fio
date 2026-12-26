@@ -3013,7 +3013,7 @@ function vFolhaAberta() {
   if (V.bilhetes && !V.lemFolha) return vBilhetes();
   if (V.fioLongo) return vFioLongo();
   if (M.recomeco(S.eventos, t)) {
-    const meus = M.validos(S.eventos).filter((e) => !e.sistema && !e.passivo), dias = Math.floor((M.inicioDoDia(t) - M.inicioDoDia(meus[meus.length - 1].em)) / DIA);
+    const dias = Math.floor((M.inicioDoDia(t) - M.inicioDoDia(M.ultimoUso(M.validos(S.eventos), t).em)) / DIA);
     return `<div class="veu nv-veu"><div class="folha nv-folha cheia"><span class="nv-rotulo">Faz ${dias} dias</span><h1 class="t-display u-m-0">Oi de novo${S.cfg.nome ? ', ' + esc(S.cfg.nome) : ''}.</h1><p class="t-corpo muted u-m-0">O que ficou desses dias não virou atraso. Não precisa pôr nada em dia.</p>
       <section class="nv-card is-agora area-familia u-w100 u-p-4"><span class="nv-rotulo">Proposta</span><h2 class="nv-card-titulo u-mt-2 u-mr-0 u-mb-4 u-ml-0">Bora retomar o fio? Só pela manhã, por dois dias.</h2>
       <button class="nv-btn nv-btn-principal u-w100" data-a="recomecar">Bora</button><button class="nv-btn nv-btn-quieto u-w100 u-mt-2" data-a="diaInteiro">Ver o dia inteiro</button></section></div></div>`;

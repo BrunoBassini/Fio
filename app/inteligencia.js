@@ -18,7 +18,7 @@
   // O motor já grava tudo; aqui só se acrescenta contexto que hoje teria de ser recalculado
   // (e que muda se a rotina for editada): previsto, duração prevista, modelo e energia do dia.
   function paraLogs(eventos, M) {
-    eventos = M.registroAcertado(eventos);
+    eventos = M.registroAcertado(eventos).slice().sort((a, b) => a.em - b.em); // resposta de um dia que passou entra no lugar dela
     const porDia = {};
     eventos.forEach((e) => { (porDia[M.chaveDia(e.em)] = porDia[M.chaveDia(e.em)] || []).push(e); });
     const logs = [];

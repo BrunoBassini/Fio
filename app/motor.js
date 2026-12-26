@@ -222,7 +222,10 @@
     const src = x.kits || (x.kit ? [x.kit] : []);
     return src.map((k) => (typeof k === 'string' ? { id: k } : k)).filter((k) => CFG.kits[k.id] && (!k.modelos || k.modelos.includes(modelo))).map((k) => k.id);
   }
-  function modoManha(eventos, agora) { const r = eventos.filter((e) => e.t === 'recomeco.aceito').pop(); return !!r && inicioDoDia(agora) - inicioDoDia(r.em) < 2 * DIA; }
+  // A última vez que a pessoa usou o fio, pela hora e não pela ordem da lista: responder hoje uma coisa de segunda entra na lista por último, com a hora de segunda (124).
+  const ultimoUso = (eventos, ate) => eventos.reduce((r, e) => (!e.sistema && !e.passivo && e.em <= ate && (!r || e.em >= r.em) ? e : r), null);
+  function modoManha(eventos, agora) { const r = eventos.filter((e) => e.t === 'recomeco.aceito').pop(); if (!r || inicioDoDia(agora) - inicioDoDia(r.em) >= 2 * DIA) return false;
+    const antes = ultimoUso(eventos.filter((e) => e !== r), r.em); return !antes || inicioDoDia(r.em) - inicioDoDia(antes.em) >= 2 * DIA; } // aceitou quando a pergunta nem devia ter aparecido: não vale
 
   function emDescanso(ms) {
     const ini = CFG.descanso, b = inicioDoDia(ms), d = diaSemana(ms);
@@ -817,9 +820,7 @@
   }
 
   function recomeco(eventos, agora) {
-    const meus = eventos.filter((e) => !e.sistema && !e.passivo); // abrir o app ou ver um cartão não é usar
-    if (!meus.length) return false;
-    const ultima = meus[meus.length - 1];
+    const ultima = ultimoUso(eventos, agora); if (!ultima) return false; // abrir o app ou ver um cartão não é usar
     return ultima.t !== 'recomeco.aceito' && ultima.t !== 'recomeco.recusado' && inicioDoDia(agora) - inicioDoDia(ultima.em) >= 2 * DIA;
   }
 
@@ -1266,7 +1267,7 @@
     return novos;
   }
 
-  const api = { reparos, registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { ultimoUso, reparos, registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).
