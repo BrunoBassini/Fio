@@ -59,9 +59,15 @@ def fila(): m = re.search(r'name="fila">([^<]*)<', S('run-as', PK, 'cat', 'share
 def alarmes(): return len(re.findall(r'tag=\*walarm\*:toca|\*walarm\*:toca', S('dumpsys', 'alarm')))
 
 srv = subprocess.Popen([sys.executable, '-m', 'http.server', '8000', '--directory', 'tela'], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL); sh('reverse', 'tcp:8000', 'tcp:8000')
+def calma(rotulo, seg): # a tela inicial do celular de teste trava quando ele acaba de ligar: espera assentar
+    fim = time.time() + seg; quieto = 0
+    while time.time() < fim and quieto < 4:
+        if any("isn't responding" in x for x in textos()): w = nos('Wait'); print('engasgo do celular de teste', rotulo); (bate(w[0][0], 8) if w else time.sleep(5)); quieto = 0
+        else: quieto += 1; time.sleep(5)
+S('settings', 'put', 'global', 'hide_error_dialogs', '1'); S('input', 'keyevent', '82'); S('input', 'keyevent', '3'); time.sleep(25); calma('antes de instalar', 240)
 print('android', S('getprop', 'ro.build.version.release').strip(), 'webview', re.findall(r'versionName=(\S+)', S('dumpsys', 'package', 'com.google.android.webview'))[:1]); print(sh('install', '-r', 'fio-prova.apk').strip()[-7:])
 S('settings', 'put', 'system', 'time_12_24', '24'); S('svc', 'power', 'stayon', 'true'); S('cmd', 'uimode', 'night', 'yes'); S('input', 'keyevent', '82')
-of = (10 - int(time.strftime('%H', time.gmtime())) + 12) % 24 - 12; S('settings', 'put', 'global', 'hide_error_dialogs', '1'); S('settings', 'put', 'global', 'auto_time_zone', '0'); S('cmd', 'alarm', 'set-timezone', 'Etc/GMT%+d' % -of); time.sleep(1); print('hora de mentira', S('date').strip()); abre(True); time.sleep(5); foto('01_primeira') # de manhã, seja que hora for
+of = (10 - int(time.strftime('%H', time.gmtime())) + 12) % 24 - 12; S('settings', 'put', 'global', 'hide_error_dialogs', '1'); S('settings', 'put', 'global', 'auto_time_zone', '0'); S('cmd', 'alarm', 'set-timezone', 'Etc/GMT%+d' % -of); time.sleep(1); S('input', 'keyevent', '3'); calma('com o fio instalado', 120); foto('00_casa'); print('hora de mentira', S('date').strip()); abre(True); time.sleep(5); foto('01_primeira') # de manhã, seja que hora for
 
 # 1. trazer a cópia pelo escolhedor de arquivo do celular
 agora = int(time.time() * 1000); M = 60000; H = lambda ms: time.strftime('%H:%M', time.localtime(ms / 1000)); 

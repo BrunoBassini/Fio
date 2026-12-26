@@ -25,7 +25,7 @@ jobs:
   prova:
     needs: monta
     runs-on: ubuntu-latest
-    timeout-minutes: 35
+    timeout-minutes: 42
     strategy:
       fail-fast: false
       matrix: { android: ['36', '37.0'] }
