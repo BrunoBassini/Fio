@@ -98,6 +98,15 @@
   }
   const energiaPrevista = (eventos, agora) => !doDia(eventos, agora).some((x) => x.t === 'energia.definida') && eventos.some((x) => x.t === 'energia.prevista' && x.dia === chaveDia(agora));
 
+  // ===================== FERIADOS (118) =====================
+  // Os nacionais e os do Rio (estado e cidade), sem internet. O que muda de data sai da Páscoa. fac = não é feriado, mas quase todo mundo para.
+  // Conferido em 25/12/2026: São Jorge, terça de Carnaval e Corpus Christi (Lei 11.002/2025) são do estado; São Sebastião, da cidade; Consciência Negra é nacional desde 2024.
+  const FER_FIXO = { '1-1': ['🎆', 'Ano Novo'], '1-20': ['🏹', 'São Sebastião'], '4-21': ['🇧🇷', 'Tiradentes'], '4-23': ['🐉', 'São Jorge'], '5-1': ['🛠️', 'Dia do Trabalho'], '9-7': ['🇧🇷', 'Independência'], '10-12': ['🙏', 'Nossa Senhora Aparecida'], '11-2': ['🕯️', 'Finados'], '11-15': ['🇧🇷', 'Proclamação da República'], '11-20': ['✊🏿', 'Consciência Negra'], '12-25': ['🎄', 'Natal'] };
+  const FER_PASCOA = { '-48': ['🎭', 'segunda de Carnaval', 1], '-47': ['🎭', 'Carnaval'], '-2': ['✝️', 'Sexta-feira Santa'], 60: ['🍞', 'Corpus Christi'] };
+  function pascoa(a) { const g = a % 19, c = Math.floor(a / 100), k = a % 100, h = (19 * g + c - Math.floor(c / 4) - Math.floor((c - Math.floor((c + 8) / 25) + 1) / 3) + 15) % 30, l = (32 + 2 * (c % 4) + 2 * Math.floor(k / 4) - h - (k % 4)) % 7, m = Math.floor((g + 11 * h + 22 * l) / 451), x = h + l - 7 * m + 114; return new Date(a, Math.floor(x / 31) - 1, (x % 31) + 1).getTime(); }
+  function feriado(ms) { const b = inicioDoDia(ms), d = new Date(b), f = FER_FIXO[(d.getMonth() + 1) + '-' + d.getDate()] || FER_PASCOA[Math.round((b - pascoa(d.getFullYear())) / DIA)]; return f ? { emo: f[0], nome: f[1], fac: !!f[2], dia: b } : null; }
+  function proxFeriado(ms, dias) { const b = inicioDoDia(ms); for (let n = 1; n <= (dias || 90); n++) { const f = feriado(b + n * DIA + 12 * HORA); if (f) return Object.assign(f, { n }); } return null; }
+
   // Prévia da manhã seguinte, pra mostrar ao fechar a casa.
   function previaAmanha(eventos, agora) {
     const cedo = inicioDoDia(agora) + DIA + VIRADA, d = diaSemana(cedo);
@@ -1212,7 +1221,7 @@
     return novos;
   }
 
-  const api = { folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).

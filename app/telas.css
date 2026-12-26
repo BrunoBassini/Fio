@@ -461,6 +461,7 @@ nav.barra .fab{width:60px;height:60px;border-radius:var(--radius-pill);backgroun
 /* ===== Agenda como fio vertical ===== */
 .nv-dia{position:relative}
 .nv-dia small{font-size:var(--fs-micro);font-weight:700;letter-spacing:.02em}
+.nv-dia.is-feriado::after{content:"";position:absolute;top:5px;right:7px;width:8px;height:8px;border-radius:1.5px;background:var(--papel);transform:rotate(8deg);box-shadow:0 1px 2px rgba(0,0,0,.35)}
 .nv-dia .peso{position:absolute;top:6px;right:6px;width:6px;height:6px;border-radius:50%;background:var(--line)}
 .nv-dia .peso.is-cheia{background:var(--motivo)}.nv-dia .peso.is-estourada{background:var(--motivo);box-shadow:0 0 0 2px var(--motivo-soft)}
 .nv-dia .peso.is-leve{background:var(--agora-fill)}

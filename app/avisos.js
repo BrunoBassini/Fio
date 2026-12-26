@@ -18,24 +18,26 @@
       const em = k * REDE_MUDA, fr = r.frases(em).filter((s) => s.length <= 27), [n, v] = r.ceu(em); let i = k % fr.length; if (fr[i] === foi) i = (i + 1) % fr.length; foi = fr[i];
       l.push({ em, ti: foi, b: BALANCO[k % BALANCO.length], v: Math.round(v * 100) / 100, ...(n ? { n: 1 } : k % 3 === 1 ? { a: k % 2 ? 1 : -1 } : {}) }); }
     const [n, v] = r.ceu(fim); l.push({ em: fim, ti: 'o fio já tá esticando.', b: 0.1, v: Math.round(v * 100) / 100, e: 0.75, ...(n ? { n: 1 } : {}) });
-    return { ate: r.ate, tx: corta(r.tx, 60), ch: 'respira', ...(r.roxo ? { roxo: true } : {}), l };
+    return { ate: r.ate, tx: corta(r.tx, 60), ch: r.ch || 'respira', ...(r.roxo ? { roxo: true } : {}), l };
   }
-  // x: { emoji(p), cor(area), nome(titulo), hora(ms), temHora(p), per(pid) }
+  // x: { emoji(p), cor(area), nome(titulo), hora(ms), temHora(p), per(pid), feriado(ms) → null ou { txt, ids } quando o dia é feriado e tu ainda não disse se é de folga }
   function plano(M, eventos, cfg, agora, x) {
     const base = M.inicioDoDia(agora), av = cfg.avisos || {}, lim = av.limite || 8, antes = av.transicao === false ? 0 : 5, fotos = [], avisos = [], ativas = M.ativas(eventos, agora);
     for (let n = 0; n < DIAS; n++) {
-      const d0 = base + n * M.DIA, ref = n ? d0 + 12 * M.HORA : agora, dia = M.chaveDia(ref), ancs = M.ancorasDoDia(ref, false, eventos), doDia = [];
+      const d0 = base + n * M.DIA, ref = n ? d0 + 12 * M.HORA : agora, dia = M.chaveDia(ref), ancs = M.ancorasDoDia(ref, false, eventos), doDia = [], fer = (x.feriado && x.feriado(ref)) || null;
       const pers = new Map(M.periodos(eventos, ref, x.pers()).map((j) => [j.id, j]));
       const ps = M.passosDoDia(eventos, ref), temKit = new Set(ps.filter((p) => /-kit$/.test(p.id)).map((p) => p.id.slice(0, -4)));
       ps.forEach((p) => {
         if (!p.ms) return; const kit = /-kit$/.test(p.id), anc = ancs.find((a) => a.id === (kit ? p.id.slice(0, -4) : p.id)) || null, per = !kit && pers.has(p.id) ? pers.get(p.id) : null, toque = !!per && per.comToque;
         const estado = !n && toque && !per.encerrado && per.comecou ? 'rolando' : per && per.encerrado ? (per.deixado ? 'deixado' : 'ok') : p.estado === 'feito' ? 'ok' : p.estado === 'deixado' ? 'deixado' : 'vem';
         const nome = corta(x.nome(kit && anc ? anc.nome : p.titulo), 40), saida = anc ? anc.ms - (anc.desloc || 0) * MIN : p.ms, longe = !!(anc && anc.desloc);
-        const comHora = kit || x.temHora(p), f = { p: p.id, d: dia, em: p.ms, ate: per ? per.fim : p.fim || p.ms + 60 * MIN, e: x.emoji(kit && anc ? { titulo: anc.nome, area: p.area, emoji: anc.emoji } : p), c: x.cor(p.area), n: nome, h: comHora ? x.hora(kit ? saida : p.ms) : '', t: per ? 'per' : kit ? 'sair' : 'foto', s: estado };
+        const comHora = kit || x.temHora(p), dono = kit ? p.id.slice(0, -4) : p.id, noFer = !!fer && estado === 'vem' && fer.ids.has(dono), f = { p: p.id, d: dia, em: p.ms, ate: per ? per.fim : p.fim || p.ms + 60 * MIN, e: x.emoji(kit && anc ? { titulo: anc.nome, area: p.area, emoji: anc.emoji } : p), c: x.cor(p.area), n: nome, h: comHora ? x.hora(kit ? saida : p.ms) : '', t: per ? 'per' : kit ? 'sair' : 'foto', s: estado };
         if (kit) f.dono = p.id.slice(0, -4); if (per && !toque) f.so = true; if (ativas.some((a) => a.pid === p.id && !a.pausada)) f.at = true;
         f.bt = per ? (estado === 'rolando' || !toque ? { a: 'fechei', t: 'Fechei' } : { a: 'comecei', t: longe ? 'Cheguei' : 'Comecei' }) : kit ? { a: 'fiz', t: 'Saí' } : { a: 'fiz', t: 'Fiz' };
-        fotos.push(f);
-        const poe = (em, tipo, ti, tx, bts, mais) => doDia.push(Object.assign({ id: [tipo, p.id, dia, em].join('|'), em, t: tipo, p: p.id, d: dia, e: f.e, c: f.c, n: nome, ti, tx: corta(tx, 90), bts, ess: !!p.essencial }, mais || {}));
+        fotos.push(f); if (noFer) f.n = corta(nome, 26) + ' (é feriado)';
+        const poe = (em, tipo, ti, tx, bts, mais) => { const a = Object.assign({ id: [tipo, p.id, dia, em].join('|'), em, t: tipo, p: p.id, d: dia, e: f.e, c: f.c, n: nome, ti, tx: corta(tx, 90), bts, ess: !!p.essencial }, mais || {});
+          if (noFer && tipo !== 'perfim') { const vai = bts[0].t === 'Saí' ? { a: kit && pers.has(dono) ? 'saiu' : bts[0].a, t: 'Tô indo' } : bts[0]; // feriado sem resposta: em vez de mandar pro trabalho, pergunta. O "Folga" usa o fechei, que o celular já conhece
+            Object.assign(a, { id: ['feriado', p.id, dia].join('|'), p: kit && pers.has(dono) ? dono : p.id, tx: fer.txt, bts: [{ a: 'fechei', t: 'Folga' }, vai], ess: true, fer: true }); } doDia.push(a); };
         const DEZ = { a: 'mais10', t: '+10 min' };
         if (per && toque) { // fim do período: só toca se ele começou
           if (!per.encerrado) poe(per.fim, 'perfim', nome, 'o roxo vinha até ' + x.hora(per.fim) + '. fechou?', [{ a: 'fechei', t: 'Fechei' }, { a: 'mais30', t: 'Fico mais 30' }], estado === 'rolando' ? { ess: true } : { ess: true, ex: p.id }); }
@@ -51,7 +53,8 @@
       });
       M.lembretesDoDia(ref).filter((l) => l.hora && !l.vou && !M.areaPausada(l.area, d0)).forEach((l) => { const em = d0 + M.hm(l.hora) * MIN; // lembrete não tem Feito: só avisa
         doDia.push({ id: ['lembrete', l.id, dia, em].join('|'), em, t: 'lembrete', p: 'lem-' + l.id, d: dia, e: x.emoji({ titulo: l.texto, area: l.area }), c: x.cor(l.area), n: corta(x.nome(l.texto), 40), ti: corta(x.nome(l.texto), 60), tx: 'bilhete no fio, ' + x.hora(em), bts: [{ a: 'vi', t: 'Vi' }], ess: true }); });
-      let k = 0; doDia.sort((a, b) => a.em - b.em).forEach((a) => { const conta = a.ess || k < lim; if (!conta) return; k++; delete a.ess; if (a.em > agora) avisos.push(a); }); // o limite do dia vale; essencial, sair e lembrete chamam sempre
+      let k = 0, ferFoi = false; doDia.sort((a, b) => a.em - b.em).forEach((a) => { if (a.fer) { delete a.fer; if (ferFoi) return; ferFoi = true; } // no feriado pergunta uma vez só: o resto do trabalho fica quieto
+        const conta = a.ess || k < lim; if (!conta) return; k++; delete a.ess; if (a.em > agora) avisos.push(a); }); // o limite do dia vale; essencial, sair e lembrete chamam sempre
     }
     ativas.filter((a) => !a.pausada && a.plano > a.decorrido).forEach((a) => { const f = fotos.find((y) => y.p === a.pid && y.d === M.chaveDia(agora)); if (!f) return; const em = agora + a.plano - a.decorrido;
       avisos.push({ id: ['fim', a.pid, f.d, Math.round(em / MIN)].join('|'), em, t: 'fim', p: a.pid, d: f.d, e: f.e, c: f.c, n: f.n, ti: f.n, tx: 'deu ' + Math.round(a.plano / MIN) + ' min. terminou?', bts: [{ a: 'fiz', t: 'Fiz' }, { a: 'maisTempo', t: 'Mais 10' }] }); });
