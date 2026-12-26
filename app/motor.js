@@ -1015,6 +1015,42 @@
     if (t && t.indexOf('baseado.') === 0) ctx.treinoNoDia = doDia(eventos, agora).some((e) => e.t === 'passo.feito' && CFG.passos.some((p) => p.id === e.pid && temEtiqueta(p, 'treino')));
     return ctx;
   }
+  // ---------- O fio repara na Rotina (120) ----------
+  // Olha os últimos 28 dias e devolve o que a vida faz diferente da Rotina, do mais útil pro menos. Só lê: quem muda é a pessoa.
+  // Fora da conta: dia com jeito trocado, feriado, "só hoje", o que outra pessoa fez, foto que nem apareceu no dia, e três ou mais marcadas de uma vez (hora de toque, não de vida).
+  function reparos(eventos, agora) {
+    const base = inicioDoDia(agora), ini = base - 28 * DIA, ev = (eventos || []).filter((e) => e.em >= ini && e.em < base + VIRADA && chaveDia(e.em) !== chaveDia(agora)), porDia = {}, out = [];
+    ev.forEach((e) => { const k = chaveDia(e.em); (porDia[k] = porDia[k] || { ms: inicioDoDia(e.em), l: [] }).l.push(e); });
+    const trocados = new Set((eventos || []).filter((e) => e.t === 'dia.modelo' && e.modelo).map((e) => e.dia)), soHoje = new Set((eventos || []).filter((e) => e.t === 'passo.hoje' && !e.limpar && e.muda && e.muda.hora).map((e) => e.dia + '|' + e.pid));
+    const dias = Object.entries(porDia).filter(([k, d]) => !trocados.has(+k) && !trocados.has(k) && !feriado(d.ms + 12 * HORA)).map(([k, d]) => ({ k, ms: d.ms, wd: new Date(d.ms + 12 * HORA).getDay(), l: d.l }));
+    const meio = (xs) => { const s = xs.slice().sort((a, b) => a - b); return s[Math.floor(s.length / 2)]; }, cinco = (x) => Math.round(x / 5) * 5, hhmm = (m) => String(Math.floor(m / 60) % 24).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0');
+    dias.forEach((d) => { d.f = d.l.filter((e) => e.t === 'passo.feito' && !e.sistema); });
+    const deUmaVez = (d, f) => !f.real && d.f.filter((x) => !x.real && Math.abs(x.em - f.em) <= 3 * MIN).length >= 3;
+    CFG.passos.filter((p) => p.ativo !== false && !p.data && p.dias && p.dias.length && !recolhida(p, base)).forEach((p) => {
+      const meus = dias.filter((d) => p.dias.includes(d.wd) && d.l.some((e) => e.pid === p.id)).map((d) => ({ d, f: d.f.filter((e) => e.pid === p.id).pop() || null }));
+      // hora: o começo de verdade (hora corrigida > cronômetro > toque). Marcar durante a duração dela é estar na hora.
+      if (p.hora && !p.rel) {
+        const h0 = hm(p.hora), xs = [];
+        meus.forEach(({ d, f }) => { if (!f || f.por || d.ms < base - 21 * DIA || soHoje.has(d.k + '|' + p.id) || deUmaVez(d, f)) return;
+          const prev = d.ms + h0 * MIN; if (f.ctx && f.ctx.previsto != null && Math.abs(f.ctx.previsto - prev) > MIN && !d.l.some((e) => e.t === 'passo.adiado' && e.pid === p.id)) return; // a Rotina era outra nesse dia
+          const co = d.l.filter((e) => e.t === 'passo.comecou' && e.pid === p.id && e.em <= f.em).pop(), dur = (p.dur || 15) * MIN, v = f.real || (co ? co.em : 0), x = v ? v - prev : f.em - dur > prev ? f.em - dur - prev : f.em < prev ? f.em - prev : 0; xs.push(Math.round(x / MIN)); });
+        const m = xs.length ? meio(xs) : 0, perto = xs.filter((x) => Math.abs(x - m) <= 15), nova = h0 + cinco(m);
+        if (xs.length >= 8 && Math.abs(m) >= 15 && Math.abs(m) <= 180 && perto.length / xs.length >= 0.7 && nova >= VIRADA / MIN && nova < 1440) out.push({ id: 'hora:' + p.id, tipo: 'hora', pid: p.id, de: p.hora, para: hhmm(nova), n: perto.length, de_n: xs.length, dif: perto.map((x) => x - m), peso: 50 + Math.min(60, Math.abs(m)) / 2 });
+      }
+      if (p.essencial) return;
+      const fez = meus.filter((x) => x.f);
+      if (meus.length >= 8 && fez.length <= meus.length * 0.1) { out.push({ id: 'tudo:' + p.id, tipo: 'tudo', pid: p.id, n: meus.length - fez.length, de_n: meus.length, peso: 60 }); return; }
+      if (p.dias.length < 2) return;
+      p.dias.forEach((wd) => { const nele = meus.filter((x) => x.d.wd === wd), fora = meus.filter((x) => x.d.wd !== wd);
+        if (nele.length >= 3 && !nele.some((x) => x.f) && fora.length >= 5 && fora.filter((x) => x.f).length >= fora.length * 0.6) out.push({ id: 'dia:' + p.id + ':' + wd, tipo: 'dia', pid: p.id, wd, n: nele.length, de_n: nele.length, peso: 40 + nele.length }); });
+    });
+    // caminho: do Saí ao Cheguei
+    CFG.ancoras.filter((a) => a.ativo !== false && !a.data && !recolhida(a, base)).forEach((a) => {
+      const xs = []; dias.forEach((d) => { const s = d.l.filter((e) => e.t === 'periodo.saiu' && e.pid === a.id).pop(), c = s && d.l.find((e) => e.t === 'periodo.comecou' && e.pid === a.id && (e.real || e.em) > s.em); if (!c) return; const m = Math.round(((c.real || c.em) - s.em) / MIN); if (m >= 3 && m <= 180) xs.push(m); });
+      const m = xs.length ? meio(xs) : 0, perto = xs.filter((x) => Math.abs(x - m) <= 10), novo = Math.max(5, cinco(m)); if (xs.length >= 5 && Math.abs(m - (a.desloc || 0)) >= 8 && perto.length / xs.length >= 0.7) out.push({ id: 'caminho:' + a.id, tipo: 'caminho', pid: a.id, de: a.desloc || 0, para: novo, n: perto.length, de_n: xs.length, dif: perto.map((x) => x - m), peso: 100 });
+    });
+    return out.sort((a, b) => b.peso - a.peso);
+  }
   // Só vale mostrar quando o real passa do estimado em pelo menos 50% e 3 min.
   // Medido no cronômetro (2+ vezes): sugere pra mais ou pra menos quando a diferença pesa (3 min e 25%). Sem medida: só quando passa 50% e 3 min. Nunca muda sozinho.
   function tempoReal(eventos, agora, p) { const r = temposReais(eventos, agora)[p.id]; if (!r || r.real === null) return null; // sem cronômetro, sem número
@@ -1230,13 +1266,13 @@
     return novos;
   }
 
-  const api = { registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { reparos, registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).
   const ENTRADA = { trocaDoDia: 0, periodos: 0, energia: 0, energiaPrevista: 0, previaAmanha: 0, excecoes: 0, notasDoDia: 0, passosDoDia: 0, agoraEProximo: 0, timers: 0, kit: 0, baseados: 0,
     capturas: 0, recomeco: 0, modoManha: 0, horizonte: 0, projetos: 0, missoes: 0, carga: 0, estatisticas: 0, revisao: 0, widget: 0, resumoTerapia: 0,
-    registrosUltimo: 0, rodarRegras: 0, contexto: 0, modeloDe: 0, resumoDoDia: 0, registrosRecentes: 0, registroAcertado: 0, cartaoDoPasso: 0, cartaoDoEvento: 0, itensDoDia: 0, cartaoDaAncora: 0, ativas: 0, efeitosDoFeito: 0, quadroDoAgora: 0, fioDoBloco: 0, fioDaAncora: 0, noHorizonte: 0, adiante: 0, semanaDe: 0, foraDoDia: 0, proximoDiaQueCabe: 0, temposReais: 0, tempoReal: 0, aindaImporta: 0, porta: 0, ancorasDoDia: 2, proximaAncora: 1, opcaoAdiar: 2 };
+    registrosUltimo: 0, rodarRegras: 0, contexto: 0, modeloDe: 0, resumoDoDia: 0, registrosRecentes: 0, registroAcertado: 0, reparos: 0, cartaoDoPasso: 0, cartaoDoEvento: 0, itensDoDia: 0, cartaoDaAncora: 0, ativas: 0, efeitosDoFeito: 0, quadroDoAgora: 0, fioDoBloco: 0, fioDaAncora: 0, noHorizonte: 0, adiante: 0, semanaDe: 0, foraDoDia: 0, proximoDiaQueCabe: 0, temposReais: 0, tempoReal: 0, aindaImporta: 0, porta: 0, ancorasDoDia: 2, proximaAncora: 1, opcaoAdiar: 2 };
   Object.entries(ENTRADA).forEach(([nome, i]) => { const f = api[nome]; api[nome] = function () { const a = Array.from(arguments); a[i] = validos(a[i]); return f.apply(null, a); }; });
   api.validos = validos;
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else raiz.Motor = api;

@@ -2520,7 +2520,7 @@ function ferBilhetes(t) { // no próprio dia, o bilhete só lembra. Na véspera,
   const hj = M.chaveDia(t) === M.chaveDia(agora()), out = [], f = ferDia(t), am = hj ? ferDia(M.inicioDoDia(t) + DIA + 12 * M.HORA) : null, seu = (ms) => M.lembretesDoDia(ms).some((l) => /feriad/i.test(l.texto));
   const vez = (f) => f.pede && mget('fio.feriado') !== M.chaveDia(f.ms); // ainda não viu a pergunta: vem na frente, e um toque já abre ela
   if (am && am.pede) out.push({ id: 'fer1', fer: am.ms, vez: vez(am), texto: am.emo + ' ' + ferTxt(am, 1) }); if (f && (f.pede || !seu(t))) out.push({ id: 'fer0', fer: f.ms, vez: vez(f), texto: f.emo + ' ' + ferTxt(f, 0) }); return out; }
-const bilhetesDe = (t) => { const fs = ferBilhetes(t); return fs.filter((x) => x.vez).concat(M.lembretesDoDia(t), fs.filter((x) => !x.vez)); }, bilheteAbre = (l) => (l.fer ? `data-a="ferAbre" data-v="${l.fer}"` : `data-a="lemFolha" data-v="${esc(l.id)}"`);
+const bilhetesDe = (t) => { const fs = ferBilhetes(t); return fs.filter((x) => x.vez).concat(M.lembretesDoDia(t), fs.filter((x) => !x.vez), repBilhete(t)); }, bilheteAbre = (l) => (l.rep ? 'data-a="repAbre"' : l.fer ? `data-a="ferAbre" data-v="${l.fer}"` : `data-a="lemFolha" data-v="${esc(l.id)}"`);
 function ferAbre(ms) { const f = ferDia(ms); if (!f) return; V.bilhetes = false; mset('fio.feriado', M.chaveDia(ms)); if (f.folga || !f.tem) return aviso(f.nome[0].toUpperCase() + f.nome.slice(1) + '. ' + (f.folga ? 'O dia já é de folga.' : 'Nada do trabalho nesse dia.')); tcAbre(ms, 'livre', f); }
 function ferNormal(ms) { const n = diaMin(M.diaSemana(ms)); V.troca = null; agir(n[0].toUpperCase() + n.slice(1) + ' segue normal.', 'Desfazer', () => emitir('feriado.normal', { dia: M.chaveDia(ms) })); }
 function ferFolga(ms, em) { const f = ferDia(ms); if (!f || !f.tem) return false; const l = (S.cfg.trocaLembra || {}).feriado || {}, fica = (id) => (l.fica || []).includes(id); emitir('dia.modelo', { dia: M.chaveDia(ms), modelo: 'livre', sai: f.ids.trab.concat(f.ids.escola).filter((id) => !fica(id)), entra: M.trocaDoDia(S.eventos, ms, 'livre', tcHoje(ms)).entra.filter((id) => !(l.nao || []).includes(id)), fica: f.ids.trab.filter(fica) }, em); return true; } // respondeu "Folga" no aviso
@@ -2528,6 +2528,38 @@ function ferPergunta() { // não viu na véspera: pergunta de manhã, uma vez
   const t = agora(), k = M.chaveDia(t); if (S.aba !== 'hoje' || !emPaz() || V.troca || V.deckId || V.fioBloco || avisosDeTeste() || !M.feriado(t) || t > M.inicioDoDia(t) + 12 * M.HORA || mget('fio.feriado') === k || madrugada(t)) return; const f = ferDia(t); if (f && f.pede) ferAbre(t); }
 // O próximo feriado também mora em O que vem: um só, pra não encher.
 function comFeriado(l, t, dias) { const f = M.proxFeriado(t, dias); if (!f || l.some((x) => x.dia === f.dia && /feriad/i.test(x.titulo))) return l; const x = { k: 'feriado', id: 'fer', titulo: f.emo + ' ' + f.nome, texto: f.emo + ' ' + f.nome, dia: f.dia, data: f.dia, ms: f.dia, n: f.n, hora: null, area: 'pessoal', fer: f.dia + 12 * M.HORA }, i = l.findIndex((y) => y.n === null || y.ms > x.ms); const r = l.slice(); r.splice(i < 0 ? l.length : i, 0, x); return r; }
+
+// ---------- O fio repara na Rotina (120) ----------
+// Domingo de noite e segunda, um bilhete só, sem som. Responder ou deixar passar: só na outra semana. "Deixa assim": 60 dias sem tocar nisso.
+const repSem = (t) => { const d = M.diaSemana(t), noite = new Date(t).getHours() >= 17 || t >= M.inicioDoDia(t) + DIA; return d === 0 && noite ? M.chaveDia(t) : d === 1 && !madrugada(t) ? M.chaveDia(M.inicioDoDia(t) - DIA + 12 * M.HORA) : null; };
+let repCache = {};
+function repAgora(t) { const s = repSem(t); if (!s || mget('fio.repSem') === String(s)) return null; const k = s + '|' + S.eventos.length + '|' + M.chaveDia(t);
+  if (repCache.k !== k || repCache.c !== S.cfg) repCache = { k, c: S.cfg, l: M.reparos(S.eventos, t) }; return repCache.l.find((r) => rotAcha(r.pid) && !(+(mget('fio.rep.' + r.id) || 0) > t - 60 * DIA)) || null; }
+const repEmo = (x) => pegaEmoji(x.tit) || '🧶';
+function repBilhete(t) { if (M.chaveDia(t) !== M.chaveDia(agora())) return []; const r = repAgora(t); return r ? [{ id: 'rep', rep: true, texto: repEmo(rotAcha(r.pid)) + ' reparei numa coisa' }] : []; }
+function repFecha(r, quieto) { V.reparo = null; mset('fio.repSem', repSem(agora()) || M.chaveDia(agora())); if (quieto) mset('fio.rep.' + r.id, agora()); }
+const repSai = (x, min) => { const m = (M.hm(x.hora) - min + 1440) % 1440; return hTxt(String(Math.floor(m / 60)).padStart(2, '0') + ':' + String(m % 60).padStart(2, '0')); };
+function repTexto(r) { const x = rotAcha(r.pid), nm = esc(semEmo(x.tit)), d = r.wd;
+  return r.tipo === 'hora' ? { t: nm + ' tem saído ' + hTxt(r.para), p: 'na Rotina tá ' + hTxt(r.de) + '. mudo?', d: 'o que vem depois continua na mesma hora.', b: 'Muda pra ' + hTxt(r.para) }
+    : r.tipo === 'dia' ? { t: nm + ' não tem rolado ' + naDia(d), p: 'nos outros dias, sim. tiro ' + daDia(d) + '?', d: 'sai só ' + daDia(d) + '. o resto fica igual.', b: 'Tira ' + daDia(d) }
+    : r.tipo === 'caminho' ? { t: 'O caminho tem levado ' + r.para + ' min', p: nm + ': na Rotina tá ' + (r.de ? r.de + ' min' : 'sem caminho') + '. chamo mais ' + (r.para > r.de ? 'cedo' : 'tarde') + '?', d: 'contado do teu Saí até o Cheguei.', b: 'Muda pra ' + r.para + ' min' }
+    : { t: nm + ' não tem rolado', p: (r.n === r.de_n ? 'nenhuma das últimas ' + r.n : r.n + ' das últimas ' + r.de_n) + ' vezes' + (r.n === r.de_n ? '.' : ' não teve.') + ' recolho um tempo?', d: 'ela sai dos dias e volta quando tu quiser.', b: 'Recolher' }; }
+function vReparo() {
+  const r = V.reparo, x = rotAcha(r.pid); if (!x) return ''; const T = repTexto(r), W = ($('tela') && $('tela').clientWidth) || 412, LW = Math.min(560, W), Y = (v) => 17 + 15 * 4 * (v / LW) * (1 - v / LW); let q = ''; for (let v = -8; v <= LW + 8; v += 12) q += (q ? 'L' : 'M') + v + ' ' + Y(v).toFixed(1);
+  const foto = (cx, h, em, fora, n) => `<span class="rt-foto tc-foto area-${esc(x.area || 'pessoal')} ${fora ? 'is-fora' : ''}" style="left:${cx.toFixed(1)}px;top:${(Y(cx) + 7).toFixed(1)}px;--n:${n}"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.tit) || iconeArea(x.area)}</span><small class="nv-num">${h}</small><em><b>${em}</b></em></span>`;
+  const vezes = r.n === r.de_n ? 'nas últimas ' + r.n + ' vezes' : r.n + ' das últimas ' + r.de_n + ' vezes'; let fotos, nos = '';
+  if (r.tipo === 'dia') { const ds = ordemSemana().filter((d) => x.dias.includes(d)), p = LW / ds.length; fotos = ds.map((d, k) => foto(p * (k + 0.5), hTxt(x.hora || '12:00'), DIA_CURTO[d], d === r.wd, k)).join(''); }
+  else if (r.tipo === 'tudo') fotos = foto(LW / 2, x.hora ? hTxt(x.hora) : '', '', true, 0);
+  else { const cam = r.tipo === 'caminho', cx = LW / 2; fotos = foto(LW * 0.16, cam ? repSai(x, r.de) : hTxt(r.de), 'na Rotina', true, 0) + foto(LW * 0.84, cam ? repSai(x, r.para) : hTxt(r.para), cam ? 'pra dar tempo' : 'na vida', false, 1);
+    nos = r.dif.map((_, k) => { const px = cx + (k - (r.dif.length - 1) / 2) * Math.min(12, LW * 0.34 / r.dif.length); return `<circle class="rep-no" cx="${px.toFixed(1)}" cy="${Y(px).toFixed(1)}" r="3.8"/>`; }).join('') + `<text class="rep-leg" x="${cx}" y="${(Y(cx) + 34).toFixed(1)}" text-anchor="middle"><tspan x="${cx}">${r.n === r.de_n ? 'nas últimas' : r.n + ' das últimas'}</tspan><tspan x="${cx}" dy="16">${r.de_n} vezes</tspan></text>`; }
+  return `<div class="veu nv-veu" data-a="repFora"><div class="folha nv-folha folha-rola tc-folha" role="dialog" aria-label="${T.t}"><div class="tc-cab"><h2 class="t-titulo u-m-0">${T.t}</h2><p class="t-corpo muted u-m-0">${T.p}</p></div>
+    <div class="rt-linha tc-linha" role="img" aria-label="${vezes}"><svg aria-hidden="true">${Novelo.la('vem', q)}${nos}</svg>${fotos}</div><p class="nv-fala muted u-m-0 tc-dica">${T.d}</p>
+    <div class="tc-pe"><button type="button" class="nv-btn nv-btn-principal u-w100" data-a="repMuda">${T.b}</button><button type="button" class="nv-btn nv-btn-quieto u-w100" data-a="repDeixa">Deixa assim</button></div></div></div>`;
+}
+function repMuda() { const r = V.reparo, x = r && rotAcha(r.pid); if (!x) return; repFecha(r);
+  if (r.tipo === 'tudo') return rcAbre(r.pid);
+  if (r.tipo === 'caminho') return mudarCfg('O caminho agora é de ' + r.para + ' min.', () => { x.raiz.desloc = r.para; });
+  const y = { id: r.pid, tit: x.tit, hora: x.hora, fim: x.fim, dias: x.dias.slice() }; if (r.tipo === 'hora') y.hora = r.para; else y.dias = y.dias.filter((d) => d !== r.wd); rotSalva(y); }
 
 // ---------- Recolher do fio (97) ----------
 // Férias, pausa, obra: a foto some dos dias até uma data e volta sozinha. Nada conta como deixado, e a Rotina guarda o lugar dela.
@@ -3023,6 +3055,7 @@ function vFolhaAberta() {
   if (V.editTimer !== null && V.editTimer !== undefined) return vEditorTimer();
   if (V.recolhe) return vRecolhe();
   if (V.troca) return vTroca();
+  if (V.reparo) return vReparo();
   if (V.exc !== null && V.exc !== undefined) return vExcecao();
   if (V.captura) return vMais();
   return '';
@@ -3183,7 +3216,7 @@ function trilhar() { // V.trilha: as telas por onde se passou até aqui (a prime
 }
 // Etapas da ficha já andadas (a ficha de editar pode abrir direto numa etapa: dali pra trás é fechar)
 function etapasAtras(f) { let p = +f.dataset.passo || 1, n = 0; const q = f.querySelector('input[name=f-quando]:checked'), ini = f.dataset.form === 'ficha' ? V.fichaIni || 1 : 1; while (p > ini && n < 6) { p = p === 4 && q && q.value === 'mira' ? 2 : p - 1; n++; } return n; }
-const FOLHAS = ['bilhetes', 'rotFolha', 'troca', 'recolhe', 'pinFolha', 'fioCurto', 'fioLongo', 'pausa', 'editMissao', 'ciclo', 'ativasFolha', 'areaEd', 'kitEd', 'atrito', 'item', 'lemFolha', 'timerVivo', 'regMeta', 'verRegistros', 'verDia', 'editHoje', 'kitExtra', 'kitFolha', 'noite', 'jaVolto', 'editEtapa', 'captura'];
+const FOLHAS = ['bilhetes', 'rotFolha', 'troca', 'reparo', 'recolhe', 'pinFolha', 'fioCurto', 'fioLongo', 'pausa', 'editMissao', 'ciclo', 'ativasFolha', 'areaEd', 'kitEd', 'atrito', 'item', 'lemFolha', 'timerVivo', 'regMeta', 'verRegistros', 'verDia', 'editHoje', 'kitExtra', 'kitFolha', 'noite', 'jaVolto', 'editEtapa', 'captura'];
 const veuDeCima = () => [...document.querySelectorAll('#camada .veu')].pop() || null;
 const versoNoPainel = () => S.aba === 'hoje' && V.verso && document.querySelector('#tela #cartao.is-verso, #tela #cartao .is-verso');
 const perguntaAberta = () => V.resp && !!(veuDeCima() || document).querySelector('.et-abre');
@@ -3974,6 +4007,10 @@ document.addEventListener('click', (ev) => {
     vaoRespira: () => { V.rede = { k: el.dataset.v, t0: Date.now() }; VR.bx = 0; VR.bv = 0.55; mset('fio.respira', el.dataset.v); vibrar([8, 60, 8]); render(true); },
     noiteVer: () => { V.rede = null; mset('fio.noite', M.chaveDia(t)); vibrar(8); render(true); }, // de madrugada: quero ver o dia
     ferAbre: () => ferAbre(+el.dataset.v),
+    repAbre: () => { V.bilhetes = false; V.reparo = repAgora(agora()); render(true); },
+    repFora: () => { V.reparo = null; render(true); },
+    repMuda: () => repMuda(),
+    repDeixa: () => { const r = V.reparo; if (!r) return; repFecha(r, true); aviso('beleza, fica como tá.'); },
     ferNormal: () => ferNormal(V.troca.ms),
     vaoVolta: () => { V.rede = null; mset('fio.respira', ''); if (V.vao) V.vao.cai = true; render(true); },
     redeEmpurra: () => redeEmpurra(ev.clientX),
@@ -4564,7 +4601,7 @@ document.addEventListener('submit', (ev) => {
     document.activeElement.blur(); salvarCfg(); voltaCfg(nome + ' entrou na agenda.');
   }
 });
-document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (emojisFecha()) return; if (perguntaAberta()) { V.resp = null; render(true); return; } V.bilhetes = false; if (V.recolhe) { V.recolhe = null; render(true); return; } if (V.troca) { V.troca = null; render(true); return; } if (V.rotFolha) { const f = document.querySelector('.rt-folha'); if (f) f.parentElement.click(); return; } V.lemFolha = null; V.ativasFolha = false; V.avisoFim = null; V.avisoHora = null; V.areaEd = null; V.areaRasc = null; V.captura = false; V.editar = null; V.editarAnc = null; V.exc = null; V.editCap = null; V.editTimer = null; V.kitFolha = null; V.noite = null; V.jaVolto = null; V.editEtapa = null; V.editEvento = null; V.editHoje = null; V.kitExtra = null; V.verDia = false; V.timerVivo = null; V.verRegistros = false; V.regMeta = null; V.corrigir = null; V.ciclo = null; V.editProjeto = null; V.editMissao = null; V.capVirar = null; V.pausa = null; if (V.item) { const y = V.item.y; V.item = null; setTimeout(() => window.scrollTo(0, y), 0); } render(true); } });
+document.addEventListener('keydown', (ev) => { if (ev.key === 'Escape') { if (emojisFecha()) return; if (perguntaAberta()) { V.resp = null; render(true); return; } V.bilhetes = false; if (V.recolhe) { V.recolhe = null; render(true); return; } if (V.troca) { V.troca = null; render(true); return; } if (V.reparo) { V.reparo = null; render(true); return; } if (V.rotFolha) { const f = document.querySelector('.rt-folha'); if (f) f.parentElement.click(); return; } V.lemFolha = null; V.ativasFolha = false; V.avisoFim = null; V.avisoHora = null; V.areaEd = null; V.areaRasc = null; V.captura = false; V.editar = null; V.editarAnc = null; V.exc = null; V.editCap = null; V.editTimer = null; V.kitFolha = null; V.noite = null; V.jaVolto = null; V.editEtapa = null; V.editEvento = null; V.editHoje = null; V.kitExtra = null; V.verDia = false; V.timerVivo = null; V.verRegistros = false; V.regMeta = null; V.corrigir = null; V.ciclo = null; V.editProjeto = null; V.editMissao = null; V.capVirar = null; V.pausa = null; if (V.item) { const y = V.item.y; V.item = null; setTimeout(() => window.scrollTo(0, y), 0); } render(true); } });
 
 if (S.pronto) passivo('app.aberto', {}); // uma vez por abertura real da página
 // ---------- Alarme do timer: som, vibração e tela acesa ----------
