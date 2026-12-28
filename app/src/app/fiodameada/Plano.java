@@ -27,9 +27,10 @@ final class Plano {
   static SharedPreferences guarda(Context c) { return c.getSharedPreferences("fio", Context.MODE_PRIVATE); }
   static JSONArray lista(String s) { try { return new JSONArray(s); } catch (JSONException e) { return new JSONArray(); } }
 
-  private Plano(JSONObject o, JSONArray f) {
+  private Plano(Context c, JSONObject o, JSONArray f) {
     topo = o.optBoolean("topo", true); priv = o.optBoolean("priv"); fala = o.optJSONObject("fala"); rede = o.optJSONObject("rede"); JSONArray a = o.optJSONArray("fotos"), b = o.optJSONArray("avisos"), k = o.optJSONArray("tocando");
     for (int i = 0; a != null && i < a.length(); i++) if (a.optJSONObject(i) != null) fotos.add(new Foto(a.optJSONObject(i)));
+    Agenda.pendura(c, fotos, o.optJSONObject("agenda"), priv);
     for (int i = 0; b != null && i < b.length(); i++) if (b.optJSONObject(i) != null) avisos.add(b.optJSONObject(i));
     for (int i = 0; k != null && i < k.length(); i++) tocando.add(k.optString(i));
     for (int i = 0; i < f.length(); i++) { JSONObject r = f.optJSONObject(i); if (r == null) continue; fila.add(r); poe(r); }
@@ -81,6 +82,9 @@ final class Plano {
       case "chega": return new String[] { "{N}", "o novelo tá aqui. o fio fica roxo até {ate}" };
       case "sair": return new String[] { "{N}: sai às {h}", "fio esticado até lá{dep}" };
       case "bora": return new String[] { "Bora: {N}", "sai às {h}, o fio vai contigo{dep}" };
+      case "reuniao": return new String[] { "{N}", "rolando até {ate}{dep}" };
+      case "fimdia": return new String[] { "fio enrolado por hoje.", "amanhã começa com {n}, {h}" };
+      case "fimdiaSo": return new String[] { "fio enrolado por hoje.", "agora descansa." };
       case "rola": return new String[] { "{N}", "fio roxo até {ate}{dep}" };
       case "ultima": return new String[] { "", "última foto de hoje. depois é só enrolar o fio" };
       case "quente": return new String[] { "{N}", "{m} min pra sair{dep}" };
@@ -92,7 +96,7 @@ final class Plano {
     }
   }
 
-  static Plano le(Context c) { JSONObject o; try { o = new JSONObject(guarda(c).getString("plano", "{}")); } catch (JSONException e) { o = new JSONObject(); } return new Plano(o, lista(guarda(c).getString("fila", "[]"))); }
+  static Plano le(Context c) { JSONObject o; try { o = new JSONObject(guarda(c).getString("plano", "{}")); } catch (JSONException e) { o = new JSONObject(); } return new Plano(c, o, lista(guarda(c).getString("fila", "[]"))); }
 
   /** Lista nova da tela. O que ela já leu da fila sai da fila. */
   static synchronized boolean recebe(Context c, String txt) {

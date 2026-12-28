@@ -63,7 +63,7 @@ final class Desenho {
     float w = 336 * K, h = 142 * K, topo = 12 * K, bar = 13 * K, meio = w / 2, nov = w * (q.veio ? .735f : .265f), xa = w * .115f, xp = w * .885f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
     fio(c, k, q, 0, nov, w, w, topo, bar, 4.6f * K);
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(12.5f * K); p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); p.setColor(escuro(c) ? 0xFFC9C9CF : 0xFF55565C);
-    if (q.ant != null) { boolean fez = "ok".equals(q.ant.s); foto(k, xa, y(xa, w, topo, bar), 48 * K, 38 * K, q.ant.e, null, q.ant.c, fez || q.ant == q.rola ? 1 : .62f, -4, false); k.drawText(fez && !q.ant.per() ? "fiz" : q.ant.h, xa, y(xa, w, topo, bar) + 66 * K, p); }
+    if (q.ant != null) { boolean fez = "ok".equals(q.ant.s) && !q.ant.reu; foto(k, xa, y(xa, w, topo, bar), 48 * K, 38 * K, q.ant.e, null, q.ant.c, fez || q.ant.reu || q.ant == q.rola ? 1 : .62f, -4, false); k.drawText(fez && !q.ant.per() ? "fiz" : q.ant.h, xa, y(xa, w, topo, bar) + 66 * K, p); }
     if (q.prox != null) { foto(k, xp, y(xp, w, topo, bar), 48 * K, 38 * K, q.prox.e, null, APAGADA, .62f, 4, false); k.drawText(q.prox.h, xp, y(xp, w, topo, bar) + 66 * K, p); }
     foto(k, meio, y(meio, w, topo, bar), 108 * K, 76 * K, q.meio.e, q.meio.n, q.meio.c, 1, -1.5f, true); novelo(c, k, nov, y(nov, w, topo, bar), 13 * K, q.tom());
     return b;
@@ -85,10 +85,28 @@ final class Desenho {
     return b;
   }
 
+  /** O widget: o fio de ponta a ponta, com a que passou, a desta hora e as duas que vêm. */
+  static Bitmap varal(Context c, Cena q, int wdp, int hdp) {
+    float w = wdp * K, h = hdp * K, topo = 9 * K, bar = Math.min(12, hdp * .1f) * K, gr = Math.min(h - topo - bar - 3 * K, 104 * K), pq = Math.min(gr * .74f, 58 * K), xa = w * .1f, xm = w * (q.quente || !q.veio ? .5f : .455f), nov = w * (q.veio ? .635f : .5f - gr / w * .5f - .1f), x1 = w * .775f, x2 = w * .915f;
+    if (q.quente && !q.veio) nov += (xm - gr * .5f - nov) * (1 - Math.min(1, q.min() / 20f)); // chegando a hora, o novelo encosta na foto
+    Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); fio(c, k, q, 0, nov, w, w, topo, bar, 5 * K); boolean viva = q.veio || q.quente;
+    if (q.ant != null && (nov - xa > pq * .8f)) { boolean fez = "ok".equals(q.ant.s); foto(k, xa, y(xa, w, topo, bar), pq, pq * .66f, q.ant.e, q.ant.h.isEmpty() ? null : q.ant.h, q.ant.c, fez || q.ant == q.rola ? 1 : .62f, -2.5f, false); if (fez && !q.ant.reu && !q.ant.per()) visto(k, xa + pq * .46f, y(xa, w, topo, bar) + pq * .84f, 7.5f * K); }
+    if (q.prox2 != null && w > 300 * K) foto(k, x2, y(x2, w, topo, bar), pq * .9f, pq * .6f, q.prox2.e, q.prox2.h.isEmpty() ? null : q.prox2.h, APAGADA, .5f, -2.5f, false);
+    if (q.prox != null) foto(k, x1, y(x1, w, topo, bar), pq * .9f, pq * .6f, q.prox.e, q.prox.h.isEmpty() ? null : q.prox.h, APAGADA, .62f, 2.5f, false);
+    foto(k, xm, y(xm, w, topo, bar), gr, gr * .66f, q.meio.e, q.meio.h.isEmpty() ? q.meio.n : q.meio.h, viva ? q.meio.c : APAGADA, viva ? 1 : .8f, 1.5f, gr > 80 * K); novelo(c, k, nov, y(nov, w, topo, bar), Math.min(13 * K, gr * .17f), q.tom()); return b;
+  }
+  private static void visto(Canvas k, float x, float y, float r) { Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(LIMA); k.drawCircle(x, y, r, p); p.setColor(0xFF111215); p.setStyle(Paint.Style.STROKE); p.setStrokeWidth(r * .28f); p.setStrokeCap(Paint.Cap.ROUND); p.setStrokeJoin(Paint.Join.ROUND); Path v = new Path(); v.moveTo(x - r * .42f, y + r * .04f); v.lineTo(x - r * .1f, y + r * .36f); v.lineTo(x + r * .44f, y - r * .3f); k.drawPath(v, p); }
+  /** O dia acabou: o fio todo aceso e o novelo no fim dele. */
+  static Bitmap vazio(Context c, int wdp, int hdp) { float w = wdp * K, h = hdp * K, topo = h * .22f, bar = h * .22f, x = w * .84f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); linha(k, 0, x, w, topo, bar, LIMA, 5 * K); novelo(c, k, x, y(x, w, topo, bar), Math.min(18 * K, h * .24f), 0); return b; }
+
   /** Só respira: o mesmo fio afrouxa entre dois pregadores e vira rede, com o novelo deitado. o = { b balanço de -1 a 1, e quanto esticou, a passarinho (-1 esquerda, 1 direita), n noite, v onde tá o sol ou a lua, de 0 a 1 }. */
-  static Bitmap rede(Context c, org.json.JSONObject o, boolean roxo) {
-    float e = K * 1.5f, w = 85.3f * e, h = 48 * e, ten = (float) o.optDouble("e", 0), bal = (float) o.optDouble("b", 0), v = (float) o.optDouble("v", .5), ty = 9 * e, f = mix(31 * e, 9 * e, ten), b = bal * w * .075f, abre = 1 - .8f * ten, h1 = f - f * .41f * abre, h2 = f - f * .5f * abre;
-    int cor = roxo ? ROXO : LIMA; boolean esc = escuro(c), noite = o.optInt("n") == 1; Bitmap bm = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(bm); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+  static Bitmap rede(Context c, org.json.JSONObject o, boolean roxo) { return rede(c, o, roxo, K * 1.5f, 0); }
+  /** No widget a mesma rede fica no meio, e o fio segue pros dois lados até a borda. */
+  static Bitmap redeLarga(Context c, org.json.JSONObject o, boolean roxo, int wdp, int hdp) { float e = hdp * K / 48; return rede(c, o, roxo, e, Math.max(0, (wdp * K - 85.3f * e) / 2)); }
+  private static Bitmap rede(Context c, org.json.JSONObject o, boolean roxo, float e, float sobra) {
+    float w = 85.3f * e, h = 48 * e, ten = (float) o.optDouble("e", 0), bal = (float) o.optDouble("b", 0), v = (float) o.optDouble("v", .5), ty = 9 * e, f = mix(31 * e, 9 * e, ten), b = bal * w * .075f, abre = 1 - .8f * ten, h1 = f - f * .41f * abre, h2 = f - f * .5f * abre;
+    int cor = roxo ? ROXO : LIMA; boolean esc = escuro(c), noite = o.optInt("n") == 1; Bitmap bm = Bitmap.createBitmap(Math.round(w + 2 * sobra), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(bm); k.translate(sobra, 0); Paint p = new Paint(Paint.ANTI_ALIAS_FLAG);
+    if (sobra > 0) { Path l = new Path(); l.moveTo(-sobra - 2 * e, ty - 7 * e); l.quadTo(-sobra * .45f, ty - 5.6f * e, 0, ty - 2.9f * e); torce(k, l, cor, 3.3f * e); l = new Path(); l.moveTo(w, ty - 2.9f * e); l.quadTo(w + sobra * .45f, ty - 5.6f * e, w + sobra + 2 * e, ty - 7 * e); torce(k, l, cor, 3.3f * e); }
     float ax = ten > .3f ? w * (v < .5f ? .27f : .73f) : mix(w * .2f, w * .8f, v), ay = Math.max(6.4f, 15 - 40 * v * (1 - v)) * e;
     if (noite) { p.setColor(esc ? 0xBFF3F0E8 : 0xBF8C8A9A); for (float[] s : new float[][] {{.27f, 5, .7f}, {.4f, 12, .55f}, {.6f, 4, .6f}, {.73f, 11, .7f}, {.5f, 7.5f, .45f}}) if (Math.abs(s[0] * w - ax) > 9 * e) k.drawCircle(s[0] * w, s[1] * e, s[2] * e, p);
       float r = 5.6f * e; Path lua = new Path(), tira = new Path(); lua.addCircle(ax, ay, r, Path.Direction.CW); tira.addCircle(ax + r * .55f, ay - r * .3f, r * .86f, Path.Direction.CW); lua.op(tira, Path.Op.DIFFERENCE); p.setColor(esc ? 0xFFF3E7B8 : 0xFF9A8FB8); k.drawPath(lua, p);

@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fundo" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:gravity="center" android:contentDescription="@string/w_nota">
+  <ImageView android:layout_width="56dp" android:layout_height="56dp" android:src="@drawable/bilhetinho" android:contentDescription="@null"/>
+  <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:gravity="center" android:maxLines="1" android:includeFontPadding="false" android:shadowColor="#99000000" android:shadowRadius="4" android:shadowDy="1" android:textColor="#FFFFFF" android:textSize="12sp" android:text="@string/w_nota"/>
+</LinearLayout>

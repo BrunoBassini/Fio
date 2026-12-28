@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fundo" android:layout_width="match_parent" android:layout_height="match_parent" android:orientation="vertical" android:background="@drawable/cartao" android:clipToOutline="true">
+  <TextView android:id="@+id/nome" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:paddingLeft="16dp" android:paddingRight="16dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#F3F0E8" android:textSize="17sp" android:textStyle="bold"/>
+  <TextView android:id="@+id/depois" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="3dp" android:paddingLeft="16dp" android:paddingRight="16dp" android:maxLines="1" android:ellipsize="end" android:includeFontPadding="false" android:textColor="#B9BAC1" android:textSize="13.5sp"/>
+  <ImageView android:id="@+id/desenho" android:layout_width="match_parent" android:layout_height="0dp" android:layout_weight="1" android:layout_marginTop="4dp" android:scaleType="fitCenter"/>
+  <LinearLayout android:id="@+id/botoes" android:layout_width="match_parent" android:layout_height="40dp" android:layout_marginLeft="10dp" android:layout_marginRight="10dp" android:layout_marginTop="4dp" android:layout_marginBottom="10dp" android:orientation="horizontal">
+    <TextView android:id="@+id/faz" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:layout_marginRight="8dp" android:gravity="center" android:background="@drawable/limao" android:textColor="#111215" android:textSize="15sp" android:textStyle="bold" android:maxLines="1"/>
+    <TextView android:id="@+id/anota" android:layout_width="0dp" android:layout_weight="1" android:layout_height="match_parent" android:gravity="center" android:background="@drawable/grafite" android:textColor="#F3F0E8" android:textSize="15sp" android:textStyle="bold" android:maxLines="1" android:text="@string/w_nota"/>
+  </LinearLayout>
+</LinearLayout>

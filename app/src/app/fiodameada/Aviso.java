@@ -82,13 +82,14 @@ final class Aviso {
 
   /** O fio no topo. A barra do Android não curva, então ela não entra: o nosso fio vai desenhado no canto. */
   static void topo(Context c, Plano p) {
+    try { Varal.muda(c, p); } catch (RuntimeException e) { android.util.Log.e("fio", "o widget não montou", e); } // o widget é o mesmo fio: muda junto
     NotificationManager nm = c.getSystemService(NotificationManager.class); varre(nm); long t = System.currentTimeMillis(); boolean pode = p.topo && pode(c); Cena q = pode ? Cena.agora(p, t) : null; JSONObject r = pode ? p.deitado(t) : null;
-    if (r != null && (q == null || !q.quente && (!q.veio || q.meio == q.rola && !("fechei".equals(q.meio.botao) && t >= q.meio.ate - 5 * Plano.MIN)))) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
-    Foto m = q.meio; boolean rola = m == q.rola; String chave = m.p + "|" + m.d + "|" + (q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
+    if (r != null && Cena.deita(q, t)) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
+    Foto m = q.meio; String chave = m.p + "|" + m.d + "|" + (q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
     canais(c); String[] fala = q.fala(p); String nota = anotou(c, p);
     Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? fala[1] : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
-    boolean sai = q.quente && !m.botaoQ.isEmpty(); String bt = sai ? m.botaoQ : m.botao, btTxt = sai ? m.botaoQTxt : m.botaoTxt; if (!bt.isEmpty() && (sai ? t >= m.em : rola ? t >= m.ate - 5 * Plano.MIN && "fechei".equals(m.botao) : q.veio)) { JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (org.json.JSONException e) { return; } n.addAction(new Notification.Action.Builder(null, btTxt, Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + bt, a)).build()); } // foto que ainda não chegou não tem botão: não dá pra marcar sem querer
+    String[] bt = q.botao(t); if (!bt[0].isEmpty()) n.addAction(new Notification.Action.Builder(null, bt[1], Varal.faz(c, m, bt[0])).build());
     n.addAction(anota(c, p));
     if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(q.quente && q.min() > 0 ? q.min() + " min" : m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
     nm.notify(TOPO, n.build());
@@ -103,8 +104,8 @@ final class Aviso {
   }
   /** Anota aí: lembrou de algo no meio de outra coisa, toca, escreve no bilhete e cai no cesto. */
   private static Notification.Action anota(Context c, Plano p) {
-    return new Notification.Action.Builder(null, p.frase("anota")[0], android.app.PendingIntent.getActivity(c, 0, new android.content.Intent(c, Bilhete.class).setAction("anota").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE)).build();
+    return new Notification.Action.Builder(null, p.frase("anota")[0], Bilhete.pi(c)).build();
   }
-  private static String anotou(Context c, Plano p) { String x = Plano.anotou(c); return x.isEmpty() ? "" : p.priv ? p.frase("guardou")[1] : p.frase("guardou")[0].replace("{N}", x); }
+  static String anotou(Context c, Plano p) { String x = Plano.anotou(c); return x.isEmpty() ? "" : p.priv ? p.frase("guardou")[1] : p.frase("guardou")[0].replace("{N}", x); }
   static void sumiu(Context c, String chave) { Plano.guarda(c).edit().putString("topoFora", chave).commit(); }
 }

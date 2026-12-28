@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+  <dimen name="canto">24dp</dimen>
+  <string name="w_varal">O fio do dia</string><string name="w_varal_diz">O agora e o que vem, com o Fiz e o Anota aí</string>
+  <string name="w_nota">Anota aí</string><string name="w_nota_diz">Um toque e já tá escrevendo. Vai pro cesto.</string>
+</resources>

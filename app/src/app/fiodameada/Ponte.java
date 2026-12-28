@@ -32,6 +32,13 @@ final class Ponte {
   @JavascriptInterface public String fila() { return Plano.guarda(t).getString("fila", "[]"); }
   @JavascriptInterface public String estado() {
     try { return new JSONObject().put("notificar", Aviso.pode(t)).put("hora", Plano.horaCerta(t)).put("bateria", t.getSystemService(PowerManager.class).isIgnoringBatteryOptimizations(t.getPackageName())).put("versao", t.getPackageManager().getPackageInfo(t.getPackageName(), 0).versionName).put("google", Plano.guarda(t).getLong("google", 0)).toString(); } catch (JSONException | android.content.pm.PackageManager.NameNotFoundException e) { return "{}"; } }
+  /** As reuniões da agenda do celular, pra tela pendurar. */
+  @JavascriptInterface public String agenda() { return Agenda.praTela(t.getApplicationContext()); }
+  @JavascriptInterface public String agendas() { return Agenda.lista(t.getApplicationContext(), android.appwidget.AppWidgetManager.getInstance(t).isRequestPinAppWidgetSupported()); }
+  @JavascriptInterface public void agendaUsa(String ids) { Agenda.usa(t.getApplicationContext(), ids); }
+  @JavascriptInterface public void reuniao(String id) { android.content.Intent i = Agenda.entra(t.getApplicationContext(), id); if (i != null) t.runOnUiThread(() -> t.fora(i)); }
+  /** Põe um pedaço do fio na tela inicial: o Android pergunta onde. */
+  @JavascriptInterface public void poe(String k) { t.runOnUiThread(() -> android.appwidget.AppWidgetManager.getInstance(t).requestPinAppWidget(new android.content.ComponentName(t, "nota".equals(k) ? Nota.class : Varal.class), null, null)); }
   @JavascriptInterface public void pede(String k) { t.runOnUiThread(() -> t.pede(k)); }
   @JavascriptInterface public void segura(boolean liga) { t.runOnUiThread(() -> { if (liga) t.getWindow().addFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); else t.getWindow().clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON); }); }
   @JavascriptInterface public void copia(String txt) { t.runOnUiThread(() -> t.getSystemService(ClipboardManager.class).setPrimaryClip(ClipData.newPlainText("fio", txt))); }

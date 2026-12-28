@@ -14,6 +14,7 @@ import android.widget.TextView;
 /** Anota aí: um bilhete por cima do que tu tá fazendo, com o teclado já aberto. Escreveu, foi pro cesto, sumiu. O app não abre.
  *  O campo dentro da própria notificação não serve: no Android 17 o aviso fixo esconde o botão que tem campo. */
 public class Bilhete extends Activity {
+  static android.app.PendingIntent pi(android.content.Context c) { return android.app.PendingIntent.getActivity(c, 0, new android.content.Intent(c, Bilhete.class).setAction("anota").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE); }
   private EditText campo; private boolean foi, visto;
 
   @Override protected void onCreate(Bundle b) {

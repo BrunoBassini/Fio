@@ -2,7 +2,7 @@ package app.fiodameada;
 
 /** O pedaço do fio que cabe num aviso: a foto do meio, a de antes e a que vem. */
 final class Cena {
-  Foto ant, meio, prox, rola; boolean veio, quente; long agora;
+  Foto ant, meio, prox, prox2, rola; boolean veio, quente; long agora;
 
   /** A cor do fio: 0 limão, 1 roxo, 2 terracota. Sair ganha do trabalho. */
   int tom() { return quente ? 2 : rola != null ? 1 : 0; }
@@ -22,16 +22,23 @@ final class Cena {
   }
   private boolean par(Foto x) { return x == meio || x == rola || x.sair() || (!meio.dono.isEmpty() && x.p.equals(meio.dono)); }
   private void volta(Plano p, long em) {
-    String d = Plano.dia(em); for (Foto x : p.fotos) { if (!x.d.equals(d) || par(x) || "deixado".equals(x.s)) continue; if (x.em < em || (x.em == em && x.respondida())) ant = x; else if (prox == null && !x.respondida()) prox = x; }
+    String d = Plano.dia(em); for (Foto x : p.fotos) { if (!x.d.equals(d) || par(x) || "deixado".equals(x.s)) continue; if (x.em < em || (x.em == em && x.respondida())) ant = x; else if (!x.respondida()) { if (prox == null) prox = x; else if (prox2 == null) prox2 = x; } }
     if (ant == null && rola != null && rola != meio) ant = rola;
   }
   /** Título e texto do topo. As frases vêm da tela: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois. */
   String[] fala(Plano p) {
-    String k = quente && min() > 0 ? (meio.firme ? "firme" : "quente") : meio == rola ? "rola" : meio.sair() ? (veio ? "bora" : "sair") : veio ? (meio.per() ? "chega" : "agora") : meio.h.isEmpty() ? "vemSem" : "vem"; String[] f = p.frase(k);
+    String k = quente && min() > 0 ? (meio.firme ? "firme" : "quente") : meio == rola ? "rola" : meio.sair() ? (veio ? "bora" : "sair") : veio ? (meio.per() ? "chega" : meio.reu ? "reuniao" : "agora") : meio.h.isEmpty() ? "vemSem" : "vem"; String[] f = p.frase(k);
     String dep = prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""), tx = prox == null && ("agora".equals(k) || k.startsWith("vem")) ? p.frase("ultima")[1] : f[1].replace("{m}", String.valueOf(min())); return new String[] { enche(f[0], meio, ""), enche(tx, meio, dep) };
   }
   /** Minutos que faltam, contando o que já começou: igual à tela. */
   long min() { return quente ? (meio.sai - agora + Plano.MIN - 1) / Plano.MIN : 0; }
-  private static String enche(String s, Foto x, String dep) { return s.replace("{h}", x.h).replace("{ate}", Plano.hora(x.ate)).replace("{N}", x.n).replace("{n}", minus(x.n)).replace("{dep}", dep); }
+  /** A rede só fica se não tem nada pedindo: foto que chegou e fio quente ganham dela. */
+  static boolean deita(Cena q, long t) { return q == null || !q.quente && (!q.veio || q.meio == q.rola && !("fechei".equals(q.meio.botao) && t >= q.meio.ate - 5 * Plano.MIN)); }
+  /** O botão desta hora, ou nada: foto que ainda não chegou não tem, pra não marcar sem querer. Reunião deixa entrar desde que esquenta. */
+  String[] botao(long t) {
+    boolean sai = quente && !meio.botaoQ.isEmpty(); String b = sai ? meio.botaoQ : meio.botao, tx = sai ? meio.botaoQTxt : meio.botaoTxt; if (b.isEmpty()) return new String[] {"", ""};
+    boolean vale = "entrar".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
+  }
+  static String enche(String s, Foto x, String dep) { return s.replace("{h}", x.h).replace("{ate}", Plano.hora(x.ate)).replace("{N}", x.n).replace("{n}", minus(x.n)).replace("{dep}", dep); }
   static String minus(String s) { return s.length() > 1 && Character.isUpperCase(s.charAt(0)) && Character.isUpperCase(s.charAt(1)) ? s : s.isEmpty() ? s : s.substring(0, 1).toLowerCase() + s.substring(1); }
 }

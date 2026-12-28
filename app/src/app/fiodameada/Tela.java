@@ -36,7 +36,7 @@ import org.json.JSONObject;
 
 /** As telas do fio, de ponta a ponta. São as mesmas do app do navegador: chegam uma vez pela internet, ficam guardadas aqui e se atualizam sozinhas. */
 public class Tela extends Activity {
-  private static final String CASA = "https://brunobassini.github.io/Fio/"; private static final int ARQUIVO = 7, LIBERA = 8, COPIA = 9;
+  private static final String CASA = "https://brunobassini.github.io/Fio/"; private static final int ARQUIVO = 7, LIBERA = 8, COPIA = 9, AGENDA = 10;
   static volatile boolean naFrente; private static volatile Tela viva;
   private WebView web; private final Handler relogio = new Handler(Looper.getMainLooper()); private final Runnable dorme = () -> { if (web != null) web.onPause(); };
   private FrameLayout raiz; private View semNet; private ValueCallback<Uri[]> escolha; private String casa = CASA, abrir; private boolean pronta, falhou;
@@ -86,16 +86,18 @@ public class Tela extends Activity {
   @Override public void onBackPressed() { volta(); }
   @Override protected void onNewIntent(Intent i) { super.onNewIntent(i); setIntent(i); String p = i.getStringExtra("p"); if (p == null) return; if (pronta) diz("fio:abre", p); else abrir = p; }
   @Override protected void onStart() { super.onStart(); relogio.removeCallbacks(dorme); if (web != null) web.onResume(); }
-  @Override protected void onResume() { super.onResume(); naFrente = true; Plano.muda(this, false); diz("fio:volta", null); }
+  @Override protected void onResume() { super.onResume(); naFrente = true; if (Agenda.pode(this)) Agenda.recarrega(this); Plano.muda(this, false); diz("fio:volta", null); }
   @Override protected void onPause() { super.onPause(); naFrente = false; }
   @Override protected void onStop() { super.onStop(); relogio.postDelayed(dorme, 1500); } // dá tempo da tela gravar antes de parar
   @Override protected void onDestroy() { super.onDestroy(); if (viva == this) viva = null; relogio.removeCallbacks(dorme); if (web != null) { web.destroy(); web = null; } }
 
   @Override protected void onActivityResult(int q, int r, Intent d) { super.onActivityResult(q, r, d); Uri u = r == RESULT_OK && d != null ? d.getData() : null; if (q == COPIA && u != null) new Thread(() -> { if (Ponte.traz(getApplicationContext(), u)) diz("fio:copia", null); }).start();
     if (q == ARQUIVO && escolha != null) { escolha.onReceiveValue(u != null ? new Uri[] {u} : null); escolha = null; } }
-  @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { super.onRequestPermissionsResult(q, p, g); if (q == LIBERA) { if (g.length > 0 && g[0] != PackageManager.PERMISSION_GRANTED) Plano.guarda(this).edit().putBoolean("negou", true).commit(); Plano.muda(this, false); diz("fio:volta", null); } }
+  @Override public void onRequestPermissionsResult(int q, String[] p, int[] g) { super.onRequestPermissionsResult(q, p, g); if (q == AGENDA) { if (Agenda.pode(this)) Agenda.recarrega(this); else if (g.length > 0) Plano.guarda(this).edit().putBoolean("negouAgenda", true).commit(); Plano.muda(this, false); diz("fio:volta", null); } if (q == LIBERA) { if (g.length > 0 && g[0] != PackageManager.PERMISSION_GRANTED) Plano.guarda(this).edit().putBoolean("negou", true).commit(); Plano.muda(this, false); diz("fio:volta", null); } }
   void pede(String k) {
     Uri eu = Uri.parse("package:" + getPackageName());
+    if ("agenda".equals(k)) { if (Agenda.pode(this)) diz("fio:volta", null); else if (Plano.guarda(this).getBoolean("negouAgenda", false) && !shouldShowRequestPermissionRationale(Manifest.permission.READ_CALENDAR)) fora(new Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, eu)); else requestPermissions(new String[] {Manifest.permission.READ_CALENDAR}, AGENDA); return; }
+    if ("outlook".equals(k)) { Intent i = getPackageManager().getLaunchIntentForPackage(Agenda.OUTLOOK); if (i != null) fora(i); return; }
     if ("notificar".equals(k)) { if (Build.VERSION.SDK_INT >= 33 && checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED && !(Plano.guarda(this).getBoolean("negou", false) && !shouldShowRequestPermissionRationale(Manifest.permission.POST_NOTIFICATIONS))) requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, LIBERA);
       else fora(new Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS).putExtra(Settings.EXTRA_APP_PACKAGE, getPackageName())); }
     else if ("hora".equals(k)) { if (Build.VERSION.SDK_INT >= 31) fora(new Intent(Settings.ACTION_REQUEST_SCHEDULE_EXACT_ALARM, eu)); }
