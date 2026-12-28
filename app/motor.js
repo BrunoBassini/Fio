@@ -335,7 +335,7 @@
     const edicoes = {}; eventos.filter((e) => e.t === 'captura.editada').forEach((e) => { edicoes[e.cid] = Object.assign(edicoes[e.cid] || {}, { editadaEm: e.em, titulo: e.titulo, area: e.area, prazo: e.prazo, hora: e.hora || null }, 'bloco' in e ? { bloco: e.bloco || null } : {}, 'ate' in e ? { ate: !!e.ate } : {}, e.extra ? { x: e.extra } : {}); delete adiadas[e.cid]; });
     // O que ela respondeu vale pros dias seguintes: "não precisou" fecha a tarefa; "não deu" devolve pro cesto no dia seguinte. Mudou de dia depois da resposta: vale o dia novo.
     const disse = {}; eventos.forEach((e) => { if (e.t === 'passo.deixado' && String(e.pid).startsWith('cap-')) disse[e.pid.slice(4)] = e; else if ((e.t === 'captura.editada' || e.t === 'captura.puxada') && disse[e.cid]) delete disse[e.cid]; });
-    const resposta = (c) => { const d = disse[c.cid]; if (!d || c.feita) return c; if (d.motivo === 'naoPrecisa' || d.motivo === 'outra') return Object.assign(c, { feita: true, dispensada: true }); return d.motivo === 'naoDeu' && agora !== undefined && inicioDoDia(agora) > inicioDoDia(d.em) ? Object.assign(c, { prazo: null, hora: null, ate: false, bloco: null }) : c; };
+    const resposta = (c) => { const d = disse[c.cid]; if (!d || c.feita) return c; if (d.motivo === 'naoPrecisa' || d.motivo === 'outra') return Object.assign(c, { feita: true, dispensada: true }); return (d.motivo === 'naoDeu' || d.motivo === 'comecou') && agora !== undefined && inicioDoDia(agora) > inicioDoDia(d.em) ? Object.assign(c, { prazo: null, hora: null, ate: false, bloco: null }) : c; };
     return eventos.filter((e) => e.t === 'captura.criada' && !desfeitas.has(e.cid))
       .map((e) => resposta(Object.assign({ cid: e.cid, titulo: e.titulo, area: e.area, prazo: e.prazo, ate: !!e.ate, em: e.em, deQuem: e.deQuem || null, hora: e.hora || null, fio: e.fio || null, bloco: e.bloco || null, x: e.extra || {} }, edicoes[e.cid] || {}, { feita: feitas.has('cap-' + e.cid), adiadaAte: adiadas[e.cid] || null })))
       .filter((c) => agora === undefined || !c.adiadaAte || c.adiadaAte <= agora);
@@ -499,7 +499,7 @@
       const raiz = CFG.ancoras.find((x) => x.id === (a.pai || a.id)) || {}, volta = a.perna === 'volta', so = ex.passo[a.id];
       const ms = so && so.hora ? base + hm(so.hora) * MIN : a.ms, bId = volta ? raiz.volta && raiz.volta.bloco : raiz.bloco;
       lista.push({ id: a.id, titulo: a.nome, area: a.area || 'familia', ms, dur: a.dur || 20, origem: 'ancora', face: 'rotina', ...(a.lembrete ? { lembrete: a.lembrete } : {}), idaVolta: { raiz: raiz.id || a.pai || a.id, perna: a.perna || 'ida', desloc: a.desloc || 0, par: raiz.volta ? (volta ? raiz.id : raiz.id + '-volta') : null },
-        kits: volta ? undefined : raiz.kits, kit: volta ? undefined : raiz.kit, emoji: raiz.emoji, essencial: true, ...(so && so.bloco ? {} : bId ? { bloco: bId } : {}),
+        kits: volta ? undefined : raiz.kits, kit: volta ? undefined : raiz.kit, emoji: raiz.emoji, essencial: true, ...(raiz.firme && !volta ? { firme: true } : {}), ...(so && so.bloco ? {} : bId ? { bloco: bId } : {}),
         porque: volta ? '' : raiz.porque || '', passo: volta ? '' : raiz.passo || '', quando: { jeito: 'fixa', hora: hTxt(ms).replace('h', ':') },
         porqueAgora: so && so.hora ? 'Só hoje: marcado pras ' + hTxt(ms) + '.' : a.desloc ? 'Marcado pras ' + hTxt(a.ms) + '; com ' + a.desloc + ' min de caminho, sai às ' + hTxt(a.ms - a.desloc * MIN) + '.' : 'Marcado pras ' + hTxt(a.ms) + '.' });
     });
@@ -532,7 +532,7 @@
       const comHora = c.hora && c.prazo === base, vence = c.prazo === null ? '' : !c.ate ? (c.prazo < base ? 'Ficou de ontem: amanhã volta pro cesto, sem cobrança' : 'É hoje') : c.prazo < base ? 'Venceu ontem: amanhã volta pro cesto, sem cobrança' : c.prazo === base ? 'Vence hoje' : 'Vence dia ' + new Date(c.prazo).getDate() + '/' + (new Date(c.prazo).getMonth() + 1);
       const porqueAgora = noFio ? 'Conta do fio: antes de ' + (noFio.desloc ? 'sair pra ' + semArtigo(noFio.curto || noFio.nome) : minuscula(noFio.nome)) + '.' : puxada ? 'Tu puxou do cesto às ' + hTxt(puxada.em) + '.' : comHora ? 'Marcado pras ' + hTxt(ms) + '.' : missao ? 'Tu escolheu pro fim de semana.' : (c.prazo <= base ? vence + '.' : vence + ': aparece 2 dias antes.');
       const cx = c.x || {}, cks = (cx.kits || []).map((k) => (typeof k === 'string' ? k : k.id)).filter((k) => CFG.kits[k]); // o que a ficha única guardou (tempo, por quê, kit…)
-      lista.push({ id: 'cap-' + c.cid, criadaEm: c.em, titulo: c.titulo, area: c.area, ms, dur: cx.dur || 15, avulso: true, ...(cks.length ? { kits: cks, kit: cks[0] } : {}), ...(cx.par ? { par: cx.par } : {}), ...(cx.essencial ? { essencial: true } : {}), ...(cx.timerMin ? { timerMin: cx.timerMin } : {}), captura: true, bloco: c.bloco || undefined, origem: puxada ? 'regra' : 'captura', prazoTexto: quando,
+      lista.push({ id: 'cap-' + c.cid, criadaEm: c.em, titulo: c.titulo, area: c.area, ms, dur: cx.dur || 15, avulso: true, ...(cks.length ? { kits: cks, kit: cks[0] } : {}), ...(cx.par ? { par: cx.par } : {}), ...(cx.essencial ? { essencial: true } : {}), ...(cx.firme ? { firme: true } : {}), ...(cx.timerMin ? { timerMin: cx.timerMin } : {}), captura: true, bloco: c.bloco || undefined, origem: puxada ? 'regra' : 'captura', prazoTexto: quando,
         face: 'avulsa', selo: c.deQuem ? c.deQuem + ' pediu' : 'anotado', quando: puxada || comHora ? { jeito: 'fixa', hora: comHora ? c.hora : hTxt(ms).replace('h', ':') } : { jeito: 'janela', janela: missao ? 'fds' : 'qualquer' }, porqueAgora,
         porque: cx.porque || '', passo: cx.passo || '' }); // sem frase pronta: porquê e primeiro passo só se forem da pessoa
     });
@@ -639,7 +639,8 @@
         else { pausada = false; corre = e.em; } });
       const ms = acum + (corre !== null ? Math.max(0, agora - corre) : 0);
       const mais = hoje.filter((e) => e.t === 'passo.estendido' && e.pid === pid).reduce((t, e) => t + (e.min || 10), 0); // "Mais 10 min" no aviso de fim
-      out.push({ pid, titulo: p.titulo, area: p.area, ini, desde: corre, acum, decorrido: ms, pausada, plano: ((p.timerMin || p.dur || 15) + mais) * MIN });
+      const co = evs.filter((e) => e.t === 'passo.comecou').pop(), so = co && co.so && !hoje.some((e) => e.t === 'passo.segue' && e.pid === pid && e.em >= co.em) ? co.so : 0; // "só começar": espera ele dizer se segue
+      out.push({ pid, ...(so ? { so } : {}), titulo: p.titulo, area: p.area, ini, desde: corre, acum, decorrido: ms, pausada, plano: ((p.timerMin || p.dur || 15) + mais) * MIN });
     });
     return out.sort((a, b) => b.ini - a.ini);
   }
@@ -1028,7 +1029,7 @@
     dias.forEach((d) => { d.f = d.l.filter((e) => e.t === 'passo.feito' && !e.sistema); });
     const deUmaVez = (d, f) => !f.real && d.f.filter((x) => !x.real && Math.abs(x.em - f.em) <= 3 * MIN).length >= 3;
     CFG.passos.filter((p) => p.ativo !== false && !p.data && p.dias && p.dias.length && !recolhida(p, base)).forEach((p) => {
-      const meus = dias.filter((d) => p.dias.includes(d.wd) && d.l.some((e) => e.pid === p.id)).map((d) => ({ d, f: d.f.filter((e) => e.pid === p.id).pop() || null }));
+      const meus = dias.filter((d) => p.dias.includes(d.wd) && d.l.some((e) => e.pid === p.id)).map((d) => ({ d, f: d.f.filter((e) => e.pid === p.id).pop() || (d.l.some((e) => e.t === 'passo.deixado' && e.pid === p.id && e.motivo === 'comecou') ? { por: '-' } : null) }));
       // hora: o começo de verdade (hora corrigida > cronômetro > toque). Marcar durante a duração dela é estar na hora.
       if (p.hora && !p.rel) {
         const h0 = hm(p.hora), xs = [];
