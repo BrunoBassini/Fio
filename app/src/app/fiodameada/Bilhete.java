@@ -17,7 +17,7 @@ public class Bilhete extends Activity {
   private EditText campo; private boolean foi;
 
   @Override protected void onCreate(Bundle b) {
-    super.onCreate(b); if (Build.VERSION.SDK_INT >= 27) setShowWhenLocked(true); // com o celular bloqueado também: aqui não aparece nada teu, só o papel em branco
+    super.onCreate(b);
     setContentView(R.layout.bilhete); String[] f = Plano.le(this).frase("anota"); View fora = findViewById(R.id.fora); campo = findViewById(R.id.escreve); ((TextView) findViewById(R.id.titulo)).setText(f[0]); campo.setHint(f[1]);
     fora.setOnApplyWindowInsetsListener((v, in) -> { if (Build.VERSION.SDK_INT >= 30) { Insets s = in.getInsets(WindowInsets.Type.systemBars() | WindowInsets.Type.displayCutout() | WindowInsets.Type.ime()); v.setPadding(s.left, s.top, s.right, s.bottom); return WindowInsets.CONSUMED; } v.setPadding(in.getSystemWindowInsetLeft(), in.getSystemWindowInsetTop(), in.getSystemWindowInsetRight(), in.getSystemWindowInsetBottom()); return in.consumeSystemWindowInsets(); });
     fora.setOnClickListener((v) -> finish()); findViewById(R.id.guarda).setOnClickListener((v) -> guarda()); campo.setOnEditorActionListener((v, a, e) -> { guarda(); return true; });
