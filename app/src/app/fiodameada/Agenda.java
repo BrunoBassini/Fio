@@ -78,12 +78,13 @@ final class Agenda {
   /** Lê de novo o que vale pro topo e pro widget: ontem até daqui a oito dias. Diz se mudou alguma coisa. */
   static synchronized boolean recarrega(Context c) {
     long h = System.currentTimeMillis(); String novo = busca(c, h - DIA, h + 8 * DIA).toString(), velho = Plano.guarda(c).getString("reunioes", "[]");
-    Plano.guarda(c).edit().putString("reunioes", novo).putString("reuDia", Plano.dia(h)).commit(); vigia(c); return !novo.equals(velho);
+    Plano.guarda(c).edit().putString("reunioes", novo).putLong("reuEm", h).commit(); vigia(c, false); return !novo.equals(velho);
   }
-  static void viraDia(Context c) { if (pode(c) && !Plano.dia(System.currentTimeMillis()).equals(Plano.guarda(c).getString("reuDia", ""))) recarrega(c); }
+  /** De garantia: quando o fio anda sozinho, se faz mais de meia hora que ninguém olha a agenda, olha. */
+  static void espia(Context c) { long h = System.currentTimeMillis(), k = Plano.guarda(c).getLong("reuEm", 0); if (pode(c) && (h - k > 30 * Plano.MIN || h < k)) recarrega(c); }
   /** O Android avisa quando a agenda muda, mesmo com o fio fechado. Vale uma vez só: quem acorda marca de novo. */
-  static void vigia(Context c) {
-    JobScheduler j = c.getSystemService(JobScheduler.class); if (!pode(c)) { j.cancel(VIGIA); return; } if (j.getPendingJob(VIGIA) != null) return;
+  static void vigia(Context c, boolean deNovo) {
+    JobScheduler j = c.getSystemService(JobScheduler.class); if (!pode(c)) { j.cancel(VIGIA); return; } if (!deNovo && j.getPendingJob(VIGIA) != null) return; // quem tá rodando ainda conta como marcado: por isso ele mesmo marca de novo, à força
     j.schedule(new JobInfo.Builder(VIGIA, new ComponentName(c, Vigia.class)).addTriggerContentUri(new JobInfo.TriggerContentUri(android.provider.CalendarContract.CONTENT_URI, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS)).setTriggerContentUpdateDelay(1500).setTriggerContentMaxDelay(10000).build());
   }
 
