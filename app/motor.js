@@ -933,8 +933,8 @@
     // Área e duração: o que o app sabia na hora do toque (ctx); senão a rotina, a âncora ou a captura de hoje.
     const capPorId = {}; capturas(eventos).forEach((c) => { capPorId['cap-' + c.cid] = c; });
     const passoPorId = (pid) => CFG.passos.find((p) => p.id === pid) || CFG.ancoras.find((a) => a.id === pid || a.id + '-volta' === pid) || capPorId[pid] && { area: capPorId[pid].area, dur: (capPorId[pid].x || {}).dur || 15 };
-    const areaDe = (e) => { if (e.ctx && e.ctx.area) return e.ctx.area; const p = passoPorId(e.pid); return p && p.area ? p.area : e.pid.startsWith('pj-') ? 'projetos' : 'pessoal'; };
-    const durDe = (e) => { if (e.ctx && e.ctx.durPrevista) return e.ctx.durPrevista; const p = passoPorId(e.pid); return p && p.dur ? p.dur : 15; };
+    const areaDe = (e) => { if (e.area) return e.area; if (e.ctx && e.ctx.area) return e.ctx.area; const p = passoPorId(e.pid); return p && p.area ? p.area : e.pid.startsWith('pj-') ? 'projetos' : 'pessoal'; };
+    const durDe = (e) => { if (e.dur) return e.dur; if (e.ctx && e.ctx.durPrevista) return e.ctx.durPrevista; const p = passoPorId(e.pid); return p && p.dur ? p.dur : 15; };
     const area = {};
     feitos.forEach((e) => { const a = areaDe(e); area[a] = (area[a] || 0) + 1; });
     const porDia = [];
@@ -955,7 +955,7 @@
   function semanaDe(eventos, agora, atras) {
     const ini = inicioSemana(agora) - (atras || 0) * 7 * DIA, fim = ini + 7 * DIA, dela = (e) => e.em >= abreDia(ini) && e.em < abreDia(fim), feitos = feitosIds(eventos, dela);
     const area = {}; (CFG.passos || []).forEach((p) => { area[p.id] = p.area; }); (CFG.ancoras || []).forEach((a) => { area[a.id] = area[a.id + '-volta'] = a.area; }); capturas(eventos).forEach((c) => { area['cap-' + c.cid] = c.area; });
-    const por = {}; feitos.forEach((e) => { const a = area[e.pid]; if (a) por[a] = (por[a] || 0) + 1; });
+    const por = {}; feitos.forEach((e) => { const a = area[e.pid] || e.area; if (a) por[a] = (por[a] || 0) + 1; });
     const dias = (f) => new Set(feitos.filter(f).map((e) => chaveDia(e.em))).size;
     const fecho = eventos.filter((e) => e.t === 'fds.escolhidas' && dela(e)).pop();
     return { ini, atras: atras || 0, feitos: feitos.length, areas: Object.entries(por).map(([id, n]) => ({ id, n })).sort((a, b) => b.n - a.n), treinos: dias((e) => ehTreino(e.pid)), noites: dias((e) => e.pid === 'fecharCasa'),

@@ -1209,7 +1209,7 @@ const foiPra = (ms) => { if (!ms) return 'foi pro cesto'; const n = Math.round((
 // As palavras seguem o tempo: "não precisou" no que passou, "não precisa" no que vem.
 const respDe = (p) => { const vem = p.ms && p.ms > agora(); return p.motivo === 'mudou' ? foiPra(p.pra) : ({ naoPrecisa: vem ? 'não precisa' : 'não precisou', naoDeu: vem ? 'não vai dar' : 'não deu', naoTeve: vem ? 'não vai ter' : 'não teve', comecou: 'comecei', naoVou: vem ? 'não vou' : 'não fui' })[p.motivo] || 'hoje não'; };
 const porDe = (p) => (p.por === 'Alguém' ? 'outra pessoa' : p.por) + (p.ms && p.ms > agora() ? ' faz' : ' fez');
-const dizDe = (p) => p.estado === 'feito' ? (p.por ? porDe(p) : 'fiz') : p.estado === 'deixado' ? respDe(p) : '';
+const dizDe = (p) => p.estado === 'feito' ? (p.por ? porDe(p) : p.reuniao ? 'fui' : 'fiz') : p.estado === 'deixado' ? respDe(p) : '';
 const jeitoDe = (p) => p.estado === 'feito' ? (p.por ? 'outra' : 'fiz') : p.estado === 'deixado' ? p.motivo || 'nao' : '';
 const capDe = (pid) => ehCapId(pid) ? M.capturas(S.eventos, agora()).find((x) => 'cap-' + x.cid === pid) || null : null;
 const perDe = (pid) => ancorasComPeriodo().find((r) => r.id === pid && ehPeriodo(r)) || null;
@@ -1229,13 +1229,13 @@ function poeNoDia(tipo, dados, p, em) { const d = fotoDia(p), h = M.inicioDoDia(
   const e = M.evento(tipo, em || p.ms, dados); S.eventos.push(e); if (V.grupo) V.grupo.push(e.id); salvar(); render(true); return [e.id]; }
 function responde(p, r, o) {
   o = o || {}; const t = agora(), d = fotoDia(p), hoje = M.inicioDoDia(t), vem = p.ms && p.ms > t, pid = p.id, per = !!perDe(pid), velhas = respostasDe(pid, d === null ? hoje : d), copias = velhas.map((e) => e.cid).filter(Boolean), nome = semEmo(p.titulo);
-  const txt = r === 'fiz' ? (per ? 'começou às ' + hFala(o.real || o.em || t) + '. anotado' : o.em && Math.abs(o.em - t) > 2 * MIN ? 'Fechou: às ' + hFala(horaDe(o)) + '.' : 'Fechou.') : r === 'outra' ? (vem ? 'Beleza: ' + quemFez(o.por) + ' faz.' : porOutro(p.titulo, o.por, t).replace(/ às \S+$/, '') + '. Tá em dia.')
-    : r === 'naoPrecisa' ? (vem || d === null ? 'Fechou: não precisa.' : 'Fechou: não precisou.') : r === 'naoTeve' ? (vem ? 'Beleza, não vai ter.' : 'Beleza, não teve.') : r === 'naoVou' ? 'Beleza, segue sem ela.' : r === 'limpa' ? 'Voltou pro teu dia.'
+  const txt = r === 'fiz' ? (p.reuniao ? 'Fechou: tu tava lá.' : per ? 'começou às ' + hFala(o.real || o.em || t) + '. anotado' : o.em && Math.abs(o.em - t) > 2 * MIN ? 'Fechou: às ' + hFala(horaDe(o)) + '.' : 'Fechou.') : r === 'outra' ? (vem ? 'Beleza: ' + quemFez(o.por) + ' faz.' : porOutro(p.titulo, o.por, t).replace(/ às \S+$/, '') + '. Tá em dia.')
+    : r === 'naoPrecisa' ? (vem || d === null ? 'Fechou: não precisa.' : 'Fechou: não precisou.') : r === 'naoTeve' ? (vem ? 'Beleza, não vai ter.' : 'Beleza, não teve.') : r === 'naoVou' ? (vem ? 'Beleza, segue sem ela.' : 'Beleza, tu não foi.') : r === 'limpa' ? 'Voltou pro teu dia.'
     : ({ pontas: 'Fechou. Amanhã ela tá no cesto, sem data.', volta: 'Fechou. Volta no próximo dia dela.', fica: 'Fechou. ' + nome + ' não deu.' })[praOndeVai(p)];
   agir(txt, 'Desfazer', () => {
     if (velhas.length) V.grupo.push(anular(velhas.map((e) => e.id))); // mudou a resposta: a nova entra no lugar da velha
     copias.forEach((cid) => { const c = M.capturas(S.eventos, t).find((x) => x.cid === cid); if (c && !c.feita) emitir('captura.desfeita', { cid }); }); // tinha ido pra outro dia: a cópia de lá sai junto
-    if (r === 'fiz') poeNoDia(per ? 'periodo.comecou' : 'passo.feito', o.real ? { pid, real: o.real } : { pid }, p, o.em);
+    if (r === 'fiz') poeNoDia(per ? 'periodo.comecou' : 'passo.feito', o.real ? { pid, real: o.real } : p.reuniao ? { pid, area: p.area, dur: p.dur } : { pid }, p, o.em);
     else if (r === 'outra') { if (d !== null && d > hoje) poeNoDia('passo.deixado', { pid, motivo: 'outra', por: o.por }, p); else poeNoDia('passo.feito', { pid, por: o.por }, p); }
     else if (r !== 'limpa') poeNoDia('passo.deixado', { pid, motivo: r }, p);
   }); V.janCache = null; if (!velhas.length && r === 'limpa') { V.toast = null; render(true); }
@@ -4682,9 +4682,12 @@ function celAgenda() { if (!cel() || !cel().agenda) return; let l = []; try { l 
   M.reunioes(l.map((r) => { const n = S.discreto ? 'Reunião' : semEmo(tiraEmoji(r.n || '')) || 'Reunião', e = S.discreto ? '🗣️' : pegaEmoji(r.n || '') || emojiDoTexto(n) || '🗣️'; return { id: r.id, em: r.em, ate: r.ate, n: e + ' ' + n, e, l: S.discreto ? '' : r.l || '', b: r.b || 'Ver na agenda', area: r.t && tem('trabalho') ? 'trabalho' : tem('pessoal') ? 'pessoal' : ((S.cfg.areas || [])[0] || {}).id || 'pessoal' }; })); CFG_VER++; V.janCache = null; } // CFG_VER: o dia guardado do minuto não vale mais
 const reuNao = () => new Set(M.validos(S.eventos).filter((e) => e.t === 'passo.deixado' && String(e.pid).startsWith('ag-')).map((e) => e.pid));
 const reuHora = (p, t) => { const r = p.reuniao, h = M.chaveDia(p.ms) !== M.chaveDia(t), tx = 'das ' + hFala(p.ms) + ' às ' + hFala(r.ate); return (h ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + ' · ' + tx : t >= r.ate ? 'foi ' + tx : t >= p.ms ? 'rolando até ' + hFala(r.ate) : tx) + (r.l ? ' · ' + r.l : ''); };
-function reuAcoes(p, t, G, q, linha, Z) { const r = p.reuniao, foi = t >= r.ate, hoje = M.chaveDia(p.ms) === M.chaveDia(t), abre = `data-a="reuEntra" data-v="${esc(p.id)}"`, nota = '<p class="rf-nota">Vem da agenda do celular. Pra mudar, muda lá.</p>';
-  if (p.estado === 'deixado') return foi ? nota : `<div class="links-feito"><button type="button" class="link" ${Z('limpa')}>vou sim</button></div>`; if (foi) return nota;
-  return hoje ? G(esc(r.b), abre) + linha([q('Não vou', Z('naoVou'))]) : linha([q('Não vou', Z('naoVou')), q('Ver na agenda', abre)]); }
+function reuAcoes(p, t, G, q, linha, Z) { const r = p.reuniao, foi = t >= r.ate, comecou = t >= p.ms, hoje = M.chaveDia(p.ms) === M.chaveDia(t), abre = `data-a="reuEntra" data-v="${esc(p.id)}"`, fui = Z('fiz', ` data-em="${foi ? p.ms : t}"`), lk = (tx, a) => `<button type="button" class="link" ${a}>${tx}</button>`;
+  // Fui (127): dizer que foi é direito, não cobrança. Sem resposta ela fica com cor e sem visto, e o fio não pergunta.
+  if (p.estado === 'feito') return `<div class="links-feito">${lk('não fui', Z('naoVou'))}${lk('tirar o visto', Z('limpa'))}</div>`;
+  if (p.estado === 'deixado') return `<div class="links-feito">${comecou ? lk('fui, sim', fui) : lk('vou sim', Z('limpa'))}</div>`;
+  if (foi) return G('Fui', fui) + linha([q('Não fui', Z('naoVou'))]);
+  return hoje ? G(esc(r.b), abre) + linha([comecou ? q('Fui', fui) : '', q('Não vou', Z('naoVou'))]) : linha([q('Não vou', Z('naoVou')), q('Ver na agenda', abre)]); }
 // Em Ajustes: de quais agendas eu leio, e os dois pedaços do fio que moram na tela inicial do celular.
 function vCelAgenda() { if (!cel() || !cel().agendas) return ''; if (!V.agendas) try { V.agendas = JSON.parse(cel().agendas()); } catch (e) { V.agendas = {}; } const a = V.agendas, l = a.l || [], bt = (k, tx, ac) => `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="${ac || 'celPede'}" data-v="${k}">${tx}</button>`, ln = (n, sub, b) => `<div class="entre cel-linha"><span class="t-corpo">${n}<br><span class="t-legenda muted">${sub}</span></span>${b}</div>`;
   const dica = l.some((x) => x.ms) ? '' : ln('As do Teams', 'moram no Outlook. lá, em Configurações, abre Calendário, depois "Sincronizar calendários", e liga a conta do trabalho', a.outlook ? bt('outlook', 'Abrir') : '');
@@ -4697,7 +4700,7 @@ function celPlano(ja) {
   try { const t = agora(), raiz = getComputedStyle(document.documentElement), cor = (a) => { const x = areaDe(a); return raiz.getPropertyValue('--cor-' + corOk(x ? x.cor : 'areia')).trim() || '#d8cfbd'; };
     const pl = FioAvisos.plano(M, S.eventos, S.cfg, t, { cor, hora: hFala, nome: (n) => semEmo(tiraEmoji(n || '')), temHora: temHoraDela, antigo: celVersao() > 0 && celVersao() < 38, feriado: (ms) => { const f = ferDia(ms); return f && f.pede ? { txt: (f.fac ? 'hoje é ' + f.nome : 'hoje é feriado') + '. deixo de folga?', ids: new Set(f.ids.trab.concat(f.ids.escola)) } : null; }, pers: () => ancorasComPeriodo().filter(ehPeriodo),
       emoji: (p) => { const a = areaDe(p.area); return pegaEmoji(p.titulo) || p.emoji || (a && pegaEmoji(a.icone)) || CEL_EMOJI[p.area] || '🧶'; } });
-    if (cel().agenda) { const nao = reuNao(), ate = t + 8 * DIA, l = M.reunioes().filter((r) => r.ate > t - DIA && r.em < ate); pl.agenda = { cT: cor('trabalho'), cP: cor('pessoal'), nao: l.filter((r) => nao.has(r.id)).map((r) => r.id), emo: Object.fromEntries(l.filter((r) => r.e !== '🗣️').map((r) => [r.id, r.e])) }; }
+    if (cel().agenda) { const nao = reuNao(), fui = new Set(M.validos(S.eventos).filter((e) => e.t === 'passo.feito' && String(e.pid).startsWith('ag-')).map((e) => e.pid)), ate = t + 8 * DIA, l = M.reunioes().filter((r) => r.ate > t - DIA && r.em < ate); pl.agenda = { cT: cor('trabalho'), cP: cor('pessoal'), nao: l.filter((r) => nao.has(r.id) || (fui.has(r.id) && r.ate > t)).map((r) => r.id), /* foi e acabou antes: o topo também segue */ emo: Object.fromEntries(l.filter((r) => r.e !== '🗣️').map((r) => [r.id, r.e])) }; }
     pl.rede = null; try { pl.rede = celRede(pl, t) || celMadrugada(t); } catch (e) { console.error('fio na rede', e); } // sem a rede, o resto dos avisos segue
     pl.fila = +mget('fio.celFila') || 0; pl.priv = !!S.discreto; pl.fundo = raiz.getPropertyValue('--bg').trim(); const txt = JSON.stringify(pl); celPlano.dia = M.chaveDia(t);
     if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
