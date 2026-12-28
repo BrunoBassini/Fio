@@ -15,7 +15,7 @@ import android.text.TextUtils;
 
 /** O fio com as fotos penduradas, igual à tela Hoje: o que passou tem cor, o que vem fica apagado, o novelo é agora. */
 final class Desenho {
-  static final int LIMA = 0xFFC7F249, ROXO = 0xFFAB8EF2, PAPEL = 0xFFECE6D8, PREGADOR = 0xFFC9B08A, APAGADA = 0xFFB9B4A8;
+  static final int LIMA = 0xFFC7F249, ROXO = 0xFFAB8EF2, TERRA = 0xFFE0683F, PAPEL = 0xFFECE6D8, PREGADOR = 0xFFC9B08A, APAGADA = 0xFFB9B4A8;
   private static final float K = 2.5f; // quantos pontos por dp: nítido sem pesar no aviso
   private Desenho() {}
 
@@ -47,12 +47,13 @@ final class Desenho {
     if (grande) { pregador(k, cx - larg * .3f, cima + K, 17 * K); pregador(k, cx + larg * .3f, cima + K, 17 * K); } else pregador(k, cx, cima + K, 12 * K);
   }
 
-  private static void novelo(Context c, Canvas k, float x, float y, float r, boolean roxo) {
-    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(0x33000000); k.drawCircle(x + K, y + 2 * K, r, p); Drawable d = c.getDrawable(roxo ? R.drawable.novelo_roxo : R.drawable.novelo); d.setBounds(Math.round(x - r), Math.round(y - r), Math.round(x + r), Math.round(y + r)); d.draw(k);
+  private static void novelo(Context c, Canvas k, float x, float y, float r, int tom) {
+    Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setColor(0x33000000); k.drawCircle(x + K, y + 2 * K, r, p); Drawable d = c.getDrawable(tom == 2 ? R.drawable.novelo_terra : tom == 1 ? R.drawable.novelo_roxo : R.drawable.novelo); d.setBounds(Math.round(x - r), Math.round(y - r), Math.round(x + r), Math.round(y + r)); d.draw(k);
   }
 
   /** O fio: limão até o agora; roxo do começo do período até o novelo, enquanto ele rola; cinza no que vem. */
   private static void fio(Context c, Canvas k, Cena q, float ini, float nov, float fim, float w, float topo, float bar, float esp) {
+    if (q.quente) { linha(k, ini, nov, w, topo, bar, TERRA, esp); linha(k, nov, fim, w, topo, bar, cinza(c), esp); return; }
     boolean meu = q.rola == q.meio; float de = q.rola == null ? nov : meu ? w * (q.ant == null ? 0 : .5f) : ini; if (q.rola != null && !meu && q.ant != null && q.ant != q.rola && q.ant.em < q.rola.em) de = w * .3f; de = Math.min(de, nov);
     if (de > ini) linha(k, ini, de, w, topo, bar, LIMA, esp); if (nov > de) linha(k, de, nov, w, topo, bar, ROXO, esp); linha(k, nov, fim, w, topo, bar, cinza(c), esp);
   }
@@ -64,7 +65,7 @@ final class Desenho {
     Paint p = new Paint(Paint.ANTI_ALIAS_FLAG); p.setTextAlign(Paint.Align.CENTER); p.setTextSize(12.5f * K); p.setTypeface(Typeface.create("sans-serif", Typeface.BOLD)); p.setColor(escuro(c) ? 0xFFC9C9CF : 0xFF55565C);
     if (q.ant != null) { boolean fez = "ok".equals(q.ant.s); foto(k, xa, y(xa, w, topo, bar), 48 * K, 38 * K, q.ant.e, null, q.ant.c, fez || q.ant == q.rola ? 1 : .62f, -4, false); k.drawText(fez && !q.ant.per() ? "fiz" : q.ant.h, xa, y(xa, w, topo, bar) + 66 * K, p); }
     if (q.prox != null) { foto(k, xp, y(xp, w, topo, bar), 48 * K, 38 * K, q.prox.e, null, APAGADA, .62f, 4, false); k.drawText(q.prox.h, xp, y(xp, w, topo, bar) + 66 * K, p); }
-    foto(k, meio, y(meio, w, topo, bar), 108 * K, 76 * K, q.meio.e, q.meio.n, q.meio.c, 1, -1.5f, true); novelo(c, k, nov, y(nov, w, topo, bar), 13 * K, q.rola != null);
+    foto(k, meio, y(meio, w, topo, bar), 108 * K, 76 * K, q.meio.e, q.meio.n, q.meio.c, 1, -1.5f, true); novelo(c, k, nov, y(nov, w, topo, bar), 13 * K, q.tom());
     return b;
   }
 
@@ -72,15 +73,15 @@ final class Desenho {
   static Bitmap fechado(Context c, Cena q) {
     float w = 132 * K, h = 48 * K, topo = 4 * K, bar = 5 * K, x = w * .34f, nov = w * .62f, xp = w * .86f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
     fio(c, k, q, 2 * K, nov, w - 2 * K, w, topo, bar, 3.4f * K);
-    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 28 * K, 21 * K, q.prox.e, null, APAGADA, .62f, 4, false); foto(k, x, y(x, w, topo, bar), 38 * K, 28 * K, q.meio.e, null, q.meio.c, 1, -3, false); novelo(c, k, nov, y(nov, w, topo, bar), 8 * K, q.rola != null);
+    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 28 * K, 21 * K, q.prox.e, null, APAGADA, .62f, 4, false); foto(k, x, y(x, w, topo, bar), 38 * K, 28 * K, q.meio.e, null, q.meio.c, 1, -3, false); novelo(c, k, nov, y(nov, w, topo, bar), 8 * K, q.tom());
     return b;
   }
 
   /** O fio no lugar da foto do canto (16:9 é o máximo que o Android deixa): é o que dá pra desenhar sem perder o lugar no topo. A que ainda não chegou fica apagada, com o novelo antes dela. */
   static Bitmap canto(Context c, Cena q) {
-    float e = K * 1.5f, w = 85.3f * e, h = 48 * e, topo = 3.2f * e, bar = 5.5f * e, x = w * (q.veio ? .33f : .44f), nov = w * (q.veio ? .665f : .1f), xp = w * .86f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
+    float e = K * 1.5f, w = 85.3f * e, h = 48 * e, topo = 3.2f * e, bar = 5.5f * e, x = w * (q.veio ? .33f : .44f), nov = w * (q.veio ? .665f : q.quente ? .2f - .1f * Math.min(1, q.min() / 20f) : .1f), xp = w * .86f; Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b);
     fio(c, k, q, 0, nov, w, w, topo, bar, 3.6f * e);
-    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 22 * e, 17 * e, q.prox.e, null, APAGADA, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 28 * e, q.meio.e, null, q.veio ? q.meio.c : APAGADA, q.veio ? 1 : .8f, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 7 * e, q.rola != null);
+    if (q.prox != null) foto(k, xp, y(xp, w, topo, bar), 22 * e, 17 * e, q.prox.e, null, APAGADA, .62f, 5, false); foto(k, x, y(x, w, topo, bar), 36 * e, 28 * e, q.meio.e, null, q.veio || q.quente ? q.meio.c : APAGADA, q.veio || q.quente ? 1 : .8f, -2.5f, false); novelo(c, k, nov, y(nov, w, topo, bar), 7 * e, q.tom());
     return b;
   }
 

@@ -42,11 +42,28 @@ final class Plano {
       case "fiz": case "fechei": x.s = "ok"; break;
       case "comecei": x.s = "rolando"; break;
       case "saiu": x.saiu = true; break;
-      case "mais10": x.ate = Math.max(x.ate, ate + (x.ate - x.em)); x.em = ate; break;
+      case "mais10": x.ate = Math.max(x.ate, ate + (x.ate - x.em)); x.em = ate; if (x.q > 0 && !x.per()) { x.sai = ate; x.q = ate - 20 * MIN; } break;
       case "mais30": x.ate = ate; break;
+      case "soComeco": case "sigo": x.at = true; break;
+      case "paro": case "hojeNao": x.s = "deixado"; break;
       default: }
-    if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
+    if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); segue(n, q); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
   }
+
+  /** O próximo aviso muda conforme a resposta: depois de dois +10 vem o "só começar" (d2); depois dele, "segue?" (seg). Quem escreveu tudo isso foi a tela. */
+  private static void segue(JSONObject n, String q) throws JSONException {
+    JSONObject v = null; if ("mais10".equals(q)) { int k = n.optInt("ad") + 1; n.put("ad", k); if (k >= 2) v = n.optJSONObject("d2"); } else if (n.optJSONObject("seg") != null) v = n.optJSONObject("seg").optJSONObject(q); if (v == null) return;
+    n.remove("d2"); n.remove("seg"); for (String k : new String[] {"t", "tx", "bts", "seg"}) if (v.has(k)) n.put(k, v.get(k));
+  }
+
+  /** Anota aí: o que tu escreveu na notificação vai pra fila, e a tela põe no cesto. Por um minuto o topo diz que guardou. */
+  static synchronized void anota(Context c, String txt) {
+    txt = txt.replaceAll("\\s+", " ").trim(); if (txt.length() > 120) txt = txt.substring(0, 120); long agora = System.currentTimeMillis(), n = Math.max(agora, guarda(c).getLong("n", 0) + 1);
+    if (!txt.isEmpty()) { JSONArray f = lista(guarda(c).getString("fila", "[]")); try { f.put(new JSONObject().put("n", n).put("a", "anota").put("p", "").put("d", "").put("em", agora).put("tx", txt)); } catch (JSONException e) { return; }
+      guarda(c).edit().putString("fila", f.toString()).putLong("n", n).putString("anotou", txt).putLong("anotouAte", agora + MIN).commit(); }
+    muda(c, false);
+  }
+  static String anotou(Context c) { return guarda(c).getLong("anotouAte", 0) > System.currentTimeMillis() ? guarda(c).getString("anotou", "") : ""; }
 
   /** Só respira: enquanto vale, o topo é a rede. A tela manda pronta a lista do que muda (frase, balanço, céu); aqui só se escolhe o pedaço desta hora. Nulo: não tem rede agora. */
   JSONObject deitado(long t) {
@@ -66,6 +83,10 @@ final class Plano {
       case "bora": return new String[] { "Bora: {N}", "sai às {h}, o fio vai contigo{dep}" };
       case "rola": return new String[] { "{N}", "fio roxo até {ate}{dep}" };
       case "ultima": return new String[] { "", "última foto de hoje. depois é só enrolar o fio" };
+      case "quente": return new String[] { "{N}", "{m} min pra sair{dep}" };
+      case "firme": return new String[] { "{N}", "{m} min pra começar{dep}" };
+      case "anota": return new String[] { "Anota aí", "o que não dá pra esquecer?" };
+      case "guardou": return new String[] { "no cesto: {N}", "guardado no cesto" };
       case "dep": return new String[] { "", ". depois, {n} às {h}" };
       default: return new String[] { "", ". depois, {n}" };
     }
@@ -83,7 +104,7 @@ final class Plano {
   static synchronized void responde(Context c, String acao, JSONObject av, String p, String d) {
     long agora = System.currentTimeMillis(), n = Math.max(agora, guarda(c).getLong("n", 0) + 1); JSONObject r = new JSONObject();
     try { r.put("n", n).put("a", acao).put("p", p).put("d", d).put("em", agora); if (av != null && av.has("tid")) r.put("tid", av.optString("tid"));
-      if ("mais10".equals(acao) || "maisTempo".equals(acao)) r.put("ate", agora + 10 * MIN); if ("mais30".equals(acao)) r.put("ate", agora + 30 * MIN); if (r.has("ate") && av != null) r.put("av", av); } catch (JSONException e) { return; }
+      if ("mais10".equals(acao) || "maisTempo".equals(acao)) r.put("ate", agora + 10 * MIN); if ("mais30".equals(acao)) r.put("ate", agora + 30 * MIN); JSONObject g = av == null || av.optJSONObject("seg") == null ? null : av.optJSONObject("seg").optJSONObject(acao); if (g != null && !r.has("ate")) r.put("ate", agora + Math.round(g.optDouble("min", 5) * MIN)); if (r.has("ate") && av != null) r.put("av", av); } catch (JSONException e) { return; }
     JSONArray f = lista(guarda(c).getString("fila", "[]")); f.put(r); guarda(c).edit().putString("fila", f.toString()).putLong("n", n).commit(); muda(c, false);
   }
   static void muda(Context c, boolean daTela) { Plano p = le(c); p.marca(c); Aviso.limpa(c, p, daTela); Aviso.topo(c, p); }
@@ -107,12 +128,13 @@ final class Plano {
     for (int i = 0; i < ALARMES; i++) { PendingIntent pi = pi(c, "toca", "alarme/" + i, null); if (i >= l.size()) { am.cancel(pi); continue; } long em = l.get(i).optLong("em");
       if (l.get(i).optBoolean("fogo") && certa) am.setAlarmClock(new AlarmManager.AlarmClockInfo(em, abre(c, "")), pi); // panela no fogo: o jeito mais forte que o Android tem
       else if (certa) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, em, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, em, pi); }
-    long m = proxima(agora); PendingIntent pv = pi(c, "vira", "vira", null); if (m > 0) am.set(AlarmManager.RTC, m, pv); else am.cancel(pv); // o fio do topo anda sem acordar o celular
+    long m = proxima(agora); PendingIntent pv = pi(c, "vira", "vira", null); long z = guarda(c).getLong("anotouAte", 0); if (z > agora && z < m) m = z; boolean quente = false; for (Foto x : fotos) quente |= x.quente(agora) || x.q > agora && x.q == m; if (m > 0 && quente && certa) am.setExact(AlarmManager.RTC, m, pv); /* os minutos que faltam: na hora certa, mas sem acordar o celular */ else if (m > 0) am.set(AlarmManager.RTC, m, pv); else am.cancel(pv); // o fio do topo anda sem acordar o celular
   }
   /** Quando o fio do topo muda de foto: a próxima que chega, a que passa da hora, ou o dia que vira. */
   private long proxima(long agora) {
     long m = 0; for (Foto x : fotos) for (long k : new long[] {x.em, x.ate}) if (k > agora && (m == 0 || k < m)) m = k;
     for (Foto x : fotos) if ("rolando".equals(x.s) && x.ate - 5 * MIN > agora && (m == 0 || x.ate - 5 * MIN < m)) m = x.ate - 5 * MIN; // a hora do Fechei
+    for (Foto x : fotos) { if (x.quente(agora)) { long k = x.sai > agora ? x.sai - (x.sai - agora - 1) / MIN * MIN : x.fimQuente(); if (k <= agora) k = agora + MIN; if (m == 0 || k < m) m = k; } else if (x.q > agora && !x.respondida() && (m == 0 || x.q < m)) m = x.q; } // esquenta, e conta os minutos
     if (rede != null) { JSONArray l = rede.optJSONArray("l"); for (int i = 0; l != null && i <= l.length(); i++) { long k = i == l.length() ? rede.optLong("ate") : l.optJSONObject(i) == null ? 0 : l.optJSONObject(i).optLong("em"); if (k > agora && (m == 0 || k < m)) m = k; } }
     Calendar q = Calendar.getInstance(); q.setTimeInMillis(agora - VIRA); q.set(Calendar.HOUR_OF_DAY, 0); q.set(Calendar.MINUTE, 0); q.set(Calendar.SECOND, 1); q.set(Calendar.MILLISECOND, 0); q.add(Calendar.DAY_OF_MONTH, 1); long vira = q.getTimeInMillis() + VIRA; return m == 0 || vira < m ? vira : m;
   }

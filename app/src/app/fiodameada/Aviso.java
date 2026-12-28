@@ -83,22 +83,29 @@ final class Aviso {
   /** O fio no topo. A barra do Android não curva, então ela não entra: o nosso fio vai desenhado no canto. */
   static void topo(Context c, Plano p) {
     NotificationManager nm = c.getSystemService(NotificationManager.class); varre(nm); long t = System.currentTimeMillis(); boolean pode = p.topo && pode(c); Cena q = pode ? Cena.agora(p, t) : null; JSONObject r = pode ? p.deitado(t) : null;
-    if (r != null && (q == null || !q.veio || q.meio == q.rola && !("fechei".equals(q.meio.botao) && t >= q.meio.ate - 5 * Plano.MIN))) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
-    Foto m = q.meio; boolean rola = m == q.rola; String chave = m.p + "|" + m.d + "|" + (q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
-    canais(c); String[] fala = q.fala(p);
-    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(rola || q.rola != null ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(fala[1]).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+    if (r != null && (q == null || !q.quente && (!q.veio || q.meio == q.rola && !("fechei".equals(q.meio.botao) && t >= q.meio.ate - 5 * Plano.MIN)))) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
+    Foto m = q.meio; boolean rola = m == q.rola; String chave = m.p + "|" + m.d + "|" + (q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
+    canais(c); String[] fala = q.fala(p); String nota = anotou(c, p);
+    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? fala[1] : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
-    if (!m.botao.isEmpty() && (rola ? t >= m.ate - 5 * Plano.MIN && "fechei".equals(m.botao) : q.veio)) { JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (org.json.JSONException e) { return; } n.addAction(new Notification.Action.Builder(null, m.botaoTxt, Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + m.botao, a)).build()); } // foto que ainda não chegou não tem botão: não dá pra marcar sem querer
-    if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
+    boolean sai = q.quente && !m.botaoQ.isEmpty(); String bt = sai ? m.botaoQ : m.botao, btTxt = sai ? m.botaoQTxt : m.botaoTxt; if (!bt.isEmpty() && (sai || rola ? t >= m.ate - 5 * Plano.MIN && "fechei".equals(m.botao) : q.veio || q.quente && t >= m.em)) { JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (org.json.JSONException e) { return; } n.addAction(new Notification.Action.Builder(null, btTxt, Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + bt, a)).build()); } // foto que ainda não chegou não tem botão: não dá pra marcar sem querer
+    n.addAction(anota(c, p));
+    if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(q.quente && q.min() > 0 ? q.min() + " min" : m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
     nm.notify(TOPO, n.build());
   }
   /** Só respira: a rede no topo, com o novelo dentro. Sem som e sem botão, que ela não pede nada. Ninguém acorda o celular pra trocar a frase: ela troca quando ele já tá acordado. */
   private static void rede(Context c, Plano p, JSONObject r, NotificationManager nm) {
     JSONObject o = p.rede(); String chave = "rede|" + o.optLong("ate"); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; canais(c); boolean roxo = o.optBoolean("roxo");
-    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(roxo ? Desenho.ROXO : Desenho.LIMA).setContentTitle(r.optString("ti")).setContentText(o.optString("tx")).setLargeIcon(Icon.createWithBitmap(Desenho.rede(c, r, roxo))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
-        .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, "")).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
+    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(roxo ? Desenho.ROXO : Desenho.LIMA).setContentTitle(r.optString("ti")).setContentText(anotou(c, p).isEmpty() ? o.optString("tx") : anotou(c, p)).setLargeIcon(Icon.createWithBitmap(Desenho.rede(c, r, roxo))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+        .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, "")).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null)).addAction(anota(c, p));
     if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(o.optString("ch", "respira")); }
     nm.notify(TOPO, n.build());
   }
+  /** Anota aí: um campo na própria notificação. Lembrou de algo no meio de outra coisa, escreve ali e cai no cesto. */
+  private static Notification.Action anota(Context c, Plano p) {
+    String[] f = p.frase("anota"); android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(c, 0, new android.content.Intent(c, Toca.class).setAction("anota").setData(android.net.Uri.fromParts("fio", "anota", null)), android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0)); // o texto digitado vem dentro dele: por isso pode mudar
+    return new Notification.Action.Builder(null, f[0], pi).addRemoteInput(new android.app.RemoteInput.Builder("anota").setLabel(f[1]).build()).setAllowGeneratedReplies(false).build();
+  }
+  private static String anotou(Context c, Plano p) { String x = Plano.anotou(c); return x.isEmpty() ? "" : p.priv ? p.frase("guardou")[1] : p.frase("guardou")[0].replace("{N}", x); }
   static void sumiu(Context c, String chave) { Plano.guarda(c).edit().putString("topoFora", chave).commit(); }
 }
