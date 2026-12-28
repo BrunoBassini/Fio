@@ -56,7 +56,7 @@ final class Plano {
     n.remove("d2"); n.remove("seg"); for (String k : new String[] {"t", "tx", "bts", "seg"}) if (v.has(k)) n.put(k, v.get(k));
   }
 
-  /** Anota aí: o que tu escreveu na notificação vai pra fila, e a tela põe no cesto. Por um minuto o topo diz que guardou. */
+  /** Anota aí: o que tu escreveu no bilhete vai pra fila, e a tela põe no cesto. Por um minuto o topo diz que guardou. */
   static synchronized void anota(Context c, String txt) {
     txt = txt.replaceAll("\\s+", " ").trim(); if (txt.length() > 120) txt = txt.substring(0, 120); long agora = System.currentTimeMillis(), n = Math.max(agora, guarda(c).getLong("n", 0) + 1);
     if (!txt.isEmpty()) { JSONArray f = lista(guarda(c).getString("fila", "[]")); try { f.put(new JSONObject().put("n", n).put("a", "anota").put("p", "").put("d", "").put("em", agora).put("tx", txt)); } catch (JSONException e) { return; }

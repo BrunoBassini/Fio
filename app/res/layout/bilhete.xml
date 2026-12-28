@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<FrameLayout xmlns:android="http://schemas.android.com/apk/res/android" android:id="@+id/fora" android:layout_width="match_parent" android:layout_height="match_parent" android:clipChildren="false">
+  <FrameLayout android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_gravity="bottom" android:layout_margin="14dp" android:clipChildren="false">
+    <LinearLayout android:id="@+id/papel" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="12dp" android:orientation="vertical" android:background="@drawable/papel" android:elevation="8dp" android:clickable="true" android:padding="18dp">
+      <TextView android:id="@+id/titulo" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:textColor="#6B675E" android:textSize="13sp" android:textStyle="bold"/>
+      <EditText android:id="@+id/escreve" android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="6dp" android:minHeight="52dp" android:background="@null" android:textColor="#1A1B1F" android:textColorHint="#77736A" android:textSize="20sp" android:inputType="textCapSentences|textAutoCorrect" android:maxLength="120" android:imeOptions="actionDone|flagNoFullscreen"/>
+      <Button android:id="@+id/guarda" android:layout_width="match_parent" android:layout_height="52dp" android:layout_marginTop="10dp" android:background="@drawable/limao" android:stateListAnimator="@null" android:textColor="#111215" android:textSize="16sp" android:textStyle="bold" android:textAllCaps="false" android:text="No cesto"/>
+    </LinearLayout>
+    <View android:layout_width="13dp" android:layout_height="28dp" android:layout_gravity="top|center_horizontal" android:background="@drawable/prendedor" android:elevation="9dp"/>
+  </FrameLayout>
+</FrameLayout>

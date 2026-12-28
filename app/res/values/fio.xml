@@ -5,4 +5,14 @@
     <item name="android:windowBackground">@color/fundo</item>
     <item name="android:colorAccent">#C7F249</item>
   </style>
+  <style name="Bilhete" parent="android:Theme.Material.Light.NoActionBar">
+    <item name="android:windowIsTranslucent">true</item>
+    <item name="android:windowBackground">@android:color/transparent</item>
+    <item name="android:backgroundDimEnabled">true</item>
+    <item name="android:backgroundDimAmount">0.6</item>
+    <item name="android:statusBarColor">@android:color/transparent</item>
+    <item name="android:navigationBarColor">@android:color/transparent</item>
+    <item name="android:windowAnimationStyle">@android:style/Animation.Dialog</item>
+    <item name="android:colorAccent">#5E7A10</item>
+  </style>
 </resources>

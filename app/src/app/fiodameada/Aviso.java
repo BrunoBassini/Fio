@@ -88,7 +88,7 @@ final class Aviso {
     canais(c); String[] fala = q.fala(p); String nota = anotou(c, p);
     Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? fala[1] : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
-    boolean sai = q.quente && !m.botaoQ.isEmpty(); String bt = sai ? m.botaoQ : m.botao, btTxt = sai ? m.botaoQTxt : m.botaoTxt; if (!bt.isEmpty() && (sai || rola ? t >= m.ate - 5 * Plano.MIN && "fechei".equals(m.botao) : q.veio || q.quente && t >= m.em)) { JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (org.json.JSONException e) { return; } n.addAction(new Notification.Action.Builder(null, btTxt, Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + bt, a)).build()); } // foto que ainda não chegou não tem botão: não dá pra marcar sem querer
+    boolean sai = q.quente && !m.botaoQ.isEmpty(); String bt = sai ? m.botaoQ : m.botao, btTxt = sai ? m.botaoQTxt : m.botaoTxt; if (!bt.isEmpty() && (sai ? t >= m.em : rola ? t >= m.ate - 5 * Plano.MIN && "fechei".equals(m.botao) : q.veio)) { JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (org.json.JSONException e) { return; } n.addAction(new Notification.Action.Builder(null, btTxt, Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + bt, a)).build()); } // foto que ainda não chegou não tem botão: não dá pra marcar sem querer
     n.addAction(anota(c, p));
     if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(q.quente && q.min() > 0 ? q.min() + " min" : m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
     nm.notify(TOPO, n.build());
@@ -101,10 +101,9 @@ final class Aviso {
     if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(o.optString("ch", "respira")); }
     nm.notify(TOPO, n.build());
   }
-  /** Anota aí: um campo na própria notificação. Lembrou de algo no meio de outra coisa, escreve ali e cai no cesto. */
+  /** Anota aí: lembrou de algo no meio de outra coisa, toca, escreve no bilhete e cai no cesto. */
   private static Notification.Action anota(Context c, Plano p) {
-    String[] f = p.frase("anota"); android.app.PendingIntent pi = android.app.PendingIntent.getBroadcast(c, 0, new android.content.Intent(c, Toca.class).setAction("anota").setData(android.net.Uri.fromParts("fio", "anota", null)), android.app.PendingIntent.FLAG_UPDATE_CURRENT | (Build.VERSION.SDK_INT >= 31 ? android.app.PendingIntent.FLAG_MUTABLE : 0)); // o texto digitado vem dentro dele: por isso pode mudar
-    return new Notification.Action.Builder(null, f[0], pi).addRemoteInput(new android.app.RemoteInput.Builder("anota").setLabel(f[1]).build()).setAllowGeneratedReplies(false).build();
+    return new Notification.Action.Builder(null, p.frase("anota")[0], android.app.PendingIntent.getActivity(c, 0, new android.content.Intent(c, Bilhete.class).setAction("anota").addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK), android.app.PendingIntent.FLAG_UPDATE_CURRENT | android.app.PendingIntent.FLAG_IMMUTABLE)).build();
   }
   private static String anotou(Context c, Plano p) { String x = Plano.anotou(c); return x.isEmpty() ? "" : p.priv ? p.frase("guardou")[1] : p.frase("guardou")[0].replace("{N}", x); }
   static void sumiu(Context c, String chave) { Plano.guarda(c).edit().putString("topoFora", chave).commit(); }
