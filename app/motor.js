@@ -414,6 +414,8 @@
   function fimDoBloco(b, base) { return base + hm(b.ate) * MIN; }
   const blocoNome = (ms) => ({ 'Manhã': 'Rotina da manhã', 'Tarde': 'Rotina da tarde', 'Noite': 'Rotina da noite' })[blocoDe(ms)];
   const passoDeVerdade = (x) => !!x && !/^começa pelo mais fácil$/i.test(String(x).trim()); // o texto que o app punha sozinho não conta como primeiro passo
+  // Reuniões da agenda do celular (126). Só passam por aqui: não entram nos eventos nem na config, então não vão pra cópia. Quem manda nelas é o celular.
+  let REUN = []; const reunioes = (l) => { if (l) REUN = l; return REUN; };
   function passosDoDia(eventos, agora, opts) {
     opts = opts || {};
     const base = inicioDoDia(agora), d = diaSemana(agora), k = chaveDia(agora), ex = excecoes(eventos, agora);
@@ -512,6 +514,8 @@
         face: 'etapa', selo: a.nome, quando: { jeito: 'relativa', ancora: a.id, min: -antes }, porqueAgora: antes + ' min antes de sair pra ' + a.curto + '.', porque: 'Conferido agora, nada de voltar correndo.', passo: 'abre o kit' });
     });
 
+    REUN.filter((r) => inicioDoDia(r.em) === base && !areaPausada(r.area, agora)).forEach((r) => lista.push({ id: r.id, titulo: r.n, area: r.area, ms: r.em, dur: Math.max(5, Math.round((r.ate - r.em) / MIN)), avulso: true, reuniao: r, firme: true, origem: 'reuniao', face: 'avulsa', selo: 'da agenda',
+      quando: { jeito: 'fixa', hora: hTxt(r.em).replace('h', ':') }, porqueAgora: 'Veio da agenda do celular: ' + hTxt(r.em) + '.', porque: '', passo: '' }));
     // capturas: com dia aparecem no dia (e no seguinte, se ficou); com prazo ("até…") aparecem 2 dias antes; sem prazo viram missão no dia livre; puxadas no tempo livre entram agora
     const esc = escolhidasFds(eventos, agora);
     let nFds = 0;
@@ -541,9 +545,10 @@
     const parados = ciclosParados(eventos);
     lista = lista.filter((p) => { const el = eloDe(p.id); return !(el && el.raiz && parados.has(el.raiz)); });
     if (nivel === 'baixa') {
+      // (reunião fica: não é a pessoa que escolhe)
       // Fio curto: a pessoa escolheu o que segura hoje (fica). Compromisso, o que já foi feito e o que ela anotou depois de escolher continuam. Sem escolha (jeito antigo): só o essencial.
       const evE = hoje.filter((e) => e.t === 'energia.definida').pop(), fica = evE && Array.isArray(evE.fica) ? new Set(evE.fica) : null, jaFeito = new Set(hoje.filter((e) => e.t === 'passo.feito').map((e) => e.pid));
-      const segue = (p) => p.origem === 'regra' || (fica ? fica.has(p.id) || p.origem === 'ancora' || p.origem === 'saida' || jaFeito.has(p.id) || (p.criadaEm || 0) > evE.em || p.ms + ((p.dur || 15) + 30) * MIN <= evE.em : p.essencial);
+      const segue = (p) => p.origem === 'regra' || p.origem === 'reuniao' || (fica ? fica.has(p.id) || p.origem === 'ancora' || p.origem === 'saida' || jaFeito.has(p.id) || (p.criadaEm || 0) > evE.em || p.ms + ((p.dur || 15) + 30) * MIN <= evE.em : p.essencial);
       lista.filter((p) => !segue(p)).forEach((p) => fora.push({ id: p.id, titulo: p.titulo, motivo: 'hibernado', para: null }));
       lista = lista.filter(segue).map((p) => Object.assign({}, p, fica ? {} : { micro: true }, { porqueAgora: 'Fio curto: hoje só o que tu escolheu segurar.' }));
     }
@@ -563,8 +568,8 @@
       const l = (CFG.lembretes || []).find((x) => 'lem-' + x.id === p.id && x.vou && x.vouModo === 'periodo' && x.hora); return l ? ms + (l.dur || 60) * MIN : null; };
     return lista.map((p) => {
       const ad = (adiados[p.id] || []).filter((e) => !(p.origem === 'ancora' && e.t === 'passo.puxado')), ult = ad[ad.length - 1], ms = ult ? (ult.t === 'passo.puxado' ? ult.ate || ult.em : ult.ate) : p.ms; // início e fim têm hora marcada: começar não muda a hora deles
-      let fim = p.avulso || parou[p.id] ? base + DIA : ms + (p.dur + 30) * MIN; // janela: passou dela, some em silêncio (pausado fica até o fim do dia)
-      const no = saidas.find((x) => x >= ms && x - ms <= 3 * HORA); if (no && no > fim) fim = no; // conta do fio vive até o nó (a hora de sair)
+      let fim = p.reuniao ? p.reuniao.ate : p.avulso || parou[p.id] ? base + DIA : ms + (p.dur + 30) * MIN; // janela: passou dela, some em silêncio (pausado fica até o fim do dia)
+      const no = saidas.find((x) => x >= ms && x - ms <= 3 * HORA); if (no && no > fim && !p.reuniao) fim = no; // conta do fio vive até o nó (a hora de sair)
       const fimT = fimDoToque(p, ms), esperando = fimT !== null && agora > ms + 30 * MIN && agora < fimT; if (fimT !== null) fim = fimT;
       const soB = ex.passo[p.id] && ex.passo[p.id].bloco, bq = blocoDoItem(Object.assign({}, p, { ms }, soB ? { bloco: soB } : {})); // mover pra outro bloco só hoje
       const dono = String(p.id).endsWith('-kit') && p.rel ? p.rel.a : null; // a Hora de sair é parte da tarefa de ida
@@ -910,7 +915,7 @@
     const out = [];
     for (let i = 0; i < 7; i++) {
       const dia = inicioDoDia(agora) + i * DIA + 12 * HORA, modelo = modeloDe(eventos, dia);
-      const ps = passosDoDia(eventos, dia).filter((p) => p.estado !== 'deixado' && p.estado !== 'feito' || i === 0);
+      const ps = passosDoDia(eventos, dia).filter((p) => !p.reuniao && (p.estado !== 'deixado' && p.estado !== 'feito' || i === 0));
       const comp = ancorasDoDia(dia, true, eventos).filter((a) => a.tipo === 'compromisso').reduce((s, a) => s + a.dur, 0);
       const min = ps.reduce((s, p) => s + p.dur, 0) + comp, cap = CFG.capacidade[modelo] || 240, pct = min / cap;
       const avulsos = ps.filter((p) => p.captura && p.estado === 'pendente').sort((a, b) => b.dur - a.dur);
@@ -1011,7 +1016,7 @@
     const ctx = { dia: chaveDia(agora), faixa: hh < 12 ? 'manha' : hh < 18 ? 'tarde' : 'noite', modelo: modeloDe(eventos, agora), energia: energia(eventos, agora) };
     if (dados && dados.pid) {
       const p = passosDoDia(eventos, agora).find((x) => x.id === dados.pid);
-      if (p) Object.assign(ctx, { titulo: p.titulo, area: p.area, origem: p.origem || 'rotina', previsto: p.ms, durPrevista: p.dur, avulso: !!p.avulso,
+      if (p) Object.assign(ctx, { ...(p.reuniao ? {} : { titulo: p.titulo }), area: p.area, origem: p.origem || 'rotina', previsto: p.ms, durPrevista: p.dur, avulso: !!p.avulso,
         peso: p.area === 'projetos' || p.dur >= 25 ? 'pesada' : 'leve', atrasoMin: Math.round((agora - p.ms) / MIN), adiamentoN: p.adiamentos || 0, treino: temEtiqueta(p, 'treino'), casa: temEtiqueta(p, 'casa') });
     }
     if (t && t.indexOf('baseado.') === 0) ctx.treinoNoDia = doDia(eventos, agora).some((e) => e.t === 'passo.feito' && CFG.passos.some((p) => p.id === e.pid && temEtiqueta(p, 'treino')));
@@ -1268,7 +1273,7 @@
     return novos;
   }
 
-  const api = { ultimoUso, reparos, registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
+  const api = { reunioes, ultimoUso, reparos, registroAcertado, feriado, proxFeriado, pascoa, folgaTira, saiNaFolga, abreDia, blocoDeAgora, trocaDoDia, recolhida, periodos, diasDePeriodo, ancoraNoDia, areaPausada, ativas, quadroDoAgora, fioDoBloco, blocoDaHora, fioDaAncora, lembretesDoDia, noHorizonte, adiante, semanaDe, TEMPLATES, KITS_PADRAO, kitDoEvento, foraDoDia, proximoDiaQueCabe, vidaDe, efeitosDoFeito, eloDe, metasDoPasso, temEtiqueta, itensDoDia, cartaoDoPasso, cartaoDoEvento, cartaoDaAncora, blocoDe, resumoDoDia, registrosRecentes, modeloDe, contexto, MIN, HORA, DIA, NOME_MODELO, NOME_DIA, etapasPadrao, temposReais, tempoReal, aindaImporta, porta, padrao, config, hm, inicioDoDia, inicioSemana, chaveDia, diaSemana, fmtHora, evento, energia, energiaPrevista, previaAmanha,
     diaDe, ancorasDoDia, excecoes, notasDoDia, passosDoDia, proximaAncora, opcaoAdiar, agoraEProximo, timers, kit, baseados, capturas, lerCaptura, lerTexto, noRadar, recomeco, modoManha, emDescanso,
     nomesDaCasa, registrosUltimo, horizonte, projetos, missoes, carga, estatisticas, revisao, widget, resumoTerapia, rodarRegras };
   // Porta de entrada: cada função que recebe eventos passa a enxergar só os válidos (índice = posição do argumento).
