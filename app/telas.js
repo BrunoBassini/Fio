@@ -306,6 +306,7 @@ function sugestao(t) {
 function passivo(t, dados) { const em = agora(); S.eventos.push(M.evento(t, em, Object.assign({ passivo: true }, dados, { ctx: M.contexto(S.eventos, em, t, dados) }))); salvar(); }
 // Primeira vez que um passo sobe pro agora no dia: separa "demorou a começar" de "demorou a fazer".
 function marcarExibido(p, t) {
+  if (p.reuniao) return;
   if (!V.exibidos) V.exibidos = new Set(S.eventos.filter((e) => e.t === 'passo.exibido').map((e) => e.pid + '|' + M.chaveDia(e.em)));
   const k = p.id + '|' + M.chaveDia(t); if (V.exibidos.has(k)) return;
   V.exibidos.add(k); passivo('passo.exibido', { pid: p.id });
@@ -793,6 +794,7 @@ function vHoje() {
   let vaoAte = null; // hora vaga: o próximo do vão é o próprio "depois"
   // A hora vaga acaba na hora de SAIR (não na de chegar); 20 min antes da saída o vão vira o cartão dela, em reta final.
   const saiDe = (p) => p.ms - (((p.fixo && p.fixo.desloc) || (p.idaVolta && p.idaVolta.desloc) || 0) * MIN), naReta = (p) => !!p && (p.ms - saiDe(p) > 0 || p.firme && p.ms > t && temHoraDela(p)) && t >= saiDe(p) - 20 * MIN;
+  const quenteP = v.agora && !M.ativas(S.eventos, t).some((x) => !x.pausada) ? todosHoje.find((p) => p.firme && p.estado === 'pendente' && !p.fixo && !p.idaVolta && naReta(p)) || null : null;
   const primeira = !vendo && !v.agora && !V.fioBloco && depois && !paradas.some((x) => x.ms <= t) ? depois : null, cedo = primeira && !noite && !naReta(primeira) && (primeira.ms - t <= 2 * M.HORA || t < M.inicioDoDia(t) + M.hm(iniDia()) * MIN) ? primeira : null; // perto da primeira, ou ainda de madrugada
   const faseFim = (j) => !j.periodo || !j.comecou || t < j.fim - 5 * MIN ? null : t < j.fim + 30 * MIN ? 'fim' : fechaPergunta(j.id) ? 'pergunta' : null;
   const janV = !vendo && !doOutro && !V.fioBloco ? janelasDoDia(t).find((j) => j.comToque && (j.ativa || faseFim(j))) || null : null; // dentro do trabalho: a janela vira moldura do cartão
@@ -804,6 +806,7 @@ function vHoje() {
   else if (V.fioBloco) h += `<section class="bloco"><span class="nv-rotulo">${esc(fb.bloco.nome)}</span><h2 class="t-titulo u-mt-1 u-mr-0 u-mb-2 u-ml-0">Nada marcado neste bloco</h2><p class="t-corpo muted u-m-0">As setas levam pros outros blocos.</p></section>`;
   else if (camP) h += vCartao(camP, t, { deck, agoraId: camP.id });
   else if (saiP) { marcarExibido(saiP, t); h += vCartao(saiP, t, { saida: true, proxima: true, deck, agoraId: v.agora && v.agora.id, kitsSai: saiPt.passo && saiPt.passo.id !== saiP.id && !String(saiPt.passo.id).endsWith('-kit') ? saiPt.passo.kits || [saiPt.passo.kit] : [] }); }
+  else if (quenteP) h += vCartao(quenteP, t, { proxima: true, deck, agoraId: v.agora && v.agora.id }); // o que não pode esperar vem pra frente, igual no topo do celular
   else if (v.agora) { const ida = String(v.agora.id).endsWith('-kit') && v.agora.rel ? todosHoje.find((p) => p.id === v.agora.rel.a && p.estado === 'pendente') : null; marcarExibido(v.agora, t); h += vCartao(ida || v.agora, t, { deck, saida: !!ida }); }
   else if (fimDaVez) h += vCartaoFim(fimDaVez, t, { deck }); // chegou a hora de fechar: a foto do fim vem pra frente
   else if (janV) { // dentro da janela, sem tarefa marcada: o cartão é o vão (até a próxima ou o fim da janela)
@@ -928,7 +931,7 @@ function vrParadas(t, agId) {
   const fins = ls.filter((l) => l.periodoFim && pers.has(l.pai) && !pers.get(l.pai).deixado).map((l) => { const j = pers.get(l.pai), ms = j.fechadoEm || l.ms, pai = ls.find((x) => x.id === l.pai); // começa numa foto, fecha em outra: a do fim mora na hora de fechar (ou na hora em que fechou)
     return { id: l.id, k: 'fim', pai: l.pai, ms, fim: ms + 10 * MIN, titulo: pai ? pai.titulo : l.titulo, area: l.area, per: true, bl: M.blocoDaHora(ms).id, estado: j.fechadoEm || (!j.comToque && t >= j.fim) ? 'ok' : aberta(l.pai) && t >= j.fim ? 'agora' : 'vem' }; });
   return ls.filter((l) => !l.periodoFim).map((l) => ({ id: l.id, k: l.k, ms: l.ms, fim: fimPer.get(l.id) || l.ms + (l.dur || 10) * MIN, titulo: l.titulo, area: l.area, per: !!l.periodo, bl: (bls.find((b) => b.nome === l.bloco) || M.blocoDaHora(l.ms)).id,
-    motivo: l.motivo || '', por: l.por || '', estado: aberta(l.id) ? 'aberta' : l.feito || acabou(l.id) ? 'ok' : l.estado === 'deixado' ? 'deixado' : l.id === agId ? 'agora' : l.ms > t ? 'vem' : l.k === 'ancora' ? 'foi' : 'pulou' })).concat(fins).sort((a, b) => a.ms - b.ms || (a.k === 'fim' ? 1 : 0) - (b.k === 'fim' ? 1 : 0));
+    motivo: l.motivo || '', por: l.por || '', estado: aberta(l.id) ? 'aberta' : l.feito || acabou(l.id) ? 'ok' : l.estado === 'deixado' ? 'deixado' : l.id === agId ? 'agora' : l.ms > t ? 'vem' : l.k === 'ancora' || l.reu ? 'foi' : 'pulou' })).concat(fins).sort((a, b) => a.ms - b.ms || (a.k === 'fim' ? 1 : 0) - (b.k === 'fim' ? 1 : 0));
 }
 // "Hoje sem terapia": o que saiu do dia fica dito numa linha, sem virar foto. (O que é de outra pessoa não é teu: não aparece.)
 function vrSemHoje(fb, t) {
@@ -1021,7 +1024,7 @@ function avisoDaHora(t) {
 }
 function quemChegou(t, feitos, ativos) {
   const lim = (S.cfg.avisos && S.cfg.avisos.limite) || 8;
-  return M.passosDoDia(S.eventos, t).find((x) => x.estado === 'pendente' && !ativos.has(x.id) && !String(x.id).endsWith('-kit') && x.ms <= t && t - x.ms < 10 * MIN && !feitos.ids.includes(x.id) && (x.essencial || feitos.ids.length < lim)) || null;
+  return M.passosDoDia(S.eventos, t).find((x) => x.estado === 'pendente' && !ativos.has(x.id) && !String(x.id).endsWith('-kit') && x.ms <= t && t - x.ms < 10 * MIN && !feitos.ids.includes(x.id) && !x.reuniao && (x.essencial || feitos.ids.length < lim)) || null;
 }
 const marcarAvisado = (pid, feitos) => { feitos.ids.push(pid); try { mset('fio.avisados', JSON.stringify(feitos)); } catch (e) {} };
 // No Painel não abre janela: o cartão chega balançando. Se outra tarefa tá na frente, quem chega é a linha de baixo.
@@ -1141,7 +1144,7 @@ function vEnergia(en) {
 // O que dá pra escolher hoje (sem compromisso e sem o que já foi), e o palpite de quais 3 ficam
 function fioCurtoLista(t) {
   const ps = M.passosDoDia(S.eventos.filter((e) => !(e.t === 'energia.definida' && M.chaveDia(e.em) === M.chaveDia(t))), t).filter((p) => !String(p.id).endsWith('-kit') && p.estado === 'pendente');
-  const fixo = (p) => p.origem === 'ancora' || p.origem === 'saida', soltas = ps.filter((p) => !fixo(p));
+  const fixo = (p) => p.origem === 'ancora' || p.origem === 'saida' || p.origem === 'reuniao', soltas = ps.filter((p) => !fixo(p));
   const peso = (p) => (p.essencial ? 0 : /^É hoje|^Prazo: hoje|^Hoje às/.test(p.prazoTexto || '') ? 1 : /rem[eé]dio|almo[cç]|jant|caf[eé]|comer/i.test(p.titulo) ? 2 : 3);
   return { fixas: ps.filter(fixo), soltas, palpite: soltas.slice().sort((a, b) => peso(a) - peso(b) || a.ms - b.ms).filter((p) => peso(p) < 3).slice(0, 3).map((p) => p.id) };
 }
@@ -1169,7 +1172,7 @@ function vFioLongo() {
     <button class="nv-btn nv-btn-quieto u-w100" data-a="fioLongoFecha">hoje não, só aproveitar</button></div></div>`;
 }
 function cintoDaTarefa(p, t, o) {
-  if (o.vendo || o.naFolha || p.estado !== 'pendente' || String(p.id).endsWith('-kit')) return '';
+  if (o.vendo || o.naFolha || p.estado !== 'pendente' || p.reuniao || String(p.id).endsWith('-kit')) return '';
   const pid = esc(p.id), rodando = M.timers(S.eventos, t).filter((x) => x.pid === p.id && M.chaveDia(x.inicio) === M.chaveDia(t)), at = M.ativas(S.eventos, t).find((x) => x.pid === p.id);
   const comecou = M.validos(S.eventos).some((e) => e.t === 'passo.comecou' && e.pid === p.id && M.chaveDia(e.em) === M.chaveDia(t));
   const itens = [];
@@ -1204,7 +1207,7 @@ function vCartaoFim(x, t, o) {
 const ehCapId = (id) => String(id).startsWith('cap-'), fotoDia = (p) => (p.ms ? M.inicioDoDia(p.ms) : null);
 const foiPra = (ms) => { if (!ms) return 'foi pro cesto'; const n = Math.round((M.inicioDoDia(ms + 12 * 60 * MIN) - M.inicioDoDia(agora())) / DIA), d = new Date(ms); return 'foi pra ' + (n === 0 ? 'hoje' : n === 1 ? 'amanhã' : n > 1 && n < 7 ? DIA_CURTO[d.getDay()] : d.getDate() + '/' + String(d.getMonth() + 1).padStart(2, '0')); };
 // As palavras seguem o tempo: "não precisou" no que passou, "não precisa" no que vem.
-const respDe = (p) => { const vem = p.ms && p.ms > agora(); return p.motivo === 'mudou' ? foiPra(p.pra) : ({ naoPrecisa: vem ? 'não precisa' : 'não precisou', naoDeu: vem ? 'não vai dar' : 'não deu', naoTeve: vem ? 'não vai ter' : 'não teve', comecou: 'comecei' })[p.motivo] || 'hoje não'; };
+const respDe = (p) => { const vem = p.ms && p.ms > agora(); return p.motivo === 'mudou' ? foiPra(p.pra) : ({ naoPrecisa: vem ? 'não precisa' : 'não precisou', naoDeu: vem ? 'não vai dar' : 'não deu', naoTeve: vem ? 'não vai ter' : 'não teve', comecou: 'comecei', naoVou: vem ? 'não vou' : 'não fui' })[p.motivo] || 'hoje não'; };
 const porDe = (p) => (p.por === 'Alguém' ? 'outra pessoa' : p.por) + (p.ms && p.ms > agora() ? ' faz' : ' fez');
 const dizDe = (p) => p.estado === 'feito' ? (p.por ? porDe(p) : 'fiz') : p.estado === 'deixado' ? respDe(p) : '';
 const jeitoDe = (p) => p.estado === 'feito' ? (p.por ? 'outra' : 'fiz') : p.estado === 'deixado' ? p.motivo || 'nao' : '';
@@ -1227,7 +1230,7 @@ function poeNoDia(tipo, dados, p, em) { const d = fotoDia(p), h = M.inicioDoDia(
 function responde(p, r, o) {
   o = o || {}; const t = agora(), d = fotoDia(p), hoje = M.inicioDoDia(t), vem = p.ms && p.ms > t, pid = p.id, per = !!perDe(pid), velhas = respostasDe(pid, d === null ? hoje : d), copias = velhas.map((e) => e.cid).filter(Boolean), nome = semEmo(p.titulo);
   const txt = r === 'fiz' ? (per ? 'começou às ' + hFala(o.real || o.em || t) + '. anotado' : o.em && Math.abs(o.em - t) > 2 * MIN ? 'Fechou: às ' + hFala(horaDe(o)) + '.' : 'Fechou.') : r === 'outra' ? (vem ? 'Beleza: ' + quemFez(o.por) + ' faz.' : porOutro(p.titulo, o.por, t).replace(/ às \S+$/, '') + '. Tá em dia.')
-    : r === 'naoPrecisa' ? (vem || d === null ? 'Fechou: não precisa.' : 'Fechou: não precisou.') : r === 'naoTeve' ? (vem ? 'Beleza, não vai ter.' : 'Beleza, não teve.') : r === 'limpa' ? 'Voltou pro teu dia.'
+    : r === 'naoPrecisa' ? (vem || d === null ? 'Fechou: não precisa.' : 'Fechou: não precisou.') : r === 'naoTeve' ? (vem ? 'Beleza, não vai ter.' : 'Beleza, não teve.') : r === 'naoVou' ? 'Beleza, segue sem ela.' : r === 'limpa' ? 'Voltou pro teu dia.'
     : ({ pontas: 'Fechou. Amanhã ela tá no cesto, sem data.', volta: 'Fechou. Volta no próximo dia dela.', fica: 'Fechou. ' + nome + ' não deu.' })[praOndeVai(p)];
   agir(txt, 'Desfazer', () => {
     if (velhas.length) V.grupo.push(anular(velhas.map((e) => e.id))); // mudou a resposta: a nova entra no lugar da velha
@@ -1285,9 +1288,10 @@ function acoesDaFoto(p, t, o, x) {
       if (per) return etiquetas('o que rolou?', (x.perFe ? [['reabrir', `data-a="perReabre" data-p="${pid}"`]] : [['teve', vem ? Z('limpa') : A('fiz')]]).concat([['não teve', Z('naoTeve'), on('naoTeve')], ['não deu', Z('naoDeu'), on('naoDeu')]]), { pe: x.perFe ? [] : [['tirar a resposta', Z('limpa')]] });
       return etiquetas('o que rolou?', [['fiz', atras ? A('fiz') : Z('fiz'), on('fiz')], ['outra pessoa', A('quem'), on('outra')], [tPrec, Z('naoPrecisa'), on('naoPrecisa')], [tNao, Z('naoDeu'), on('naoDeu')]], { pe: [['tirar a resposta', Z('limpa')]] }); }
   }
-  if (respondida) return `<div class="links-feito"><button type="button" class="link" ${A('resposta')}>mudar a resposta</button>${ed ? `<button type="button" class="link" ${ed}>editar</button>` : ''}</div>`; // já respondeu: conta o que foi e não pergunta de novo
+  if (respondida && !p.reuniao) return `<div class="links-feito"><button type="button" class="link" ${A('resposta')}>mudar a resposta</button>${ed ? `<button type="button" class="link" ${ed}>editar</button>` : ''}</div>`; // já respondeu: conta o que foi e não pergunta de novo
   if (p.fixo && p.fixo.externo) return '<p class="rf-nota">Vem da agenda do celular. Pra mudar, muda lá.</p>';
   const G = (txt, attrs) => `<button type="button" class="nv-btn nv-btn-principal" ${attrs}>${txt}</button>`, q = (txt, attrs) => (attrs ? `<button type="button" class="nv-btn nv-btn-quieto" ${attrs}>${txt}</button>` : ''), linha = (l) => { const v = l.filter(Boolean); return v.length ? `<div class="acoes-3 ${foi || vai || cesto ? 'is-longo' : ''}" style="--n:${v.length}">${v.join('')}</div>` : ''; };
+  if (p.reuniao) return reuAcoes(p, t, G, q, linha, Z);
   const tarde = p.ms && temHoraDela(p) && (foi || t - (p.ms + (p.dur || 15) * MIN) > 60 * MIN), M1 = mudar().length ? q('Mudar', A('muda')) : '', N1 = q(nao, A('nao')), E1 = q('Editar', ed), fiz = tarde && !x.at ? A('fiz') : foi ? Z('fiz', ` data-em="${p.ms}"`) : `data-a="${F}" data-p="${pid}"`;
   if (cesto) return G('Pendurar', A('pendura')) + linha([q('Fiz', `data-a="respDiz" data-p="${pid}" data-r="fiz"`), q('Não precisa', Z('naoPrecisa')), E1]);
   if (x.perAb) return G('Fechei', `data-a="janelaFechaAgora" data-v="${pid}"`) + linha([M1, N1, E1]);
@@ -1335,9 +1339,9 @@ function vCartao(p, t, o) {
   const perC = p.estado === 'pendente' && !o.vendo && !outroDia && !semData ? ancorasComPeriodo().find((r) => r.id === p.id && ehPeriodo(r)) : null; // Período ocupa um trecho: diz até quando vai, não "leva 60 min"
   const kP = M.chaveDia(p.ms || t), feitoP = p.estado === 'feito' ? M.validos(S.eventos).filter((e) => e.t === 'passo.feito' && e.pid === p.id && M.chaveDia(e.em) === kP).pop() : null, coP = feitoP ? M.validos(S.eventos).filter((e) => e.t === 'passo.comecou' && e.pid === p.id && M.chaveDia(e.em) === kP).pop() : null, levou = coP && coP.em <= horaDe(feitoP) ? Math.max(1, Math.round((horaDe(feitoP) - coP.em) / MIN)) : 0;
   const eraAs = p.ms ? (p.ms > t ? 'às ' : 'era às ') + hFala(p.ms) : '', dela = (outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + ' · ' : '');
-  const relogio = o.cedo ? 'começa às ' + hFala(p.ms) + ((n) => (n > 0 && n <= 180 ? ' · falta' + (n === 1 ? ' 1 min' : n < 100 ? 'm ' + n + ' min' : 'm ' + faltaTxt(n).n) : ''))(Math.ceil((p.ms - t) / MIN)) : !perAb && !perFe && p.estado === 'feito' ? dela + (p.por || !feitoP ? eraAs : 'às ' + hFala(horaDe(feitoP)) + (levou ? ' · levou ' + levou + ' min' : '')) : p.estado === 'deixado' ? dela + eraAs : perAb ? 'rolando desde ' + hFala(perAb.inicioReal) + (t >= perAb.fim ? ' · era até ' : ' · até ') + hFala(perAb.fim) : perFe ? 'foi das ' + hFala(perFe.inicioReal) + ' às ' + hFala(perFe.fechadoEm) : perC && !saidaDe ? (tm > p.ms + 30 * MIN && periodoToque(perC) ? 'era às ' + hFala(p.ms) + ', até ' : 'até ') + hFala(M.inicioDoDia(t) + M.hm(perC.fim || '18:00') * MIN) : saidaDe && !o.vendo ? 'hora de sair · sai às ' + M.fmtHora(saidaMs) : fx ? relFixo : semData ? 'sem data · leva uns ' + (p.dur || 15) + ' min' : outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + (/^É hoje/.test(p.prazoTexto || '') ? '' : ' às ' + M.fmtHora(p.ms)) : o.vendo ? (tm < p.ms ? 'vem às ' + M.fmtHora(p.ms) : 'era às ' + M.fmtHora(p.ms))
+  const relogio = p.reuniao ? reuHora(p, t) : o.cedo ? 'começa às ' + hFala(p.ms) + ((n) => (n > 0 && n <= 180 ? ' · falta' + (n === 1 ? ' 1 min' : n < 100 ? 'm ' + n + ' min' : 'm ' + faltaTxt(n).n) : ''))(Math.ceil((p.ms - t) / MIN)) : !perAb && !perFe && p.estado === 'feito' ? dela + (p.por || !feitoP ? eraAs : 'às ' + hFala(horaDe(feitoP)) + (levou ? ' · levou ' + levou + ' min' : '')) : p.estado === 'deixado' ? dela + eraAs : perAb ? 'rolando desde ' + hFala(perAb.inicioReal) + (t >= perAb.fim ? ' · era até ' : ' · até ') + hFala(perAb.fim) : perFe ? 'foi das ' + hFala(perFe.inicioReal) + ' às ' + hFala(perFe.fechadoEm) : perC && !saidaDe ? (tm > p.ms + 30 * MIN && periodoToque(perC) ? 'era às ' + hFala(p.ms) + ', até ' : 'até ') + hFala(M.inicioDoDia(t) + M.hm(perC.fim || '18:00') * MIN) : saidaDe && !o.vendo ? 'hora de sair · sai às ' + M.fmtHora(saidaMs) : fx ? relFixo : semData ? 'sem data · leva uns ' + (p.dur || 15) + ' min' : outroDia ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + (/^É hoje/.test(p.prazoTexto || '') ? '' : ' às ' + M.fmtHora(p.ms)) : o.vendo ? (tm < p.ms ? 'vem às ' + M.fmtHora(p.ms) : 'era às ' + M.fmtHora(p.ms))
     : fase === 'pronto' ? 'leva ' + p.dur + ' min' : fase === 'antes' ? 'começa às ' + M.fmtHora(ini) : fase === 'passou' ? 'passou ' + Math.max(1, Math.round(-resta / MIN)) + ' min do tempo — tudo bem' : (tmr ? '⏱ ' : 'faltam ') + Math.max(1, Math.ceil(resta / MIN)) + ' min';
-  let virado = V.verso === p.id; const gira = V.girar === p.id; if (gira) V.girar = null;
+  let virado = V.verso === p.id && !p.reuniao; const gira = V.girar === p.id; if (gira) V.girar = null;
   const iDeck = (o.deck || []).indexOf(p.id);
   const ultima = !o.naFolha && (o.deck || []).length && iDeck === o.deck.length - 1; // a última foto do dia: o gesto estica e para
   const at = p.estado === 'pendente' && !semData && !outroDia ? M.ativas(S.eventos, t).find((x) => x.pid === p.id) : null; // iniciada: o cartão vira cronômetro
@@ -1370,7 +1374,7 @@ function vCartao(p, t, o) {
   const foto = comFoto ? `<div class="foto-img" aria-hidden="true"><span class="foto-emo">${emoF || iconeArea(p.area)}</span><span class="foto-cinza" style="opacity:${revela.toFixed(2)}"></span>${diz ? `<span class="et-diz ${p.estado === 'feito' || perFe ? 'is-sim' : ''} ${caiu ? 'cai' : ''}">${p.estado === 'feito' || perFe ? '✓ ' : ''}${esc(diz)}</span>` : ''}</div>` : '', horaF = p.ms ? hFala(p.ms) : 'Sem data';
   return `<article class="nv-card ${caiu ? 'caiu-et' : ''} ${reta ? 'is-reta' : ''} ${o.proxima ? 'is-proxima' : o.vendo ? 'is-vendo' : 'is-agora'} ${o.naFolha ? 'cartao-folha' : ''} area-${p.area} ${virado ? 'is-verso' : ''} ${comFoto ? 'tem-foto' + (seloExtra ? ' com-selo' : '') + (reta || p.saiu || at || destaque || (kitLinha && kitFalta) || (c.tipo !== 'rotina' && !diz) ? ' foto-baixa' : '') : ''} ${gira ? 'gira' : ''} u-w100 u-p-4" ${o.naFolha ? '' : `id="cartao" data-arrasta="${pid}"`} data-diz="${perFe ? 'fiz' : jeitoDe(p)}" data-deck="${esc((o.deck || []).join(','))}" data-i="${iDeck}"${ultima ? ' data-ultima="1"' : ''} aria-label="${o.vendo ? '' : 'Agora: '}${esc(p.titulo)}"><div class="preenche"></div>
     ${o.naFolha ? `<span class="pavio is-${fase}" aria-hidden="true"><span style="width:${fase === 'pronto' ? 100 : Math.round(pct * 1000) / 10}%;animation-duration:${fase === 'corre' || fase === 'reta' ? Math.round(resta / 1000) : 0}s"></span></span>` : ultima ? '<span class="arrasta-dica esq ultima-dica nv-fala" role="note">última do dia</span>' : ''}${foto}
-    ${o.faixa ? `<p class="faixa-agora"><span class="faixa-ponto" aria-hidden="true"></span>${esc(o.faixa)}</p>` : ''}<div class="nv-card-top u-mb-2">${reta ? `<span class="chip-agora">${saidaRef.firme ? 'Já já' : 'Hora de sair'}</span>` : p.saiu ? '<span class="chip-agora">A caminho</span>' : o.proxima ? `<span class="chip-hora">${o.cedo && !iDeck ? 'A primeira' : 'Próxima'}</span>` : o.naFolha ? (p.fixo ? `<span class="chip-hora">${p.fixo.externo ? 'Compromisso' : 'Horário fixo'}</span>` : o.vendo ? `<span class="chip-hora nv-num">${p.ms ? M.fmtHora(p.ms) : 'Sem data'}</span>` : '<span class="chip-agora">Agora</span>') : saidaDe && !o.vendo ? '<span class="chip-agora">Hora de sair</span>' : o.vendo ? `<span class="chip-hora nv-num">${horaF}</span>` : `<span class="chip-agora nv-num"><span class="sr">Agora, </span>${horaF}</span>`}${seloExtra}${virado ? '' : noveloMeta}${reta ? '' : `<button class="icone-btn" data-a="virar" data-p="${pid}" aria-label="${virado ? 'Voltar pra frente' : 'Ver o verso do cartão'}" aria-pressed="${virado}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg></button>`}</div>
+    ${o.faixa ? `<p class="faixa-agora"><span class="faixa-ponto" aria-hidden="true"></span>${esc(o.faixa)}</p>` : ''}<div class="nv-card-top u-mb-2">${reta ? `<span class="chip-agora">${saidaRef.firme ? 'Já já' : 'Hora de sair'}</span>` : p.saiu ? '<span class="chip-agora">A caminho</span>' : o.proxima ? `<span class="chip-hora">${o.cedo && !iDeck ? 'A primeira' : 'Próxima'}</span>` : o.naFolha ? (p.fixo ? `<span class="chip-hora">${p.fixo.externo ? 'Compromisso' : 'Horário fixo'}</span>` : o.vendo ? `<span class="chip-hora nv-num">${p.ms ? M.fmtHora(p.ms) : 'Sem data'}</span>` : '<span class="chip-agora">Agora</span>') : saidaDe && !o.vendo ? '<span class="chip-agora">Hora de sair</span>' : o.vendo ? `<span class="chip-hora nv-num">${horaF}</span>` : `<span class="chip-agora nv-num"><span class="sr">Agora, </span>${horaF}</span>`}${seloExtra}${virado ? '' : noveloMeta}${reta || p.reuniao ? '' : `<button class="icone-btn" data-a="virar" data-p="${pid}" aria-label="${virado ? 'Voltar pra frente' : 'Ver o verso do cartão'}" aria-pressed="${virado}"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 11a8 8 0 0 0-14.9-4M4 4v4h4M4 13a8 8 0 0 0 14.9 4M20 20v-4h-4"/></svg></button>`}</div>
     ${virado ? vVerso(p, t, metas, !!o.naFolha) : `${c.tipo === 'rotina' && c.ciclo ? caraTipo(c, true) : ''}
     <h2 class="nv-card-titulo cartao-tit">${esc(((x) => (comFoto && emoF && tiraEmoji(x)) || x)(saidaDe ? saidaDe.nome : p.titulo))}</h2>
     ${reta ? vReta(p, t, saidaRef, kitsP) : p.saiu ? vCaminho(p, t) : at ? vCrono(at) : `<p class="relogio-vivo is-${fase}" title="${esc(tempo)}">${esc((outroDia || perAb || p.estado === 'deixado' || p.estado === 'feito' ? '' : p.prazoTexto) || relogio)}${esc(pediu)}</p>`}
@@ -2679,7 +2683,7 @@ function linhasDoDia(t, base) {
   return ls;
 }
 function linhasDoDiaBase(t, base) {
-  return M.itensDoDia(S.eventos, t, base).filter((i) => !String(i.id).endsWith('-kit')).map((i) => ({ ms: i.ms, k: i.k, id: i.id, tipo: i.face, titulo: i.titulo, area: i.area, selo: i.selo, estado: i.estado, motivo: i.motivo || null, pra: i.pra || null, por: i.por || null, feito: i.estado === 'feito', dur: i.dur || 0, perna: i.perna || (i.idaVolta && i.idaVolta.perna) || '', bloco: i.blocoNome || M.blocoDaHora(i.ms).nome,
+  return M.itensDoDia(S.eventos, t, base).filter((i) => !String(i.id).endsWith('-kit')).map((i) => ({ ms: i.ms, k: i.k, id: i.id, tipo: i.face, reu: !!i.reuniao, titulo: i.titulo, area: i.area, selo: i.selo, estado: i.estado, motivo: i.motivo || null, pra: i.pra || null, por: i.por || null, feito: i.estado === 'feito', dur: i.dur || 0, perna: i.perna || (i.idaVolta && i.idaVolta.perna) || '', bloco: i.blocoNome || M.blocoDaHora(i.ms).nome,
     rotina: i.k !== 'ancora' && S.cfg.passos.some((x) => x.id === i.id), kit: i.kit && S.cfg.kits[i.kit] ? S.cfg.kits[i.kit].nome : null, blocoReal: M.blocoDaHora(i.ms).nome, blocoRealId: M.blocoDaHora(i.ms).id,
     sub: i.k === 'ancora' ? (i.externo ? i.dur + ' min' : i.perna === 'volta' ? 'volta' : i.perna === 'ida' ? 'ida' : i.junto ? 'vai e fica junto' : 'vai') : i.estado === 'feito' ? 'feito' : i.estado === 'deixado' ? respDe(i) : i.dur + ' min' }));
 }
@@ -2700,7 +2704,7 @@ function agFotos(t, base) {
   if (hoje) { const ag = M.quadroDoAgora(S.eventos, t).agora, kit = ag && String(ag.id).endsWith('-kit') && ag.rel ? ag.rel.a : null; ps = vrParadas(t, ag ? kit || ag.id : null); }
   else { const pers = new Map(M.periodos(S.eventos, base, ancorasComPeriodo().filter(ehPeriodo)).map((j) => [j.id, j])), teve = (id) => { const j = pers.get(id); return !!j && !j.deixado && (j.comecou || !j.comToque); };
     ps = ls.filter((l) => !(l.periodoFim && pers.has(l.pai) && pers.get(l.pai).deixado)).map((l) => (l.periodoFim ? { id: l.id, k: 'fim', pai: l.pai, ms: (foi && pers.has(l.pai) && pers.get(l.pai).fechadoEm) || l.ms, titulo: (info.get(l.pai) || l).titulo, area: l.area, per: true, estado: !foi ? 'vem' : teve(l.pai) ? 'ok' : 'pulou' }
-    : { id: l.id, k: l.k, ms: l.ms, titulo: l.titulo, area: l.area, per: !!l.periodo, motivo: l.motivo || '', por: l.por || '', estado: l.feito || (foi && l.periodo && teve(l.id)) ? 'ok' : l.estado === 'deixado' ? 'deixado' : foi ? (l.k === 'ancora' ? 'foi' : 'pulou') : 'vem' })); }
+    : { id: l.id, k: l.k, ms: l.ms, titulo: l.titulo, area: l.area, per: !!l.periodo, motivo: l.motivo || '', por: l.por || '', estado: l.feito || (foi && l.periodo && teve(l.id)) ? 'ok' : l.estado === 'deixado' ? 'deixado' : foi ? (l.k === 'ancora' || l.reu ? 'foi' : 'pulou') : 'vem' })); }
   return ps.map((x) => { const l = info.get(x.id) || {}, fim = x.per && x.k !== 'fim' ? ps.find((y) => y.pai === x.id) : null;
     return Object.assign({}, x, { m: Math.round((x.ms - d0) / MIN), dur: l.dur || 15, bl: M.blocoDaHora(x.ms).id, fimM: fim ? Math.round((fim.ms - d0) / MIN) : 0,
       nome: x.per && (fim || x.k === 'fim') ? agCurto(semEmo(x.titulo)) : '', sub: x.k === 'fim' ? 'fim' : l.por ? porDe(l) : x.estado === 'deixado' ? respDe(l) : mexidos.has(x.id) ? 'só ' + (hoje ? 'hoje' : 'nesse dia') : fim ? 'início' : l.perna ? l.perna : /pediu$/.test(l.selo || '') ? l.selo : '' }); }).sort((a, b) => a.ms - b.ms || (a.k === 'fim' ? 1 : 0) - (b.k === 'fim' ? 1 : 0));
@@ -2741,7 +2745,7 @@ function vAgenda() {
 }
 // O que dá pra levar de um lugar pro outro, só nesse dia: o que é da rotina e o que é solto. Feito, fim e hora fixa ficam onde estão, e dizem por quê.
 function agAcha(id) {
-  const t = agora(), base = agDiaMs(), x = agFotos(t, base).find((y) => y.id === id); if (!x) return { nao: 'Não achei essa foto.' };
+  const t = agora(), base = agDiaMs(), x = agFotos(t, base).find((y) => y.id === id); if (!x) return { nao: 'Não achei essa foto.' }; if (id.startsWith('ag-')) return { nao: 'Essa vem da agenda do celular. Muda por lá.' };
   if (M.inicioDoDia(base) < M.inicioDoDia(t)) return { nao: 'Esse dia já foi. Toca na foto pra ver.' };
   if (x.k === 'fim') return { nao: 'O fim anda com o começo. Toca pra mudar.' }; if (x.estado === 'ok') return { nao: 'Essa já foi feita. Toca pra ajustar.' }; if (x.estado === 'aberta') return { nao: 'Esse tá rolando. Toca pra fechar.' };
   const c = String(id).startsWith('cap-') ? M.capturas(S.eventos, t).find((y) => 'cap-' + y.cid === id) : null, p = S.cfg.passos.find((y) => y.id === id);
@@ -2922,6 +2926,7 @@ function vAjustes() {
     <span class="nv-rotulo">Privacidade</span><div class="bloco u-col u-gap-3">
       <div class="entre"><span class="t-corpo">Modo discreto<br><span class="t-legenda muted">Registro sai da barra e abre com PIN</span></span>${tog(S.discreto, 'discreto', '', 'Modo discreto')}</div>
       <p class="t-legenda muted u-m-0">${cel() && celEstado().google !== undefined ? 'Teus dados ficam neste celular. A única coisa que sai é a cópia, pro teu Google, trancada com a senha da tela. Vai tudo nela, até o Registro.' : 'Tudo fica só neste celular, sempre.'}</p></div>
+    ${vCelAgenda()}
     ${vMeusDados()}
     ${vVersao()}
     ${(() => { const at = M.validos(S.eventos).filter((e) => e.t === 'atrito.anotado'); return `<span class="nv-rotulo">O que te travou</span><div class="bloco u-col u-gap-2"><p class="t-legenda muted u-m-0">segura o novelo, na tela Hoje, pra anotar na hora.</p>${at.slice(-8).reverse().map((e) => `<p class="t-corpo u-m-0">${esc(e.texto)}<br><span class="t-legenda muted">${M.fmtHora(e.em)}${e.onde ? ' · ' + esc(Novelo.falaBaixa(e.onde)) : ''}</span></p>`).join('') || '<p class="t-corpo muted u-m-0">nenhum ainda.</p>'}${at.length ? `<button class="link" data-a="atritosCopiar">copiar os ${at.length}</button>` : ''}</div>`; })()}
@@ -3860,8 +3865,8 @@ document.addEventListener('click', (ev) => {
     liberar: () => { V.liberado = true; render(true); },
     pinTecla: () => { const p = V.pin = V.pin || { d: '' }, k = el.dataset.v, modo = el.dataset.modo; p.erro = ''; if (k === '‹') { p.d = p.d.slice(0, -1); render(true); return; } if (p.d.length < 4) p.d += k; vibrar(8); if (p.d.length < 4) { render(true); return; }
       const h = pinHash('fio' + p.d);
-      if (modo === 'criar') { if (!p.um) V.pin = { d: '', um: h }; else if (p.um === h) { S.cfg.pin = h; S.discreto = true; V.pin = null; V.pinFolha = null; salvarCfg(); aviso('Modo discreto ligado. O Registro abre em Você, com o PIN.'); return; } else V.pin = { d: '', erro: 'não bateu. começa de novo' }; }
-      else if (h === S.cfg.pin || !S.cfg.pin) { V.pin = null; if (modo === 'desligar') { S.discreto = false; V.pinFolha = null; delete S.cfg.pin; salvarCfg(); aviso('Modo discreto desligado.'); return; } V.liberado = true; if (S.cfg.pinSolta) { delete S.cfg.pinSolta; salvarCfg(); return; } }
+      if (modo === 'criar') { if (!p.um) V.pin = { d: '', um: h }; else if (p.um === h) { S.cfg.pin = h; S.discreto = true; celAgenda(); V.pin = null; V.pinFolha = null; salvarCfg(); aviso('Modo discreto ligado. O Registro abre em Você, com o PIN.'); return; } else V.pin = { d: '', erro: 'não bateu. começa de novo' }; }
+      else if (h === S.cfg.pin || !S.cfg.pin) { V.pin = null; if (modo === 'desligar') { S.discreto = false; celAgenda(); V.pinFolha = null; delete S.cfg.pin; salvarCfg(); aviso('Modo discreto desligado.'); return; } V.liberado = true; if (S.cfg.pinSolta) { delete S.cfg.pinSolta; salvarCfg(); return; } }
       else { vibrar([60, 40, 60]); V.pin = { d: '', erro: 'não é esse' }; } render(true); },
     pinEsqueci: () => { if (!S.cfg.pinSolta) { S.cfg.pinSolta = Date.now() + DIA; salvarCfg(); aviso('Amanhã a esta hora ele abre sem o PIN. Assim ninguém abre na tua frente.'); return; } if (S.cfg.pinSolta > Date.now()) return; delete S.cfg.pinSolta; delete S.cfg.pin; S.discreto = false; V.pin = null; salvarCfg(); aviso('PIN solto. O modo discreto desligou.'); },
     pinFecha: () => { V.pin = null; V.pinFolha = null; render(true); },
@@ -3873,7 +3878,7 @@ document.addEventListener('click', (ev) => {
     acabou: () => { const b = M.baseados(S.eventos, t).atual; if (b) V.rgNova = b.bid; if (b) agir('Fechou.', 'Ainda tá aceso', () => emitir('baseado.fechado', { bid: b.bid })); },
     respondeu: () => emitir('baseado.respondido', { bid: el.dataset.b }),
     guardado: () => emitir('baseado.guardado', { bid: el.dataset.b }),
-    discreto: () => { V.pin = null; V.liberado = false; if (S.discreto && !S.cfg.pin) { S.discreto = false; salvar(); } else V.pinFolha = S.discreto ? 'desligar' : 'criar'; render(true); },
+    discreto: () => { V.pin = null; V.liberado = false; if (S.discreto && !S.cfg.pin) { S.discreto = false; celAgenda(); salvar(); } else V.pinFolha = S.discreto ? 'desligar' : 'criar'; render(true); },
     apagarTarefa: () => { V.editar = null; V.editCap = null; const pid = el.dataset.p, cap = String(pid).startsWith('cap-') ? pid.slice(4) : null, rot = S.cfg.passos.find((x) => x.id === pid); V.item = null; V.deckId = null;
       if (cap) { const c = M.capturas(S.eventos).find((x) => x.cid === cap); agir('Apagada: ' + (c ? c.titulo : 'tarefa') + '. Não conta como feita.', 'Desfazer', () => emitir('captura.desfeita', { cid: cap })); return; }
       if (rot) mudarCfg('Saiu da rotina: ' + rot.titulo + '. Não conta como feita.', () => { S.cfg.passos = S.cfg.passos.filter((p) => p.id !== pid); (S.cfg.missoes || []).forEach((m) => { if (m.conta && m.conta.pids) m.conta.pids = m.conta.pids.filter((x) => x !== pid); }); }); },
@@ -4115,6 +4120,9 @@ document.addEventListener('click', (ev) => {
     trocaVersao: () => trocaVersao(),
     procuraVersao: () => { V.procura = 'indo'; render(true); const fim = (r) => { if (V.procura === 'indo') V.procura = VNOVA.tem ? null : r; render(true); }; setTimeout(() => window.FioNova.procura().then((tem) => fim(tem ? 'baixando' : 'ok')).catch(() => fim('sem')), 350); },
     celBaixa: () => apkBaixa(),
+    reuEntra: () => { vibrar(12); if (cel() && cel().reuniao) cel().reuniao(el.dataset.v); },
+    agLiga: () => { const id = el.dataset.v, l = (V.agendas || {}).l || []; cel().agendaUsa(JSON.stringify(l.filter((x) => (x.id === id ? !x.on : x.on)).map((x) => x.id))); V.agendas = null; celAgenda(); celPlano(true); vibrar(8); render(true); },
+    celPoe: () => { if (cel() && cel().poe) cel().poe(el.dataset.v); },
     celPede: () => { if (cel()) cel().pede(el.dataset.v); },
     celPronto: () => { mset('fio.celChamei', 1); V.cel = null; render(true); },
     celVolta: () => { if (cel()) trazerPacote(cel().ultimaCopia()); },
@@ -4669,12 +4677,27 @@ function segurarTela(precisa) { // com timer de fogo ligado, a tela não apaga: 
 // o que foi respondido pelo aviso (Fiz, +10 min, Cheguei…), com a hora do toque. Quem decide e grava é sempre daqui. No navegador nada disso roda.
 function cel() { return window.FioApp || null; }
 const celVale = () => !!cel() && !!S && S.pronto && !S.modoTeste && S.relogio.verdade;
+// Reuniões (126): o celular lê a agenda e entrega aqui. Ficam só na memória: nome de reunião não vai pra evento, nem pra cópia. No modo discreto, nem aparece.
+function celAgenda() { if (!cel() || !cel().agenda) return; let l = []; try { l = JSON.parse(cel().agenda() || '[]'); } catch (e) { return; } const tem = (id) => (S.cfg.areas || []).some((a) => a.id === id);
+  M.reunioes(l.map((r) => { const n = S.discreto ? 'Reunião' : semEmo(tiraEmoji(r.n || '')) || 'Reunião', e = S.discreto ? '🗣️' : pegaEmoji(r.n || '') || emojiDoTexto(n) || '🗣️'; return { id: r.id, em: r.em, ate: r.ate, n: e + ' ' + n, e, l: S.discreto ? '' : r.l || '', b: r.b || 'Ver na agenda', area: r.t && tem('trabalho') ? 'trabalho' : tem('pessoal') ? 'pessoal' : ((S.cfg.areas || [])[0] || {}).id || 'pessoal' }; })); CFG_VER++; V.janCache = null; } // CFG_VER: o dia guardado do minuto não vale mais
+const reuNao = () => new Set(M.validos(S.eventos).filter((e) => e.t === 'passo.deixado' && String(e.pid).startsWith('ag-')).map((e) => e.pid));
+const reuHora = (p, t) => { const r = p.reuniao, h = M.chaveDia(p.ms) !== M.chaveDia(t), tx = 'das ' + hFala(p.ms) + ' às ' + hFala(r.ate); return (h ? M.NOME_DIA[new Date(p.ms).getDay()].toLowerCase() + ', ' + dataBr(p.ms) + ' · ' + tx : t >= r.ate ? 'foi ' + tx : t >= p.ms ? 'rolando até ' + hFala(r.ate) : tx) + (r.l ? ' · ' + r.l : ''); };
+function reuAcoes(p, t, G, q, linha, Z) { const r = p.reuniao, foi = t >= r.ate, hoje = M.chaveDia(p.ms) === M.chaveDia(t), abre = `data-a="reuEntra" data-v="${esc(p.id)}"`, nota = '<p class="rf-nota">Vem da agenda do celular. Pra mudar, muda lá.</p>';
+  if (p.estado === 'deixado') return foi ? nota : `<div class="links-feito"><button type="button" class="link" ${Z('limpa')}>vou sim</button></div>`; if (foi) return nota;
+  return hoje ? G(esc(r.b), abre) + linha([q('Não vou', Z('naoVou'))]) : linha([q('Não vou', Z('naoVou')), q('Ver na agenda', abre)]); }
+// Em Ajustes: de quais agendas eu leio, e os dois pedaços do fio que moram na tela inicial do celular.
+function vCelAgenda() { if (!cel() || !cel().agendas) return ''; if (!V.agendas) try { V.agendas = JSON.parse(cel().agendas()); } catch (e) { V.agendas = {}; } const a = V.agendas, l = a.l || [], bt = (k, tx, ac) => `<button type="button" class="nv-btn nv-btn-secundario cel-bt" data-a="${ac || 'celPede'}" data-v="${k}">${tx}</button>`, ln = (n, sub, b) => `<div class="entre cel-linha"><span class="t-corpo">${n}<br><span class="t-legenda muted">${sub}</span></span>${b}</div>`;
+  const dica = l.some((x) => x.ms) ? '' : ln('As do Teams', 'moram no Outlook. lá, abre os ajustes da conta, Calendário, e liga "Sincronizar calendários"', a.outlook ? bt('outlook', 'Abrir') : '');
+  return `<span class="nv-rotulo">Reuniões no fio</span><div class="bloco u-col u-gap-3 aj-agenda">${!a.pode ? ln('Agenda do celular', 'penduro tuas reuniões junto com o resto. eu só leio', bt('agenda', 'Liberar')) : (l.length ? l.map((x) => ln(esc(x.nome), esc(x.conta) + (x.on ? ' · ' + (x.n ? x.n === 1 ? '1 reunião nos próximos 7 dias' : x.n + ' reuniões nos próximos 7 dias' : 'nada nos próximos 7 dias') : ''), tog(!!x.on, 'agLiga', `data-v="${esc(x.id)}"`, x.nome))).join('') : '<p class="t-legenda muted u-m-0">não achei nenhuma agenda nesse celular.</p>')}${dica}
+      <p class="t-legenda muted u-m-0">Ficam de fora: dia inteiro, recusada, cancelada e a marcada como livre. O nome delas não vai pra tua cópia.</p></div>
+    ${a.widget ? `<span class="nv-rotulo">Na tela inicial</span><div class="bloco u-col u-gap-3 aj-widget">${ln('O fio do dia', 'o agora e o que vem, com o Fiz e o Anota aí', bt('varal', 'Pôr', 'celPoe'))}${ln('Anota aí', 'um toque e já tá escrevendo', bt('nota', 'Pôr', 'celPoe'))}</div>` : ''}`; }
 function celPlano(ja) {
   if (!cel() || typeof V !== 'object') return; clearTimeout(celPlano.t); celPlano.t = 0; if (!ja) { celPlano.t = setTimeout(() => celPlano(true), 400); return; }
   if (!celVale()) return;
   try { const t = agora(), raiz = getComputedStyle(document.documentElement), cor = (a) => { const x = areaDe(a); return raiz.getPropertyValue('--cor-' + corOk(x ? x.cor : 'areia')).trim() || '#d8cfbd'; };
     const pl = FioAvisos.plano(M, S.eventos, S.cfg, t, { cor, hora: hFala, nome: (n) => semEmo(tiraEmoji(n || '')), temHora: temHoraDela, antigo: celVersao() > 0 && celVersao() < 38, feriado: (ms) => { const f = ferDia(ms); return f && f.pede ? { txt: (f.fac ? 'hoje é ' + f.nome : 'hoje é feriado') + '. deixo de folga?', ids: new Set(f.ids.trab.concat(f.ids.escola)) } : null; }, pers: () => ancorasComPeriodo().filter(ehPeriodo),
       emoji: (p) => { const a = areaDe(p.area); return pegaEmoji(p.titulo) || p.emoji || (a && pegaEmoji(a.icone)) || CEL_EMOJI[p.area] || '🧶'; } });
+    if (cel().agenda) { const nao = reuNao(), ate = t + 8 * DIA, l = M.reunioes().filter((r) => r.ate > t - DIA && r.em < ate); pl.agenda = { cT: cor('trabalho'), cP: cor('pessoal'), nao: l.filter((r) => nao.has(r.id)).map((r) => r.id), emo: Object.fromEntries(l.filter((r) => r.e !== '🗣️').map((r) => [r.id, r.e])) }; }
     pl.rede = null; try { pl.rede = celRede(pl, t) || celMadrugada(t); } catch (e) { console.error('fio na rede', e); } // sem a rede, o resto dos avisos segue
     pl.fila = +mget('fio.celFila') || 0; pl.priv = !!S.discreto; pl.fundo = raiz.getPropertyValue('--bg').trim(); const txt = JSON.stringify(pl); celPlano.dia = M.chaveDia(t);
     if (txt !== celPlano.foi) { celPlano.foi = txt; cel().plano(txt); }
@@ -4761,7 +4784,7 @@ function avisaVersao() {
 }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && VNOVA.tem) avisaVersao(); });
 setInterval(() => { sincronizar(); render(false); alarmeDoTimer(); acertaHist(); avisaVersao(); avisaApk(); redeVolta(); redeNoTopo(); ferPergunta(); celDia(); }, 1000);
-if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; V.apkJa = false; celFila(); celPlano(true); render(false); });
+if (cel()) { window.addEventListener('fio:fila', () => celFila()); window.addEventListener('fio:copia', () => celTraz()); celTraz(); window.addEventListener('fio:volta', () => { V.cel = null; V.agendas = null; V.apkJa = false; celFila(); celAgenda(); celPlano(true); render(false); }); window.addEventListener('fio:agenda', () => { V.agendas = null; celAgenda(); celPlano(true); render(false); });
   window.addEventListener('fio:abre', (ev) => { celFila(); const pid = ev.detail && ev.detail.p; if (!S.pronto) return; V.item = null; V.resp = null; if (S.aba !== 'hoje') trocaTela('hoje'); V.deckId = pid && M.passosDoDia(S.eventos, agora()).some((p) => p.id === pid && p.estado === 'pendente') ? pid : null; render(true); window.scrollTo(0, 0); });
-  celFila(); celPlano(true); }
+  celAgenda(); celFila(); celPlano(true); render(false); }
 }
