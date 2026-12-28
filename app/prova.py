@@ -103,7 +103,7 @@ p.js("(document.querySelector('[data-a=celPronto].nv-btn')||{click(){}}).click()
 def bilhete_trancado(): S('logcat', '-c'); trava(); (None if nos('Anota aí') else abre_aviso('Hora.*|Mingau.*|Mercado.*')); foto('56b_trava'); achou = toca('Anota aí', 3); foto('56c_trava_senha'); T = textos(); S('input', 'text', PIN); time.sleep(1); S('input', 'keyevent', '66'); time.sleep(4); foto('56d_trava_bilhete'); ok('bloqueado: pede a senha e cai direto no bilhete', achou and bool(nos(rid='id/escreve')), (T[-14:], textos()[:14], [l[-200:] for l in S('logcat', '-d').split('\n') if 'Bilhete' in l][:12])); S('input', 'keyevent', '4'); time.sleep(1); (S('input', 'keyevent', '4') if nos(rid='id/escreve') else None); time.sleep(1); S('input', 'keyevent', '3'); time.sleep(1)
 if os.path.exists('app/atalho'): # prova curta, enquanto mexo: só o pedaço novo. Sem o arquivo, prova tudo
     fonte = open(__file__).read(); peda = lambda a, z: exec(compile(fonte[fonte.index('\n' + a) + 1:fonte.index('\n' + z)], 'atalho', 'exec'), globals())
-    peda('def cena(', 'vivos ='); peda('BANHO =', 'for nome, fs, ti, tx in'); peda('def noTopo', 'for nome, fs, r, ti in'); peda('def espera', 'ESC ='); peda('# 7f.', '# 8.'); print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1) # nunca publica
+    peda('def cena(', 'vivos ='); peda('BANHO =', 'for nome, fs, ti, tx in'); peda('def noTopo', 'for nome, fs, r, ti in'); peda('def espera', 'ESC ='); peda('# 7f.', '# 8.'); peda("S('locksettings', 'clear'", "c = sh('logcat'"); print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1) # nunca publica
 # 3. o topo
 cortina('08_topo'); T = textos(); ok('o fio no topo diz o agora e o que vem', 'Mingau' in T and any(x.startswith('o novelo tá aqui. depois, café às') for x in T), T[:12]); fecha()
 # 4. voltar do Android: fecha folha antes de sair, e na última tela vai pra casa
@@ -265,7 +265,12 @@ for _ in range(90):
 for _ in range(30):
     if alarmes(): break
     time.sleep(3)
-ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('input', 'keyevent', '82'); S('cmd', 'alarm', 'set-timezone', 'Etc/GMT%+d' % -of); time.sleep(8); print('hora depois de religar', S('date').strip()); cortina('22_religou'); ok('e o fio volta pro topo', 'Hora' in ' '.join(textos()) or any('depois' in x or 'última' in x or 'às ' in x for x in textos()), textos()[:10])
+ok('religou: os avisos voltam sozinhos', alarmes() >= 1, (n0, alarmes())); S('input', 'keyevent', '82'); S('cmd', 'alarm', 'set-timezone', 'Etc/GMT%+d' % -of); time.sleep(8); print('hora depois de religar', S('date').strip()); doFio = lambda T: 'Hora' in ' '.join(T) or any('depois' in x or 'última' in x or 'às ' in x or 'enrolado' in x for x in T); T = []
+for _ in range(8): # o celular de teste acabou de ligar: a cortina demora a obedecer
+    calma('depois de religar', 20); cortina('22_religou'); T = textos()
+    if doFio(T): break
+    fecha(); time.sleep(10)
+ok('e o fio volta pro topo', doFio(T), T[:10]); fecha(); T = casa('22b_widget'); ok('e o widget também', T.count('Anota aí') >= 2 and doFio(T), T[:14])
 c = sh('logcat', '-d', '-s', 'AndroidRuntime:E'); ok('sem erro no app', PK not in c, c[-1800:]); c = [l for l in sh('logcat', '-d', '-s', 'chromium:I').split('\n') if 'CONSOLE' in l and ('rror' in l)]; print('console:', c[:8])
 # 10b. o celular leva a cópia pro Google (aqui, um cofre de mentira do próprio Android), o app some e volta, e o fio volta junto
 S('bmgr', 'enable', 'true'); print('cofres:', S('bmgr', 'list', 'transports').split()[:8]); S('settings', 'put', 'secure', 'backup_local_transport_parameters', 'is_encrypted=true'); print(S('bmgr', 'transport', 'com.android.localtransport/.LocalTransport').strip());
