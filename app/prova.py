@@ -101,9 +101,9 @@ p.js("(document.querySelector('.cel-bt[data-v=bateria]')||{click(){}}).click()")
 p.js("(document.querySelector('[data-a=celPronto].nv-btn')||{click(){}}).click()"); time.sleep(2); foto('07_hoje'); ok('o celular tem o que tocar', alarmes() >= 2, alarmes())
 
 def bilhete_trancado(): S('logcat', '-c'); trava(); (None if nos('Anota aí') else abre_aviso('Hora.*|Mingau.*|Mercado.*')); foto('56b_trava'); achou = toca('Anota aí', 3); foto('56c_trava_senha'); T = textos(); S('input', 'text', PIN); time.sleep(1); S('input', 'keyevent', '66'); time.sleep(4); foto('56d_trava_bilhete'); ok('bloqueado: pede a senha e cai direto no bilhete', achou and bool(nos(rid='id/escreve')), (T[-14:], textos()[:14], [l[-200:] for l in S('logcat', '-d').split('\n') if 'Bilhete' in l][:12])); S('input', 'keyevent', '4'); time.sleep(1); (S('input', 'keyevent', '4') if nos(rid='id/escreve') else None); time.sleep(1); S('input', 'keyevent', '3'); time.sleep(1)
-if os.path.exists('app/atalho'): # o resto já foi provado: só confere o que mudou
-    print('senha', S('locksettings', 'set-pin', PIN).strip()); S('settings', 'put', 'secure', 'lock_screen_lock_after_timeout', '0'); S('input', 'keyevent', '3'); time.sleep(3); mata(); bilhete_trancado(); bilhete_trancado()
-    cortina('57_outra_vez'); (None if nos('Anota aí') else abre_aviso('Hora.*|Mingau.*|Mercado.*')); toca('Anota aí', 3); ok('desbloqueado: abre', bool(nos(rid='id/escreve'))); S('input', 'text', 'pilha'); S('input', 'keyevent', '66'); time.sleep(3); ok('o enter do teclado guarda e fecha', any(x['a'] == 'anota' for x in fila()) and not nos(rid='id/escreve'), fila()); print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1 if ruim else 0)
+if os.path.exists('app/atalho'): # prova curta, enquanto mexo: só o pedaço novo. Sem o arquivo, prova tudo
+    fonte = open(__file__).read(); peda = lambda a, z: exec(compile(fonte[fonte.index('\n' + a) + 1:fonte.index('\n' + z)], 'atalho', 'exec'), globals())
+    peda('def cena(', 'vivos ='); peda('BANHO =', 'for nome, fs, ti, tx in'); peda('def noTopo', 'for nome, fs, r, ti in'); peda('def espera', 'ESC ='); peda('# 7f.', '# 8.'); print('RUIM' if ruim else 'TUDO CERTO', ruim); sys.exit(1) # nunca publica
 # 3. o topo
 cortina('08_topo'); T = textos(); ok('o fio no topo diz o agora e o que vem', 'Mingau' in T and any(x.startswith('o novelo tá aqui. depois, café às') for x in T), T[:12]); fecha()
 # 4. voltar do Android: fecha folha antes de sair, e na última tela vai pra casa
