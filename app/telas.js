@@ -794,7 +794,7 @@ function vHoje() {
   let vaoAte = null; // hora vaga: o próximo do vão é o próprio "depois"
   // A hora vaga acaba na hora de SAIR (não na de chegar); 20 min antes da saída o vão vira o cartão dela, em reta final.
   const saiDe = (p) => p.ms - (((p.fixo && p.fixo.desloc) || (p.idaVolta && p.idaVolta.desloc) || 0) * MIN), naReta = (p) => !!p && (p.ms - saiDe(p) > 0 || p.firme && p.ms > t && temHoraDela(p)) && t >= saiDe(p) - 20 * MIN;
-  const quenteP = v.agora && !M.ativas(S.eventos, t).some((x) => !x.pausada) ? todosHoje.find((p) => p.firme && p.estado === 'pendente' && !p.fixo && !p.idaVolta && naReta(p)) || null : null;
+  const quenteP = v.agora && !M.ativas(S.eventos, t).some((x) => !x.pausada) ? [todosHoje.filter((p) => p.estado === 'pendente' && p.ms > t && !String(p.id).endsWith('-kit')).sort((x, y) => x.ms - y.ms)[0]].find((p) => p && p.firme && !p.fixo && !p.idaVolta && naReta(p)) || null : null; // só se for a próxima: com outra foto antes dela, não fura a fila
   const primeira = !vendo && !v.agora && !V.fioBloco && depois && !paradas.some((x) => x.ms <= t) ? depois : null, cedo = primeira && !noite && !naReta(primeira) && (primeira.ms - t <= 2 * M.HORA || t < M.inicioDoDia(t) + M.hm(iniDia()) * MIN) ? primeira : null; // perto da primeira, ou ainda de madrugada
   const faseFim = (j) => !j.periodo || !j.comecou || t < j.fim - 5 * MIN ? null : t < j.fim + 30 * MIN ? 'fim' : fechaPergunta(j.id) ? 'pergunta' : null;
   const janV = !vendo && !doOutro && !V.fioBloco ? janelasDoDia(t).find((j) => j.comToque && (j.ativa || faseFim(j))) || null : null; // dentro do trabalho: a janela vira moldura do cartão
