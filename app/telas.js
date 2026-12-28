@@ -4673,7 +4673,7 @@ function celPlano(ja) {
   if (!cel() || typeof V !== 'object') return; clearTimeout(celPlano.t); celPlano.t = 0; if (!ja) { celPlano.t = setTimeout(() => celPlano(true), 400); return; }
   if (!celVale()) return;
   try { const t = agora(), raiz = getComputedStyle(document.documentElement), cor = (a) => { const x = areaDe(a); return raiz.getPropertyValue('--cor-' + corOk(x ? x.cor : 'areia')).trim() || '#d8cfbd'; };
-    const pl = FioAvisos.plano(M, S.eventos, S.cfg, t, { cor, hora: hFala, nome: (n) => semEmo(tiraEmoji(n || '')), temHora: temHoraDela, antigo: celVersao() > 0 && celVersao() < 35, feriado: (ms) => { const f = ferDia(ms); return f && f.pede ? { txt: (f.fac ? 'hoje é ' + f.nome : 'hoje é feriado') + '. deixo de folga?', ids: new Set(f.ids.trab.concat(f.ids.escola)) } : null; }, pers: () => ancorasComPeriodo().filter(ehPeriodo),
+    const pl = FioAvisos.plano(M, S.eventos, S.cfg, t, { cor, hora: hFala, nome: (n) => semEmo(tiraEmoji(n || '')), temHora: temHoraDela, antigo: celVersao() > 0 && celVersao() < 38, feriado: (ms) => { const f = ferDia(ms); return f && f.pede ? { txt: (f.fac ? 'hoje é ' + f.nome : 'hoje é feriado') + '. deixo de folga?', ids: new Set(f.ids.trab.concat(f.ids.escola)) } : null; }, pers: () => ancorasComPeriodo().filter(ehPeriodo),
       emoji: (p) => { const a = areaDe(p.area); return pegaEmoji(p.titulo) || p.emoji || (a && pegaEmoji(a.icone)) || CEL_EMOJI[p.area] || '🧶'; } });
     pl.rede = null; try { pl.rede = celRede(pl, t) || celMadrugada(t); } catch (e) { console.error('fio na rede', e); } // sem a rede, o resto dos avisos segue
     pl.fila = +mget('fio.celFila') || 0; pl.priv = !!S.discreto; pl.fundo = raiz.getPropertyValue('--bg').trim(); const txt = JSON.stringify(pl); celPlano.dia = M.chaveDia(t);
@@ -4700,7 +4700,7 @@ function celMadrugada(t) { let q = t, m = madrugada(t); if (!m) { q = M.abreDia(
   return FioAvisos.redeDoTopo({ ate: m.ate, tx: m.sub, ch: 'noite', frases: (ms) => redeLista(k, ms, 'mad'), ceu: ceuDe }, q); }
 const redeVale = () => (V.redeVi ? V.redeVi.k + V.redeVi.tipo + V.redeVi.sub : ''), redeNoTopo = () => { if (celVale() && celPlano.dia && redeVale() !== celPlano.rede) celPlano(); }; // deitou, saiu da rede ou começou o descanso com o app aberto
 const VNOVA = { tem: false, vi: false, tique: Date.now() }; // chegou versão nova das telas: vale até trocar (perder o aviso não perde a versão)
-const APK = { v: 34, traz: 'o logo novo no ícone e na notificação', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
+const APK = { v: 38, traz: 'anota aí, só começar e o topo que esquenta', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
 const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
 function celFila() { // o que tu respondeu pelo aviso, na ordem
