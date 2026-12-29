@@ -11,9 +11,12 @@ import android.content.Intent;
 import android.content.pm.PackageManager;
 import android.database.Cursor;
 import android.net.Uri;
+import android.provider.CalendarContract.Attendees;
 import android.provider.CalendarContract.Calendars;
 import android.provider.CalendarContract.Events;
 import android.provider.CalendarContract.Instances;
+import java.util.ArrayList;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.LinkedHashMap;
 import java.util.List;
@@ -72,7 +75,24 @@ final class Agenda {
     } catch (RuntimeException | JSONException e) { /* a agenda não respondeu: fica com o que já tem */ } return r;
   }
   /** Pra tela: da semana passada até daqui a cinco. */
-  static String praTela(Context c) { long h = System.currentTimeMillis(); return busca(c, h - 8 * DIA, h + 35 * DIA).toString(); }
+  static String praTela(Context c) { long h = System.currentTimeMillis(); JSONArray l = busca(c, h - 8 * DIA, h + 35 * DIA); quem(c, l); return l.toString(); }
+
+  /** Quem vai (128): só pra tela, na hora de mostrar. Não fica guardado em lugar nenhum. Vão os três primeiros nomes e quantos são; ele mesmo, sala e quem recusou ficam de fora. */
+  private static void quem(Context c, JSONArray l) {
+    StringBuilder ids = new StringBuilder(); Set<String> vi = new HashSet<>(); for (int i = 0; i < l.length(); i++) { String ev = l.optJSONObject(i).optString("id").split("-")[1]; if (vi.add(ev)) ids.append(ids.length() == 0 ? "" : ",").append(Long.parseLong(ev)); } if (vi.isEmpty()) return;
+    Set<String> eu = new HashSet<>(); Map<String, List<List<String>>> g = new HashMap<>(); // por reunião: quem chamou, quem aceitou, quem não respondeu
+    try (Cursor q = c.getContentResolver().query(Calendars.CONTENT_URI, new String[] {Calendars.OWNER_ACCOUNT, Calendars.ACCOUNT_NAME}, null, null, null)) { while (q != null && q.moveToNext()) { eu.add(s(q, 0).toLowerCase()); eu.add(s(q, 1).toLowerCase()); } } catch (RuntimeException e) { /* sem conta: ninguém é ele */ }
+    try (Cursor q = c.getContentResolver().query(Attendees.CONTENT_URI, new String[] {Attendees.EVENT_ID, Attendees.ATTENDEE_NAME, Attendees.ATTENDEE_EMAIL, Attendees.ATTENDEE_RELATIONSHIP, Attendees.ATTENDEE_STATUS, Attendees.ATTENDEE_TYPE}, Attendees.EVENT_ID + " IN (" + ids + ")", null, Attendees._ID)) {
+      while (q != null && q.moveToNext()) { String mail = s(q, 2).toLowerCase(), n = nome(s(q, 1), mail); if (n.isEmpty() || !mail.isEmpty() && eu.contains(mail) || q.getInt(4) == Attendees.ATTENDEE_STATUS_DECLINED || q.getInt(5) == Attendees.TYPE_RESOURCE || !vi.add(q.getString(0) + "|" + (mail.isEmpty() ? n : mail))) continue;
+        List<List<String>> x = g.get(q.getString(0)); if (x == null) { x = new ArrayList<>(); for (int i = 0; i < 3; i++) x.add(new ArrayList<String>()); g.put(q.getString(0), x); } x.get(q.getInt(3) == Attendees.RELATIONSHIP_ORGANIZER ? 0 : q.getInt(4) == Attendees.ATTENDEE_STATUS_ACCEPTED ? 1 : 2).add(n); }
+    } catch (RuntimeException e) { return; } // a agenda não disse quem vai: a linha some
+    for (int i = 0; i < l.length(); i++) try { JSONObject r = l.getJSONObject(i); List<List<String>> x = g.get(r.optString("id").split("-")[1]); if (x == null) continue; JSONArray n = new JSONArray(); int tot = 0; for (List<String> y : x) for (String z : y) { if (tot++ < 3) n.put(z); } r.put("q", n).put("qn", tot); } catch (JSONException e) { /* essa vai sem */ }
+  }
+  /** O primeiro nome, do jeito que se fala: "MOTA, Rui (TI)" e "rui.mota@…" viram Rui. */
+  static String nome(String n, String mail) {
+    n = n.replaceAll("[(\\[].*", "").trim(); if (n.isEmpty() || n.contains("@")) { n = (n.isEmpty() ? mail : n).split("@", 2)[0].replaceAll("[._\\-+]+", " ").trim(); } int v = n.indexOf(','); if (v >= 0 && v < n.length() - 1) n = n.substring(v + 1).trim();
+    n = n.split("\\s+")[0]; if (n.isEmpty()) return ""; if (n.equals(n.toUpperCase()) || n.equals(n.toLowerCase())) n = n.toLowerCase(); int k = n.offsetByCodePoints(0, 1); n = n.substring(0, k).toUpperCase() + n.substring(k); return n.length() > 18 ? n.substring(0, 17) + "…" : n;
+  }
 
   static JSONArray guardadas(Context c) { return Plano.lista(Plano.guarda(c).getString("reunioes", "[]")); }
   /** Lê de novo o que vale pro topo e pro widget: ontem até daqui a oito dias. Diz se mudou alguma coisa. */
@@ -88,10 +108,19 @@ final class Agenda {
     j.schedule(new JobInfo.Builder(VIGIA, new ComponentName(c, Vigia.class)).addTriggerContentUri(new JobInfo.TriggerContentUri(android.provider.CalendarContract.CONTENT_URI, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS)).setTriggerContentUpdateDelay(1500).setTriggerContentMaxDelay(10000).build());
   }
 
+  /** A pilha (128): reuniões que começam juntas dividem um pregador. Na frente, a última que ele escolheu; sem escolha, a que acaba antes. Acabou, ou ele disse que foi: vem a outra. A mesma regra da tela (Motor.naFrente). */
+  private static Set<String> atras(JSONArray l, JSONObject cfg, Set<String> nao, long agora) {
+    Set<String> r = new HashSet<>(); Map<Long, List<JSONObject>> g = new HashMap<>(); JSONArray f = cfg == null ? null : cfg.optJSONArray("frente"); Map<String, Integer> quis = new HashMap<>(); for (int i = 0; f != null && i < f.length(); i++) quis.put(f.optString(i), i);
+    for (int i = 0; i < l.length(); i++) { JSONObject x = l.optJSONObject(i); if (x == null) continue; List<JSONObject> y = g.get(x.optLong("em")); if (y == null) g.put(x.optLong("em"), y = new ArrayList<>()); y.add(x); }
+    for (List<JSONObject> y : g.values()) { if (y.size() < 2) continue; JSONObject a = null; int na = 0; for (JSONObject x : y) { String id = x.optString("id"); int n = x.optLong("ate") <= agora || nao.contains(id) ? 0 : quis.containsKey(id) ? 2 + quis.get(id) : 1; if (a == null || n > na || n == na && x.optLong("ate") < a.optLong("ate")) { a = x; na = n; } }
+      for (JSONObject x : y) if (x != a) r.add(x.optString("id")); }
+    return r;
+  }
+
   /** Pendura as reuniões no meio das fotos que a tela mandou. A tela diz a cor, o emoji e a quais ele não vai. */
   static void pendura(Context c, List<Foto> fotos, JSONObject cfg, boolean priv) {
-    JSONArray l = guardadas(c), nao = cfg == null ? null : cfg.optJSONArray("nao"); if (l.length() == 0 || !pode(c)) return; JSONObject emo = cfg == null ? null : cfg.optJSONObject("emo"); Set<String> n = new HashSet<>(); for (int i = 0; nao != null && i < nao.length(); i++) n.add(nao.optString(i)); long agora = System.currentTimeMillis();
-    for (int i = 0; i < l.length(); i++) try { JSONObject r = l.getJSONObject(i), bt = new JSONObject().put("a", "entrar").put("t", r.optString("b")); String id = r.optString("id"), nome = priv || r.optString("n").isEmpty() ? "Reunião" : r.optString("n"); long em = r.optLong("em"), ate = r.optLong("ate");
+    JSONArray l = guardadas(c), nao = cfg == null ? null : cfg.optJSONArray("nao"); if (l.length() == 0 || !pode(c)) return; JSONObject emo = cfg == null ? null : cfg.optJSONObject("emo"); Set<String> n = new HashSet<>(); for (int i = 0; nao != null && i < nao.length(); i++) n.add(nao.optString(i)); long agora = System.currentTimeMillis(); Set<String> atras = atras(l, cfg, n, agora);
+    for (int i = 0; i < l.length(); i++) try { JSONObject r = l.getJSONObject(i), bt = new JSONObject().put("a", "entrar").put("t", r.optString("b")); String id = r.optString("id"); if (atras.contains(id)) continue; String nome = priv || r.optString("n").isEmpty() ? "Reunião" : r.optString("n"); long em = r.optLong("em"), ate = r.optLong("ate");
       fotos.add(new Foto(new JSONObject().put("p", id).put("d", Plano.dia(em)).put("em", em).put("ate", ate).put("q", em - 20 * Plano.MIN).put("sai", em).put("firme", true).put("reu", true).put("n", nome.length() > 40 ? nome.substring(0, 39) + "…" : nome).put("e", emo == null || priv ? "🗣️" : emo.optString(id, "🗣️")).put("h", Plano.hora(em)).put("s", n.contains(id) ? "deixado" : ate <= agora ? "ok" : "vem")
           .put("c", cfg == null ? "#6fa3e8" : cfg.optString(r.optInt("t") == 1 ? "cT" : "cP", "#6fa3e8")).put("bt", bt).put("bq", bt))); } catch (JSONException e) { /* essa não deu: segue nas outras */ }
   }
