@@ -3991,7 +3991,7 @@ document.addEventListener('click', (ev) => {
     soSigo: () => { vibrar(12); agir('segue o fio.', 'Desfazer', () => emitir('passo.segue', { pid: el.dataset.p })); },
     soParo: () => { vibrar(8); V.deckId = null; agir('começou, já valeu.', 'Desfazer', () => emitir('passo.deixado', { pid: el.dataset.p, motivo: 'comecou' })); },
     comecarTarefa: () => { const p = M.passosDoDia(S.eventos, t).find((x) => x.id === el.dataset.p); if (!p) return; vibrar(12); if (p.estado === 'passou') { V.deckId = null; V.verso = null; V.item = null; V.fioBloco = null; if (S.aba !== 'hoje') trocaTela('hoje'); }
-      agir('Começou: ' + p.titulo + (p.timerMin ? '. Timer de ' + p.timerMin + ' min ligado.' : '. Bora.'), 'Desfazer', () => { if (p.estado === 'passou') emitir('passo.puxado', { pid: p.id }); emitir('passo.comecou', { pid: p.id }); // atrasada: a foto vem pra agora
+      agir('Começou: ' + p.titulo + (p.timerMin ? '. Timer de ' + p.timerMin + ' min ligado.' : '. Bora.'), 'Desfazer', () => { if (p.estado === 'passou' || (p.ms > t && podeContar(p))) emitir('passo.puxado', { pid: p.id }); emitir('passo.comecou', { pid: p.id }); // atrasada ou adiantada: a foto vem pra agora
         if (p.timerMin) emitir('timer.iniciado', { tid: 't' + Date.now().toString(36), nome: p.titulo, tipo: 'cozinha', pid: p.id, fim: t + p.timerMin * MIN }); }); },
     deckVer: () => { V.resp = null; V.deckId = el.dataset.v; render(true); }, // se for a que já tá na frente, o vHoje solta
     deckAgora: () => { V.deckId = null; V.fioBloco = null; render(true); },
