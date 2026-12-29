@@ -15,6 +15,7 @@
     <activity android:name=".Tela" android:exported="true" android:launchMode="singleTask" android:screenOrientation="portrait" android:windowSoftInputMode="adjustResize" android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection">
       <intent-filter><action android:name="android.intent.action.MAIN"/><category android:name="android.intent.category.LAUNCHER"/></intent-filter>
     </activity>
+    <activity android:name=".Entra" android:exported="false" android:theme="@android:style/Theme.NoDisplay" android:taskAffinity="" android:excludeFromRecents="true"/>
     <activity android:name=".Bilhete" android:exported="false" android:theme="@style/Bilhete" android:launchMode="singleTask" android:taskAffinity="" android:excludeFromRecents="true" android:screenOrientation="portrait" android:windowSoftInputMode="stateAlwaysVisible|adjustResize" android:configChanges="uiMode|orientation|screenSize|smallestScreenSize|screenLayout|keyboard|keyboardHidden|navigation|density|fontScale|locale|layoutDirection"/>
     <service android:name=".Vigia" android:exported="false" android:permission="android.permission.BIND_JOB_SERVICE"/>
     <receiver android:name=".Varal" android:exported="false" android:label="@string/w_varal"><intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE"/></intent-filter><meta-data android:name="android.appwidget.provider" android:resource="@xml/w_varal"/></receiver>

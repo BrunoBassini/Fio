@@ -13,8 +13,8 @@ final class Cena {
   /** O agora do dia, igual à tela Hoje: a última cuja hora chegou e ninguém respondeu; senão o período aberto; senão a próxima. */
   static Cena agora(Plano p, long t) {
     String d = Plano.dia(t); Cena k = new Cena();
-    for (Foto x : p.fotos) { if (!x.d.equals(d)) continue; if (x.rolando(t)) { if (k.rola == null) k.rola = x; continue; } if (x.respondida() || x.em > t || t >= x.ate || x.so) continue; if (k.meio == null || x.at || !k.meio.at && x.desde() >= k.meio.desde()) k.meio = x; }
-    for (Foto x : p.fotos) if (x.d.equals(d) && x.quente(t)) { k.meio = x; k.quente = true; break; } k.agora = t;
+    for (Foto x : p.fotos) { if (!x.d.equals(d)) continue; if (x.rolando(t)) { if (k.rola == null) k.rola = x; continue; } if (x.respondida() || x.em > t || t >= x.ate + (x.reu && (x.at || x.pau >= 0) ? Agenda.ESPERA : 0) || x.so) continue; if (k.meio == null || x.at || !k.meio.at && x.desde() >= k.meio.desde()) k.meio = x; }
+    for (Foto x : p.fotos) if (x.d.equals(d) && x.quente(t) && !(x.firme && k.meio != null && k.meio.conta())) { k.meio = x; k.quente = true; break; } k.agora = t;
     k.veio = k.meio != null && (!k.quente || t >= k.meio.sai); if (k.meio == null && k.rola != null) { k.meio = k.rola; k.veio = true; }
     if (k.meio == null) for (Foto x : p.fotos) if (x.d.equals(d) && !x.respondida() && x.em > t) { k.meio = x; break; }
     if (k.meio == null) return null; k.volta(p, k.meio == k.rola ? t : k.meio.desde()); return k;
@@ -30,7 +30,7 @@ final class Cena {
   }
   /** Título e texto do topo. As frases vêm da tela: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois. */
   String[] fala(Plano p) {
-    if (meio.conta() || meio.pausada()) { String[] f = p.frase(meio.conta() ? "ativo" : "pausa"); boolean fundo = rola != null && rola != meio; // o que tá de fundo ganha do que vem depois
+    if (meio.conta() || meio.pausada()) { String[] f = p.frase(!meio.conta() ? "pausa" : !meio.reu ? "ativo" : agora >= meio.ate ? "acabou" : "reuniao"); boolean fundo = rola != null && rola != meio; // o que tá de fundo ganha do que vem depois
       String dep = fundo ? enche(p.frase("fundo")[1], rola, "") : prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""); return new String[] { enche(f[0], meio, ""), enche(f[1].replace("{m}", meio.conta() ? String.valueOf(meio.pl) : Foto.relogio(meio.pau)), meio, dep) }; }
     String k = quente && min() > 0 ? (meio.firme ? "firme" : "quente") : meio == rola ? "rola" : meio.sair() ? (veio ? "bora" : "sair") : veio ? (meio.per() ? "chega" : meio.reu ? "reuniao" : "agora") : meio.h.isEmpty() ? "vemSem" : "vem"; String[] f = p.frase(k);
     String dep = prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""), tx = prox == null && ("agora".equals(k) || k.startsWith("vem")) ? p.frase("ultima")[1] : f[1].replace("{m}", String.valueOf(min())); return new String[] { enche(f[0], meio, ""), enche(tx, meio, dep) };
@@ -42,11 +42,11 @@ final class Cena {
   /** O botão desta hora, ou nada: foto que ainda não chegou não tem, pra não marcar sem querer. Reunião deixa entrar desde que esquenta. */
   String[] botao(long t) {
     boolean sai = quente && !meio.botaoQ.isEmpty(); String b = sai ? meio.botaoQ : meio.botao, tx = sai ? meio.botaoQTxt : meio.botaoTxt; if (b.isEmpty()) return new String[] {"", ""};
-    boolean vale = "entrar".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
+    boolean vale = "entrar".equals(b) || "tonela".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
   }
   /** Os botões da ativa: Fiz e Já volto. Pausada: Retomar e Fiz. Nas outras, um só (ou nenhum). */
   String[][] botoes(long t) {
-    if (meio.conta()) return new String[][] {{"fiz", "Fiz"}, {"jaVolto", "Já volto"}}; if (meio.pausada()) return new String[][] {{"retomar", "Retomar"}, {"fiz", "Fiz"}}; String[] b = botao(t); return b[0].isEmpty() ? new String[0][] : new String[][] {b};
+    String fiz = meio.reu ? "Saí" : "Fiz"; if (meio.conta()) return new String[][] {{"fiz", fiz}, {"jaVolto", "Já volto"}}; if (meio.pausada()) return new String[][] {{"retomar", "Retomar"}, {"fiz", fiz}}; String[] b = botao(t); return b[0].isEmpty() ? new String[0][] : new String[][] {b};
   }
   /** O que tá no fogo, escrito. Só entra junto da ativa: é a hora em que dá pra esquecer. */
   String fogo(Plano p) { JSONObject x = meio.conta() || meio.pausada() ? p.fogo(agora) : null; return x == null ? "" : "🔥 " + p.frase("fogo")[1].replace("{h}", Plano.hora(x.optLong("em"))); }
