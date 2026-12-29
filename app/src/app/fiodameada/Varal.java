@@ -7,6 +7,7 @@ import android.content.ComponentName;
 import android.content.Context;
 import android.content.res.Configuration;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.View;
 import android.widget.RemoteViews;
 import org.json.JSONException;
@@ -23,11 +24,12 @@ public class Varal extends AppWidgetProvider {
   }
   private static RemoteViews monta(Context c0, Plano p, int w, int h) {
     Configuration k = new Configuration(c0.getResources().getConfiguration()); k.uiMode = k.uiMode & ~Configuration.UI_MODE_NIGHT_MASK | Configuration.UI_MODE_NIGHT_YES; Context c = c0.createConfigurationContext(k); // o cartão é sempre escuro
-    RemoteViews v = new RemoteViews(c0.getPackageName(), R.layout.varal); long t = System.currentTimeMillis(); Cena q = Cena.agora(p, t); JSONObject r = p.deitado(t); String nota = Aviso.anotou(c0, p), ti, tx, bt = "", btTxt = ""; boolean rede = r != null && Cena.deita(q, t), baixo = h < 150; // baixinho: some a segunda linha, pra foto caber
+    RemoteViews v = new RemoteViews(c0.getPackageName(), R.layout.varal); long t = System.currentTimeMillis(); Cena q = Cena.agora(p, t); JSONObject r = p.deitado(t); String nota = Aviso.anotou(c0, p), ti, tx, bt = "", btTxt = "", bt2 = "", bt2Txt = ""; boolean conta = false, para = false; long base = 0; boolean rede = r != null && Cena.deita(q, t), baixo = h < 150; // baixinho: some a segunda linha, pra foto caber
     int hd = Math.max(44, h - 14 - 23 - (baixo ? 0 : 20) - 6 - (rede ? 8 : 58));
     if (rede) { ti = r.optString("ti"); tx = p.rede().optString("tx"); v.setImageViewBitmap(R.id.desenho, Desenho.redeLarga(c, r, p.rede().optBoolean("roxo"), w, hd)); }
     else if (q == null) { String[] f = fim(p, t); ti = f[0]; tx = f[1]; v.setImageViewBitmap(R.id.desenho, Desenho.vazio(c, w, hd)); }
-    else { Foto m = q.meio; String[] f = q.fala(p); ti = f[0]; tx = f[1]; v.setImageViewBitmap(R.id.desenho, Desenho.varal(c, q, w, hd)); String[] b = q.botao(t); bt = b[0]; btTxt = b[1]; }
+    else { Foto m = q.meio; String[] f = q.fala(p); ti = f[0]; tx = f[1]; v.setImageViewBitmap(R.id.desenho, Desenho.varal(c, q, w, hd)); String[][] b = q.botoes(t); if (b.length > 0) { bt = b[0][0]; btTxt = b[0][1]; } if (b.length > 1) { bt2 = b[1][0]; bt2Txt = b[1][1]; } String fogo = q.fogo(p); if (!fogo.isEmpty()) tx = fogo; conta = m.conta(); para = m.pausada(); if (conta || para) base = SystemClock.elapsedRealtime() - (conta ? t - m.cr : m.pau); }
+    v.setViewVisibility(R.id.relogio, conta || para ? View.VISIBLE : View.GONE); if (conta || para) v.setChronometer(R.id.relogio, base, null, conta); v.setViewVisibility(R.id.volto, bt2.isEmpty() ? View.GONE : View.VISIBLE); v.setViewVisibility(R.id.anota, bt2.isEmpty() ? View.VISIBLE : View.GONE); if (!bt2.isEmpty()) { v.setTextViewText(R.id.volto, bt2Txt); v.setOnClickPendingIntent(R.id.volto, faz(c0, q.meio, bt2)); }
     v.setTextViewText(R.id.nome, ti); v.setTextViewText(R.id.depois, nota.isEmpty() ? tx : nota); v.setViewVisibility(R.id.depois, baixo && nota.isEmpty() ? View.GONE : View.VISIBLE);
     v.setViewVisibility(R.id.botoes, rede ? View.GONE : View.VISIBLE); v.setViewVisibility(R.id.faz, bt.isEmpty() ? View.GONE : View.VISIBLE); v.setContentDescription(R.id.desenho, ti);
     if (!bt.isEmpty()) { v.setTextViewText(R.id.faz, btTxt); v.setOnClickPendingIntent(R.id.faz, faz(c0, q.meio, bt)); }

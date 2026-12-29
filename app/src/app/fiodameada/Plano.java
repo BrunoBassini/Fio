@@ -45,7 +45,9 @@ final class Plano {
       case "saiu": x.saiu = true; break;
       case "mais10": x.ate = Math.max(x.ate, ate + (x.ate - x.em)); x.em = ate; if (x.q > 0 && !x.per()) { x.sai = ate; x.q = ate - 20 * MIN; } break;
       case "mais30": x.ate = ate; break;
-      case "soComeco": case "sigo": x.at = true; break;
+      case "soComeco": case "sigo": x.at = true; if (x.cr == 0) x.cr = r.optLong("em"); break;
+      case "jaVolto": if (x.at) { x.at = false; x.pau = x.cr > 0 ? Math.max(0, r.optLong("em") - x.cr) : 0; for (int i = avisos.size() - 1; i >= 0; i--) if ("fim".equals(avisos.get(i).optString("t")) && x.p.equals(avisos.get(i).optString("p"))) avisos.remove(i); } break; // parado não toca
+      case "retomar": if (x.pau >= 0) { x.at = true; x.cr = r.optLong("em") - x.pau; if (x.fim != null) try { avisos.add(new JSONObject(x.fim.toString()).put("em", x.cr + x.fim.optLong("falta")).put("id", x.fim.optString("id") + "+" + r.optLong("n"))); } catch (JSONException e) { /* sem ele, a tela põe outro quando abrir */ } x.pau = -1; } break;
       case "paro": case "hojeNao": x.s = "deixado"; break;
       default: }
     if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); segue(n, q); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
@@ -71,6 +73,8 @@ final class Plano {
     if (rede == null || t >= rede.optLong("ate")) return null; JSONArray l = rede.optJSONArray("l"); JSONObject r = null; for (int i = 0; l != null && i < l.length(); i++) { JSONObject x = l.optJSONObject(i); if (x != null && x.optLong("em") <= t) r = x; } return r;
   }
   JSONObject rede() { return rede; }
+  /** O que tá no fogo agora: o primeiro que vai tocar. */
+  JSONObject fogo(long t) { JSONObject r = null; for (JSONObject a : avisos) if (a.optBoolean("fogo") && a.optLong("em") > t && vale(a) && (r == null || a.optLong("em") < r.optLong("em"))) r = a; return r; }
 
   /** As frases do topo moram na tela (avisos.js), pra mudar sem instalar de novo. Estas são de reserva. */
   String[] frase(String k) {
@@ -91,6 +95,10 @@ final class Plano {
       case "firme": return new String[] { "{N}", "{m} min pra começar{dep}" };
       case "anota": return new String[] { "Anota aí", "o que não dá pra esquecer?" };
       case "guardou": return new String[] { "no cesto: {N}", "guardado no cesto" };
+      case "ativo": return new String[] { "{N}", "de {m} min{dep}" };
+      case "pausa": return new String[] { "{N}", "parou em {m}{dep}" };
+      case "fundo": return new String[] { "", ". em {n} até {ate}" };
+      case "fogo": return new String[] { "", "no fogo: tira às {h}" };
       case "dep": return new String[] { "", ". depois, {n} às {h}" };
       default: return new String[] { "", ". depois, {n}" };
     }

@@ -85,13 +85,14 @@ final class Aviso {
     try { Varal.muda(c, p); } catch (RuntimeException e) { android.util.Log.e("fio", "o widget não montou", e); } // o widget é o mesmo fio: muda junto
     NotificationManager nm = c.getSystemService(NotificationManager.class); varre(nm); long t = System.currentTimeMillis(); boolean pode = p.topo && pode(c); Cena q = pode ? Cena.agora(p, t) : null; JSONObject r = pode ? p.deitado(t) : null;
     if (r != null && Cena.deita(q, t)) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
-    Foto m = q.meio; String chave = m.p + "|" + m.d + "|" + (q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
-    canais(c); String[] fala = q.fala(p); String nota = anotou(c, p);
-    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? fala[1] : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
+    Foto m = q.meio; String chave = m.p + "|" + m.d + "|" + (m.conta() || m.pausada() ? "a" : q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
+    canais(c); String[] fala = q.fala(p); String nota = anotou(c, p), fogo = q.fogo(p), tx = fogo.isEmpty() ? fala[1] : fogo + ". " + fala[1];
+    Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? tx : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
-    String[] bt = q.botao(t); if (!bt[0].isEmpty()) n.addAction(new Notification.Action.Builder(null, bt[1], Varal.faz(c, m, bt[0])).build());
+    for (String[] bt : q.botoes(t)) n.addAction(new Notification.Action.Builder(null, bt[1], Varal.faz(c, m, bt[0])).build());
+    if (!fogo.isEmpty() && nota.isEmpty()) n.setStyle(new Notification.BigTextStyle().bigText(fala[1] + "\n" + fogo)); if (m.conta()) n.setUsesChronometer(true).setWhen(m.cr).setShowWhen(true); // o relógio quem anda é o Android: não gasta nada
     n.addAction(anota(c, p));
-    if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b).setShortCriticalText(q.quente && q.min() > 0 ? q.min() + " min" : m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
+    if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b); if (!m.conta()) n.setShortCriticalText(m.pausada() ? Foto.relogio(m.pau) : q.quente && q.min() > 0 ? q.min() + " min" : m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
     nm.notify(TOPO, n.build());
   }
   /** Só respira: a rede no topo, com o novelo dentro. Sem som e sem botão, que ela não pede nada. Ninguém acorda o celular pra trocar a frase: ela troca quando ele já tá acordado. */

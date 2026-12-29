@@ -1,5 +1,8 @@
 package app.fiodameada;
 
+import org.json.JSONObject;
+
+
 /** O pedaço do fio que cabe num aviso: a foto do meio, a de antes e a que vem. */
 final class Cena {
   Foto ant, meio, prox, prox2, rola; boolean veio, quente; long agora;
@@ -27,6 +30,8 @@ final class Cena {
   }
   /** Título e texto do topo. As frases vêm da tela: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois. */
   String[] fala(Plano p) {
+    if (meio.conta() || meio.pausada()) { String[] f = p.frase(meio.conta() ? "ativo" : "pausa"); boolean fundo = rola != null && rola != meio; // o que tá de fundo ganha do que vem depois
+      String dep = fundo ? enche(p.frase("fundo")[1], rola, "") : prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""); return new String[] { enche(f[0], meio, ""), enche(f[1].replace("{m}", meio.conta() ? String.valueOf(meio.pl) : Foto.relogio(meio.pau)), meio, dep) }; }
     String k = quente && min() > 0 ? (meio.firme ? "firme" : "quente") : meio == rola ? "rola" : meio.sair() ? (veio ? "bora" : "sair") : veio ? (meio.per() ? "chega" : meio.reu ? "reuniao" : "agora") : meio.h.isEmpty() ? "vemSem" : "vem"; String[] f = p.frase(k);
     String dep = prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""), tx = prox == null && ("agora".equals(k) || k.startsWith("vem")) ? p.frase("ultima")[1] : f[1].replace("{m}", String.valueOf(min())); return new String[] { enche(f[0], meio, ""), enche(tx, meio, dep) };
   }
@@ -39,6 +44,12 @@ final class Cena {
     boolean sai = quente && !meio.botaoQ.isEmpty(); String b = sai ? meio.botaoQ : meio.botao, tx = sai ? meio.botaoQTxt : meio.botaoTxt; if (b.isEmpty()) return new String[] {"", ""};
     boolean vale = "entrar".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
   }
+  /** Os botões da ativa: Fiz e Já volto. Pausada: Retomar e Fiz. Nas outras, um só (ou nenhum). */
+  String[][] botoes(long t) {
+    if (meio.conta()) return new String[][] {{"fiz", "Fiz"}, {"jaVolto", "Já volto"}}; if (meio.pausada()) return new String[][] {{"retomar", "Retomar"}, {"fiz", "Fiz"}}; String[] b = botao(t); return b[0].isEmpty() ? new String[0][] : new String[][] {b};
+  }
+  /** O que tá no fogo, escrito. Só entra junto da ativa: é a hora em que dá pra esquecer. */
+  String fogo(Plano p) { JSONObject x = meio.conta() || meio.pausada() ? p.fogo(agora) : null; return x == null ? "" : "🔥 " + p.frase("fogo")[1].replace("{h}", Plano.hora(x.optLong("em"))); }
   static String enche(String s, Foto x, String dep) { return s.replace("{h}", x.h).replace("{ate}", Plano.hora(x.ate)).replace("{N}", x.n).replace("{n}", minus(x.n)).replace("{dep}", dep); }
   static String minus(String s) { return s.length() > 1 && Character.isUpperCase(s.charAt(0)) && Character.isUpperCase(s.charAt(1)) ? s : s.isEmpty() ? s : s.substring(0, 1).toLowerCase() + s.substring(1); }
 }
