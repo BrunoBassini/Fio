@@ -4784,6 +4784,7 @@ function celFaz(x) {
   if (p.estado === 'feito' || p.estado === 'deixado') return ''; // já tinha resposta: vale a primeira
   if (x.a === 'fiz') { emitir('passo.feito', { pid }, em); if (p.timer) emitir('timer.iniciado', { tid: 'm' + em.toString(36), nome: p.timer.nome, tipo: p.timer.tipo, fim: em + p.timer.min * MIN }, em); return String(pid).endsWith('-kit') ? 'saída' : nome; }
   if (x.a === 'soComeco') { emitir('passo.comecou', { pid, so: 5 }, em); return nome; } if (x.a === 'sigo') { emitir('passo.segue', { pid }, em); return nome; } if (x.a === 'paro' || x.a === 'hojeNao') { emitir('passo.deixado', x.a === 'paro' ? { pid, motivo: 'comecou' } : { pid }, em); return nome; }
+  if (x.a === 'jaVolto' || x.a === 'retomar') { const at = M.ativas(S.eventos, em).find((y) => y.pid === pid); if (!at || at.pausada === (x.a === 'jaVolto')) return ''; emitir(x.a === 'jaVolto' ? 'passo.pausado' : 'passo.retomado', x.a === 'jaVolto' ? { pid, nota: '' } : { pid }, em); return nome; }
   if (x.a === 'comecei') { emitir('periodo.comecou', { pid }, em); return nome; }
   if (x.a === 'saiu') { if (!p.saiu) emitir('periodo.saiu', { pid }, em); return 'saída'; }
   if (x.a === 'mais10') { emitir('passo.adiado', { pid, ate: +x.ate || em + 10 * MIN }, em); return nome; }

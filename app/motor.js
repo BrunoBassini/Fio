@@ -570,7 +570,7 @@
     const motivo = {}, pra = {}, por = {}; hoje.filter((e) => e.t === 'passo.deixado').forEach((e) => { motivo[e.pid] = e.motivo || null; pra[e.pid] = e.motivo === 'mudou' ? e.pra || null : undefined; }); hoje.filter((e) => e.t === 'passo.feito' || e.motivo === 'outra').forEach((e) => { por[e.pid] = e.por || null; }); // Hoje não: alguém fez / não precisa / não deu
     const adiados = {}, parou = {};
     hoje.filter((e) => e.t === 'passo.adiado' || e.t === 'passo.puxado').forEach((e) => { (adiados[e.pid] = adiados[e.pid] || []).push(e); }); // puxado: você trocou a ordem (começou agora, ou ficou pra depois)
-    hoje.filter((e) => e.t === 'passo.pausado').forEach((e) => { parou[e.pid] = e; });
+    hoje.filter((e) => e.t === 'passo.pausado').forEach((e) => { parou[e.pid] = e; }); const abriu = {}; hoje.filter((e) => e.t === 'passo.comecou').forEach((e) => { abriu[e.pid] = e.em; });
     const saidas = ancs.map((a) => a.ms - (a.desloc || 0) * MIN).sort((x, y) => x - y);
     // Período que começa no toque e ninguém tocou: segue esperando a resposta até a hora do fim dele (esquecer de tocar não é estar livre).
     const fimDoToque = (p, ms) => { const a = (CFG.ancoras || []).find((x) => x.id === p.id && x.formato === 'periodo' && x.inicio !== 'sozinho');
@@ -579,6 +579,7 @@
     const pronta = lista.map((p) => {
       const ad = (adiados[p.id] || []).filter((e) => !(p.origem === 'ancora' && e.t === 'passo.puxado')), ult = ad[ad.length - 1], ms = ult ? (ult.t === 'passo.puxado' ? ult.ate || ult.em : ult.ate) : p.ms; // início e fim têm hora marcada: começar não muda a hora deles
       let fim = p.reuniao ? p.reuniao.ate : p.avulso || parou[p.id] ? base + DIA : ms + (p.dur + 30) * MIN; // janela: passou dela, some em silêncio (pausado fica até o fim do dia)
+      if (abriu[p.id] && !p.reuniao) fim = Math.max(fim, abriu[p.id] + ((p.dur || 15) + 120) * MIN); // ativa (130): contando, ela não some no meio. Duas horas depois do previsto, foi esquecida
       const no = saidas.find((x) => x >= ms && x - ms <= 3 * HORA); if (no && no > fim && !p.reuniao) fim = no; // conta do fio vive até o nó (a hora de sair)
       const fimT = fimDoToque(p, ms), esperando = fimT !== null && agora > ms + 30 * MIN && agora < fimT; if (fimT !== null) fim = fimT;
       const soB = ex.passo[p.id] && ex.passo[p.id].bloco, bq = blocoDoItem(Object.assign({}, p, { ms }, soB ? { bloco: soB } : {})); // mover pra outro bloco só hoje
