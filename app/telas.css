@@ -1766,3 +1766,5 @@ nav .nv-linha.linhabotao>svg{flex:none}
 .pl-leque.pl-abrindo .pl-item{animation:pl-abre .42s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i)*35ms)}@keyframes pl-abre{from{opacity:0;transform:translate(calc(var(--g)*-100%),0) scale(.86)}}
 @media (prefers-reduced-motion:reduce){.pl-leque.pl-abrindo .pl-item,.reu-perg{animation:none}}
 .ar-junta .nv-chip::before{display:none}
+.novelo-sinal.is-roxo{--novelo-fio:var(--progresso)}.novelo-sinal.is-roxo:not(.is-parado) .ns-fio path{stroke:var(--progresso)}
+.reu-link{display:block;margin:var(--space-3) auto 0;min-height:44px;color:var(--ink-muted)}
