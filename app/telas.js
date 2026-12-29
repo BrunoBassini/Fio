@@ -2140,7 +2140,7 @@ function vAreaEd() {
     <label class="rot" for="ar-nome">Nome</label><input class="campo" id="ar-nome" value="${esc(rasc.nome !== undefined ? rasc.nome : a.nome)}" placeholder="Ex.: Escola" autocomplete="off" required>
     <span class="rot">Cor da lã</span><div class="ar-cores" role="radiogroup" aria-label="Cor">${PALETA.map(([k, n]) => { const de = donos[k]; return `<button type="button" class="ar-cor ${cor === k ? 'is-sel' : ''}" style="--c:var(--cor-${k})" data-a="areaCor" data-v="${k}" role="radio" aria-checked="${cor === k}" aria-label="${n}${de ? ', ' + esc(de.nome) + ' já usa' : ''}">${Novelo.novelo({ tamanho: 'sm', parado: true })}${de ? `<span class="ar-usada" aria-hidden="true">${iconeArea(de.id)}</span>` : ''}</button>`; }).join('')}</div>
     <p class="nv-fala muted ar-diz">${(PALETA.find((x) => x[0] === cor) || ['', ''])[1].toLowerCase()}${donos[cor] ? '. ' + esc(donos[cor].nome) + ' já usa essa' : ''}</p>
-    <span class="rot">Ícone no fio</span><div class="ar-icones" role="radiogroup" aria-label="Ícone">${(AREA_SVG[a.id] ? [''] : []).concat(ICONES_AREA).map((e) => `<button type="button" class="ar-icone ${ic === e ? 'is-sel' : ''}" data-a="areaIcone" data-v="${e}" role="radio" aria-checked="${ic === e}" aria-label="${e || 'Ícone padrão'}">${e || AREA_SVG[a.id]}</button>`).join('')}</div>
+    <span class="rot">Ícone no fio</span><div class="ar-icones" role="radiogroup" aria-label="Ícone">${(AREA_SVG[a.id] ? [''] : []).concat(ic && !ICONES_AREA.includes(ic) ? [ic] : [], ICONES_AREA).map((e) => `<button type="button" class="ar-icone ${ic === e ? 'is-sel' : ''}" data-a="areaIcone" data-v="${e}" role="radio" aria-checked="${ic === e}" aria-label="${e || 'Ícone padrão'}">${e || AREA_SVG[a.id]}</button>`).join('')}<button type="button" class="ar-icone ar-todos" data-a="areaEmoji" aria-label="Ver todos os emojis">+</button></div>
     <input type="checkbox" id="ar-trab" class="sr" ${(rasc.trabalho !== undefined ? rasc.trabalho : a.trabalho) ? 'checked' : ''}><label for="ar-trab" class="opcao">Conta como trabalho (no horário de trabalho, as Pontas sugerem só dessa área)</label>
     <button class="nv-btn nv-btn-principal" type="submit">${nova ? 'Criar área' : 'Salvar'}</button>
     ${nova ? '' : `<div class="ar-pausa-box"><span class="rot">Pausar (férias)</span>
@@ -3690,6 +3690,7 @@ document.addEventListener('click', (ev) => {
     timerEsquecer: () => { const n = el.dataset.n; mudarCfg('Esqueci ' + n + '.', () => { (S.cfg.timersEsquecidos = S.cfg.timersEsquecidos || []).push(n.toLowerCase()); }); },
     areaFechar: () => { V.areaEd = null; V.areaRasc = null; render(true); },
     areaCor: () => { areaGuardaCampos(); V.areaRasc.cor = el.dataset.v; render(true); },
+    areaEmoji: () => { areaGuardaCampos(); emojisAbre(null, (e) => { if (!V.areaEd) return; V.areaRasc = V.areaRasc || {}; V.areaRasc.icone = e; render(true); }); },
     areaIcone: () => { areaGuardaCampos(); V.areaRasc.icone = el.dataset.v; render(true); },
     areaPausar: () => { const a = areaDe(V.areaEd), v = $('ar-ate') && $('ar-ate').value; if (!a || !v) { aviso('Escolhe a data.'); return; }
       const ult = new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)).getTime(), ate = M.inicioDoDia(ult + 12 * 60 * MIN) + DIA; if (ate <= M.inicioDoDia(t)) { aviso('Escolhe um dia de hoje em diante.'); return; }
