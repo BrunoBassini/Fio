@@ -4766,7 +4766,7 @@ function celMadrugada(t) { let q = t, m = madrugada(t); if (!m) { q = M.abreDia(
   return FioAvisos.redeDoTopo({ ate: m.ate, tx: m.sub, ch: 'noite', frases: (ms) => redeLista(k, ms, 'mad'), ceu: ceuDe }, q); }
 const redeVale = () => (V.redeVi ? V.redeVi.k + V.redeVi.tipo + V.redeVi.sub : ''), redeNoTopo = () => { if (celVale() && celPlano.dia && redeVale() !== celPlano.rede) celPlano(); }; // deitou, saiu da rede ou começou o descanso com o app aberto
 const VNOVA = { tem: false, vi: false, tique: Date.now() }; // chegou versão nova das telas: vale até trocar (perder o aviso não perde a versão)
-const APK = { v: 52, traz: 'quem vai na reunião, a pilha da mesma hora e o topo que vira no minuto certo', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
+const APK = { v: 58, traz: 'a tarefa que tu tá contando na notificação e no widget, com o relógio andando', url: 'https://github.com/BrunoBassini/Fio/releases/download/app/fio.apk' };
 const CEL_EMOJI = { familia: '🏡', trabalho: '💼', casa: '🧺', lazer: '🎈', dieta: '🍽️' };
 const celDia = () => { if (celPlano.dia && celVale() && celPlano.dia !== M.chaveDia(agora())) celPlano(true); }; // virou o dia com o app aberto
 function celFila() { // o que tu respondeu pelo aviso, na ordem
