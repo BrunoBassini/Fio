@@ -14,7 +14,7 @@ final class Cena {
     for (Foto x : p.fotos) if (x.d.equals(d) && x.quente(t)) { k.meio = x; k.quente = true; break; } k.agora = t;
     k.veio = k.meio != null && (!k.quente || t >= k.meio.sai); if (k.meio == null && k.rola != null) { k.meio = k.rola; k.veio = true; }
     if (k.meio == null) for (Foto x : p.fotos) if (x.d.equals(d) && !x.respondida() && x.em > t) { k.meio = x; break; }
-    if (k.meio == null) return null; k.volta(p, k.meio == k.rola ? t : k.meio.em); return k;
+    if (k.meio == null) return null; k.volta(p, k.meio == k.rola ? t : k.meio.desde()); return k;
   }
   /** A cena de um aviso que tocou: no meio, a foto dele. */
   static Cena de(Plano p, Foto meio, long em) {
