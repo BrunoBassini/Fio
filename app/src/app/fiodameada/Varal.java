@@ -37,7 +37,7 @@ public class Varal extends AppWidgetProvider {
   }
   /** O que o botão faz é o mesmo do topo: responde e guarda pra tela, ou entra na reunião. */
   static PendingIntent faz(Context c, Foto m, String bt) {
-    if ("entrar".equals(bt)) return Agenda.pi(c, m.p, m.d); JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (JSONException e) { /* não acontece */ } return Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + bt, a);
+    JSONObject a = new JSONObject(); try { a.put("p", m.p).put("d", m.d); } catch (JSONException e) { /* não acontece */ } return Plano.pi(c, "responde", "topo/" + m.p + "|" + m.d + "/" + bt, a);
   }
   /** Acabou o dia: diz com o que começa o próximo. */
   private static String[] fim(Plano p, long t) {

@@ -42,7 +42,7 @@ final class Cena {
   /** O botão desta hora, ou nada: foto que ainda não chegou não tem, pra não marcar sem querer. Reunião deixa entrar desde que esquenta. */
   String[] botao(long t) {
     boolean sai = quente && !meio.botaoQ.isEmpty(); String b = sai ? meio.botaoQ : meio.botao, tx = sai ? meio.botaoQTxt : meio.botaoTxt; if (b.isEmpty()) return new String[] {"", ""};
-    boolean vale = "entrar".equals(b) || "tonela".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
+    boolean vale = "tonela".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
   }
   /** Os botões da ativa: Fiz e Já volto. Pausada: Retomar e Fiz. Nas outras, um só (ou nenhum). */
   String[][] botoes(long t) {
