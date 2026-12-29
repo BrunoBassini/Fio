@@ -3808,7 +3808,7 @@ document.addEventListener('click', (ev) => {
     ativasFechar: () => { V.ativasFolha = false; render(true); },
     fimFechar: () => { V.avisoFim = null; render(true); },
     fimFeito: () => { const pid = el.dataset.p; V.avisoFim = null; vibrar(12); const pr = pid.startsWith('ag-') && M.passosDoDia(S.eventos, t).find((x) => x.id === pid); agir('Fechou.', 'Desfazer', () => emitir('passo.feito', pr ? { pid, area: pr.area, dur: pr.dur } : { pid })); },
-    fimMais: () => { const pid = el.dataset.p; V.avisoFim = null; agir('Mais 10 min. Rolando.', 'Desfazer', () => emitir('passo.estendido', { pid, min: 10 })); },
+    fimMais: () => { const pid = el.dataset.p; V.avisoFim = null; const min = maisDez(pid, agora()); agir('Mais 10 min. Rolando.', 'Desfazer', () => emitir('passo.estendido', { pid, min })); },
     avisoFechar: () => { V.avisoHora = null; render(true); },
     avisoIniciar: () => { const p = M.passosDoDia(S.eventos, t).find((x) => x.id === el.dataset.p); V.avisoHora = null; if (!p) return; vibrar(12); S.aba = 'hoje'; V.deckId = null;
       agir('bora: ' + Novelo.falaBaixa(p.titulo) + '.', 'Desfazer', () => { emitir('passo.exibido', { pid: p.id }); if (p.timerMin) emitir('timer.iniciado', { tid: 't' + Date.now().toString(36), nome: p.titulo, tipo: 'cozinha', pid: p.id, fim: t + p.timerMin * MIN }); }); },
@@ -4795,6 +4795,8 @@ function celFila() { // o que tu respondeu pelo aviso, na ordem
   const ult = +mget('fio.celFila') || 0; l = l.filter((x) => x.n > ult).sort((a, b) => a.n - b.n); if (!l.length) return;
   const g = [], nomes = []; V.grupo = g; try { l.forEach((x) => { const n = celFaz(x); if (n) nomes.push(n); }); } finally { V.grupo = null; }
   V.janCache = null; mset('fio.celFila', l[l.length - 1].n); if (g.length) { V.deckId = null; desfazivel('anotado pelo aviso: ' + [...new Set(nomes)].slice(0, 3).join(', ') + '.', () => anular(g)); } celPlano(true); }
+// Mais 10 é 10 a partir do toque: quem demorou a responder não ganha só o resto.
+function maisDez(pid, em) { const a = M.ativas(S.eventos, em).find((y) => y.pid === pid); return a && a.decorrido > a.plano ? 10 + Math.ceil((a.decorrido - a.plano) / MIN) : 10; }
 function celFaz(x) {
   const em = Math.min(+x.em || agora(), agora()), pid = x.p, p = M.passosDoDia(S.eventos, em).find((q) => q.id === pid), nome = p ? semEmo(tiraEmoji(p.titulo)).toLowerCase() : 'o fio', per = () => M.periodos(S.eventos, em, ancorasComPeriodo().filter((r) => r.id === pid && ehPeriodo(r)))[0];
   if (x.a === 'anota') { const tx = String(x.tx || '').replace(/\s+/g, ' ').trim().slice(0, 120); if (!tx) return ''; emitir('captura.criada', { cid: 'n' + (+x.n || em).toString(36), titulo: tx[0].toUpperCase() + tx.slice(1), area: 'pessoal', prazo: null, hora: null }, em); return 'no cesto, ' + tx.slice(0, 30); } // escrito na notificação, com o app fechado (125)
@@ -4812,7 +4814,7 @@ function celFaz(x) {
   if (x.a === 'comecei') { emitir('periodo.comecou', { pid }, em); return nome; }
   if (x.a === 'saiu') { if (!p.saiu) emitir('periodo.saiu', { pid }, em); return 'saída'; }
   if (x.a === 'mais10') { emitir('passo.adiado', { pid, ate: +x.ate || em + 10 * MIN }, em); return nome; }
-  if (x.a === 'maisTempo') { emitir('passo.estendido', { pid, min: 10 }, em); return nome; }
+  if (x.a === 'maisTempo') { emitir('passo.estendido', { pid, min: maisDez(pid, em) }, em); return nome; }
   return ''; }
 function celTraz() { let t = ''; try { t = cel().trazida ? cel().trazida() : ''; } catch (e) {} if (t) trazerPacote(t); } // a cópia que tu escolheu nos arquivos do celular: quem lê é ele
 const celEstado = () => { if (!V.cel) { try { V.cel = JSON.parse(cel().estado()); } catch (e) { V.cel = {}; } } return V.cel; };
