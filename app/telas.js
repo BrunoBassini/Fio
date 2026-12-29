@@ -1171,6 +1171,7 @@ function vFioLongo() {
     <div class="fc-lista">${cs.map((c) => { const h = vaoPra((c.x && c.x.dur) || 15, c.area, t); return `<button class="fc-item area-${c.area}" data-a="fioLongoPor" data-c="${esc(c.cid)}" data-ms="${h || ''}"><span class="ponto"></span><span class="u-flex1">${esc(c.titulo)}</span><span class="nv-num ${h ? 'fc-cabe' : 'muted'}">${h ? 'cabe às ' + hFala(h) : 'hoje, sem hora'}</span></button>`; }).join('')}</div>
     <button class="nv-btn nv-btn-quieto u-w100" data-a="fioLongoFecha">hoje não, só aproveitar</button></div></div>`;
 }
+const podeContar = (p) => (p.dur || 15) > 2 && !p.fixo && !p.idaVolta && !p.reuniao && !/^cap-|-kit$/.test(p.id) && !ancorasComPeriodo().some((r) => r.id === p.id && ehPeriodo(r)) && !(p.kits && p.kits.length) && !p.kit; // passou da hora e ele vai fazer agora (129): conta também
 function cintoDaTarefa(p, t, o) {
   if (o.vendo || o.naFolha || p.estado !== 'pendente' || p.reuniao || String(p.id).endsWith('-kit')) return '';
   const pid = esc(p.id), rodando = M.timers(S.eventos, t).filter((x) => x.pid === p.id && M.chaveDia(x.inicio) === M.chaveDia(t)), at = M.ativas(S.eventos, t).find((x) => x.pid === p.id);
@@ -1416,7 +1417,7 @@ function vVerso(p, t, metas, naFolha) {
     ${vTrocas(p)}
     ${metas.length ? `<span class="nv-rotulo">dá uma volta em</span><div class="chips-cartao">${metas.map((m) => `<button class="chip-meta" data-a="editMissao" data-v="${esc(m.id)}"><span class="chip-novelo">${Novelo.novelo({ tamanho: 'sm', parado: true })}</span>${esc(m.nome)}</button>`).join('')}</div>` : ''}
     ${!pq && editar && !naFolha ? `<button class="link verso-porque-vazio" ${editar}>por que isso importa? (opcional)</button>` : ''}
-    ${hojeDela && p.estado === 'pendente' ? cintoDaTarefa(p, t, { gaveta: true }) : ''}
+    ${hojeDela && p.estado === 'pendente' ? cintoDaTarefa(p, t, { gaveta: true }) : hojeDela && p.estado === 'passou' && podeContar(p) ? `<div class="cinto" role="group" aria-label="Pra ajudar"><span class="nv-rotulo">vai fazer agora?</span><div class="cinto-fila"><button class="cinto-item" data-a="comecarTarefa" data-p="${esc(p.id)}">${ICO_CRONO_C}<span>contar o tempo</span></button></div></div>` : ''}
     <button class="link-quieto mais-ouvir u-self-inicio" data-a="ouvir" data-p="${esc(p.id)}">🔊 ouvir</button>
   </div>`;
 }
@@ -3989,8 +3990,8 @@ document.addEventListener('click', (ev) => {
     soComeca: () => { const p = fotoDe(el.dataset.p); if (!p) return; vibrar(12); agir((p.passo ? 'só isso: ' + Novelo.falaBaixa(p.passo) : 'só 5 minutinhos') + '. depois tu vê.', 'Desfazer', () => emitir('passo.comecou', { pid: p.id, so: 5 })); },
     soSigo: () => { vibrar(12); agir('segue o fio.', 'Desfazer', () => emitir('passo.segue', { pid: el.dataset.p })); },
     soParo: () => { vibrar(8); V.deckId = null; agir('começou, já valeu.', 'Desfazer', () => emitir('passo.deixado', { pid: el.dataset.p, motivo: 'comecou' })); },
-    comecarTarefa: () => { const p = M.passosDoDia(S.eventos, t).find((x) => x.id === el.dataset.p); if (!p) return; vibrar(12);
-      agir('Começou: ' + p.titulo + (p.timerMin ? '. Timer de ' + p.timerMin + ' min ligado.' : '. Bora.'), 'Desfazer', () => { emitir('passo.comecou', { pid: p.id });
+    comecarTarefa: () => { const p = M.passosDoDia(S.eventos, t).find((x) => x.id === el.dataset.p); if (!p) return; vibrar(12); if (p.estado === 'passou') { V.deckId = null; V.verso = null; V.item = null; V.fioBloco = null; if (S.aba !== 'hoje') trocaTela('hoje'); }
+      agir('Começou: ' + p.titulo + (p.timerMin ? '. Timer de ' + p.timerMin + ' min ligado.' : '. Bora.'), 'Desfazer', () => { if (p.estado === 'passou') emitir('passo.puxado', { pid: p.id }); emitir('passo.comecou', { pid: p.id }); // atrasada: a foto vem pra agora
         if (p.timerMin) emitir('timer.iniciado', { tid: 't' + Date.now().toString(36), nome: p.titulo, tipo: 'cozinha', pid: p.id, fim: t + p.timerMin * MIN }); }); },
     deckVer: () => { V.resp = null; V.deckId = el.dataset.v; render(true); }, // se for a que já tá na frente, o vHoje solta
     deckAgora: () => { V.deckId = null; V.fioBloco = null; render(true); },
@@ -4278,7 +4279,9 @@ function vrPinta(so) { // so: parado na rede, só ela e o novelo mexem
   const xHora = (h, i) => vrXHora(D, W, f, h, i);
   const hs = Math.round(D.t / 1000), xUlt = () => vrXHora({ ...D, n: D.fecha ? D.n.slice(0, D.c) : D.n }, W, f, hs, D.fecha ? D.c - 1 : D.a);
   const xn = D.fecha && f >= 0 ? X(-f) : D.fecha || junta ? vrMix(D.fecha && !D.c ? X(-f) : xUlt(), X(1 - junta), vrSuave(junta)) : D.cedo ? X(-1 - D.c - f) + 12 * (1 - vrSuave(k0)) : D.a >= 0 ? xHora(Math.round(D.t / 1000), D.a) : -40, fim = Math.min(G ? vrMix(xn, G.R, ro) : xn, W + 12);
-  const xs = D.per && D.a >= 0 ? xHora(D.per[0], Math.max(0, D.n.reduce((r, it, i) => (it[0] <= D.per[0] ? i : r), 0))) : 1e9, corte = D.per ? vrLim(xs, -12, fim) : fim, noPer = D.per && D.a >= D.per[1] && D.a <= D.per[2];
+  // Começou o período com uma foto de antes ainda sem resposta (129): o novelo tá nela, mas a hora já é do período. O roxo sai de onde a hora dele cai entre o começo da foto e o agora.
+  const antes = D.per && D.a >= 0 && D.a < D.per[1] && hs > D.per[0], x0 = antes ? xHora(D.n[D.a][0], D.a) : 0, xAnt = antes ? vrMix(x0, xn, vrLim((D.per[0] - D.n[D.a][0]) / Math.max(60, hs - D.n[D.a][0]), 0, 1)) : 1e9;
+  const xs = D.per && D.a >= 0 ? Math.min(xAnt, xHora(D.per[0], Math.max(0, D.n.reduce((r, it, i) => (it[0] <= D.per[0] ? i : r), 0)))) : 1e9, corte = D.per ? vrLim(xs, -12, fim) : fim, noPer = D.per && (antes || D.a >= D.per[1] && D.a <= D.per[2]);
   const poe = (k, d) => el.querySelectorAll('[data-l="' + k + '"]').forEach((q) => { if (q.getAttribute('d') !== d) q.setAttribute('d', d); });
   poe('vem', D.fecha && k0 < 0.02 ? '' : linha(vrLim(G ? fim : xn, -12, W + 12), D.fecha || junta ? vrMix(vrLim(xn, -12, W + 12), W + 12, solto) : W + 12)); poe('foi', fim > -12 ? linha(-12, noPer ? corte : fim) : ''); poe('dentro', noPer && fim > corte + 1 ? linha(corte, fim) : '');
   const nov = el.querySelector('.vr-novelo'), nx = G ? vrMix(xn, G.nx, ro) : xn, ny = G ? vrMix(Y(xn) - 3, G.ny, ro) : Y(xn) - 3;
