@@ -46,7 +46,7 @@ final class Plano {
       case "mais10": x.ate = Math.max(x.ate, ate + (x.ate - x.em)); x.em = ate; if (x.q > 0 && !x.per()) { x.sai = ate; x.q = ate - 20 * MIN; } break;
       case "mais30": x.ate = ate; break;
       case "soComeco": case "sigo": x.at = true; if (x.cr == 0) x.cr = r.optLong("em"); break;
-      case "jaVolto": if (x.at) { x.at = false; x.pau = x.cr > 0 ? Math.max(0, r.optLong("em") - x.cr) : 0; for (int i = avisos.size() - 1; i >= 0; i--) if ("fim".equals(avisos.get(i).optString("t")) && x.p.equals(avisos.get(i).optString("p"))) avisos.remove(i); } break; // parado não toca
+      case "jaVolto": if (x.at) { x.at = false; x.des = r.optLong("em"); x.pau = x.cr > 0 ? Math.max(0, r.optLong("em") - x.cr) : 0; for (int i = avisos.size() - 1; i >= 0; i--) if ("fim".equals(avisos.get(i).optString("t")) && x.p.equals(avisos.get(i).optString("p"))) avisos.remove(i); } break; // parado não toca
       case "retomar": if (x.pau >= 0) { x.at = true; x.cr = r.optLong("em") - x.pau; if (x.fim != null) try { avisos.add(new JSONObject(x.fim.toString()).put("em", x.cr + x.fim.optLong("falta")).put("id", x.fim.optString("id") + "+" + r.optLong("n"))); } catch (JSONException e) { /* sem ele, a tela põe outro quando abrir */ } x.pau = -1; } break;
       case "paro": case "hojeNao": x.s = "deixado"; break;
       default: }
