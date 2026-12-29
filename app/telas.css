@@ -1765,3 +1765,4 @@ nav .nv-linha.linhabotao>svg{flex:none}
 .pl-bt{min-height:44px;padding:0 14px;border:0;border-radius:99px;background:var(--surface-raised);color:var(--ink);font:inherit;font-size:14px;font-weight:700;cursor:pointer;margin-top:auto}.pl-diz{min-height:44px;display:grid;place-items:center;font-size:14px;color:var(--ink-muted);font-weight:700;margin-top:auto}.pl-diz.is-frente{color:var(--la-foi)}[data-tema=claro] .pl-diz.is-frente{color:var(--ink)}
 .pl-leque.pl-abrindo .pl-item{animation:pl-abre .42s cubic-bezier(.2,.9,.3,1.15) both;animation-delay:calc(var(--i)*35ms)}@keyframes pl-abre{from{opacity:0;transform:translate(calc(var(--g)*-100%),0) scale(.86)}}
 @media (prefers-reduced-motion:reduce){.pl-leque.pl-abrindo .pl-item,.reu-perg{animation:none}}
+.ar-junta .nv-chip::before{display:none}

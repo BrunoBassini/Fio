@@ -2087,6 +2087,12 @@ function vRegMeta() { const mt = S.cfg.metas; return `<div class="veu nv-veu" da
 // ---------- Você e telas de ajuste ----------
 // Áreas: lista + folha de edição. Pausar até uma data tira do dia tudo daquela área (rotina, início e fim, avisos, kits ligados) sem contar como deixado.
 function usoDaArea(id) { const t = agora(); return S.cfg.passos.filter((p) => p.area === id).length + S.cfg.ancoras.filter((a) => a.area === id).length + (S.cfg.compromissos || []).filter((x) => x.area === id).length + M.capturas(S.eventos, t).filter((c) => c.area === id && !c.feita).length; }
+// Junta uma área em outra (133): rotina, metas, kits, lembretes, cesto e o que já foi mudam de lã juntos, e a que ficou vazia sai. Devolve o jeito de voltar.
+function juntaAreas(de, pra) {
+  const cfg0 = JSON.parse(JSON.stringify(S.cfg)), evs0 = new Map(), tem = (o) => !!o && typeof o === 'object' && (o.area === de || Object.values(o).some(tem)), troca = (o) => { if (!o || typeof o !== 'object') return; if (o.area === de) o.area = pra; Object.values(o).forEach(troca); };
+  Object.keys(S.cfg).forEach((k) => { if (k !== 'areas') troca(S.cfg[k]); }); S.eventos.forEach((e) => { if (tem(e)) { evs0.set(e.id, JSON.stringify(e)); troca(e); } }); S.cfg.areas = S.cfg.areas.filter((x) => x.id !== de); salvarCfg(); salvar();
+  return () => { S.cfg = cfg0; S.eventos.forEach((e, i) => { if (evs0.has(e.id)) S.eventos[i] = JSON.parse(evs0.get(e.id)); }); salvarCfg(); salvar(); };
+}
 function areaGuardaCampos() { V.areaRasc = V.areaRasc || {}; const n = $('ar-nome'), tb = $('ar-trab'); if (n) V.areaRasc.nome = n.value; if (tb) V.areaRasc.trabalho = tb.checked; }
 // ---------- Pra ajudar: kits e timers (o mesmo nome do cinto no cartão) ----------
 // Mesmo jeito das Áreas: lista, e tocar abre a folha de editar. A cor do kit vem da área dele (coerência: uma cor, um sentido).
@@ -2146,7 +2152,7 @@ function vAreaEd() {
     ${nova ? '' : `<div class="ar-pausa-box"><span class="rot">Pausar (férias)</span>
       ${pz ? `<p class="t-corpo u-mt-0 u-mr-0 u-mb-2 u-ml-0"><b>${esc(a.nome)}</b> tá ${pz}. Tudo dela volta sozinho no dia seguinte.</p><button type="button" class="nv-btn nv-btn-secundario" data-a="areaDespausa">Tirar a pausa agora</button>`
       : `<p class="t-legenda muted u-mt-0 u-mr-0 u-mb-2 u-ml-0">Some do dia: rotina, início e fim, avisos e kits ligados. Nada conta como deixado.</p><label class="rot" for="ar-ate">Até (último dia de pausa)</label><input class="campo" type="date" id="ar-ate" value="${amanha}"><button type="button" class="nv-btn nv-btn-secundario" data-a="areaPausar">Pausar até essa data</button>`}</div>
-      ${n ? `<p class="t-legenda muted u-mt-2 u-mr-0 u-mb-0 u-ml-0">Pra apagar, tira as ${n} coisas dela antes (mude a área delas).</p>` : `<button type="button" class="link link-perigo u-self-centro" data-a="areaApagar">Apagar área</button>`}`}
+      ${n ? `<div class="ar-pausa-box ar-junta"><span class="rot">Apagar esta área</span><p class="t-legenda muted u-mt-0 u-mr-0 u-mb-2 u-ml-0">${n === 1 ? 'Tem 1 coisa' : 'Tem ' + n + ' coisas'} nela. Toca pra onde ${n === 1 ? 'vai' : 'vão'}, e a área sai:</p><div class="ke-areas">${(S.cfg.areas || []).filter((x) => x.id !== a.id).map((x) => `<button type="button" class="nv-chip is-escolha is-filtro area-${esc(x.id)}" data-a="areaJunta" data-v="${esc(x.id)}"><span class="ponto"></span>${esc(x.nome)}</button>`).join('')}</div></div>` : `<button type="button" class="link link-perigo u-self-centro" data-a="areaApagar">Apagar área</button>`}`}
   </form></div>`;
 }
 function vVoce() {
@@ -3696,6 +3702,7 @@ document.addEventListener('click', (ev) => {
       const ult = new Date(+v.slice(0, 4), +v.slice(5, 7) - 1, +v.slice(8, 10)).getTime(), ate = M.inicioDoDia(ult + 12 * 60 * MIN) + DIA; if (ate <= M.inicioDoDia(t)) { aviso('Escolhe um dia de hoje em diante.'); return; }
       V.areaEd = null; V.areaRasc = null; mudarCfg(a.nome + ' de pausa até ' + dataBr(ate - DIA) + '. Volta sozinha no dia seguinte.', () => { areaDe(a.id).pausa = { ate, desde: M.inicioDoDia(t) }; }); },
     areaDespausa: () => { const a = areaDe(V.areaEd); if (!a) return; V.areaEd = null; V.areaRasc = null; mudarCfg(a.nome + ' de volta ao dia.', () => { delete areaDe(a.id).pausa; }); },
+    areaJunta: () => { const a = areaDe(V.areaEd), b = areaDe(el.dataset.v); if (!a || !b || a.id === b.id) return; const n = usoDaArea(a.id); V.areaEd = null; V.areaRasc = null; vibrar([10, 40, 14]); const volta = juntaAreas(a.id, b.id); desfazivel((n === 1 ? '1 coisa foi' : n + ' coisas foram') + ' pra ' + b.nome + '. ' + a.nome + ' saiu.', volta); render(true); },
     areaApagar: () => { const a = areaDe(V.areaEd); if (!a || usoDaArea(a.id)) return; V.areaEd = null; V.areaRasc = null; mudarCfg('Área apagada: ' + a.nome + '.', () => { S.cfg.areas = S.cfg.areas.filter((x) => x.id !== a.id); }); },
     ouvir: () => { const p = (el.dataset.p && M.passosDoDia(S.eventos, t).find((x) => x.id === el.dataset.p)) || M.agoraEProximo(S.eventos, t).agora; if (p) falar([p.titulo + '.', p.porque || '', p.passo ? 'Primeiro passo: ' + p.passo + '.' : ''].filter(Boolean).join(' ')); },
     junto: () => { const p = M.agoraEProximo(S.eventos, t).agora; if (!p) return; V.junto = { pid: p.id, titulo: p.titulo, fim: Date.now() + 10 * 60000, total: 10 * 60000 };
