@@ -87,11 +87,12 @@ final class Desenho {
 
   /** O widget: o fio de ponta a ponta, com a que passou, a desta hora e as duas que vêm. */
   static Bitmap varal(Context c, Cena q, int wdp, int hdp) {
-    float w = wdp * K, h = hdp * K, topo = 9 * K, bar = Math.min(12, hdp * .1f) * K, gr = Math.min(h - topo - bar - 3 * K, 104 * K), pq = Math.min(gr * .74f, 58 * K), xa = w * .1f, xm = w * (q.quente || !q.veio ? .5f : .455f), nov = w * (q.veio ? .635f : .5f - gr / w * .5f - .1f), x1 = w * .775f, x2 = w * .915f;
+    boolean alto = hdp > 150; // widget esticado: as fotos crescem e o fio desce, em vez de sobrar um vazio no meio
+    float w = wdp * K, h = hdp * K, topo = 9 * K, bar = Math.min(12, hdp * .1f) * K, gr = Math.min(h - topo - bar - 3 * K, alto ? w * .4f : 104 * K), pq = alto ? Math.min(gr * .66f, w * .21f) : Math.min(gr * .74f, 58 * K), xa = w * .1f, xm = w * (q.quente || !q.veio ? .5f : .455f), nov = w * (q.veio ? .635f : .5f - gr / w * .5f - .1f), x1 = w * .775f, x2 = w * .915f; if (alto) { topo += Math.max(0, (h - topo - bar - gr * .85f) * .5f); xa = w * .115f; x1 = w * .875f; if (q.veio && !q.quente) { xm = w * .47f; nov = (xm + gr * .43f + x1 - pq * .4f) / 2; } }
     if (q.quente && !q.veio) nov += (xm - gr * .5f - nov) * (1 - Math.min(1, q.min() / 20f)); // chegando a hora, o novelo encosta na foto
     Bitmap b = Bitmap.createBitmap(Math.round(w), Math.round(h), Bitmap.Config.ARGB_8888); Canvas k = new Canvas(b); fio(c, k, q, 0, nov, w, w, topo, bar, 5 * K); boolean viva = q.veio || q.quente;
     if (q.ant != null && (nov - xa > pq * .8f)) { boolean fez = "ok".equals(q.ant.s); foto(k, xa, y(xa, w, topo, bar), pq, pq * .66f, q.ant.e, q.ant.h.isEmpty() ? null : q.ant.h, q.ant.c, fez || q.ant == q.rola ? 1 : .62f, -2.5f, false); if (fez && !q.ant.reu && !q.ant.per()) visto(k, xa + pq * .46f, y(xa, w, topo, bar) + pq * .84f, 7.5f * K); }
-    if (q.prox2 != null && w > 300 * K) foto(k, x2, y(x2, w, topo, bar), pq * .9f, pq * .6f, q.prox2.e, q.prox2.h.isEmpty() ? null : q.prox2.h, APAGADA, .5f, -2.5f, false);
+    if (q.prox2 != null && !alto && w > 300 * K) foto(k, x2, y(x2, w, topo, bar), pq * .9f, pq * .6f, q.prox2.e, q.prox2.h.isEmpty() ? null : q.prox2.h, APAGADA, .5f, -2.5f, false);
     if (q.prox != null) foto(k, x1, y(x1, w, topo, bar), pq * .9f, pq * .6f, q.prox.e, q.prox.h.isEmpty() ? null : q.prox.h, APAGADA, .62f, 2.5f, false);
     foto(k, xm, y(xm, w, topo, bar), gr, gr * .66f, q.meio.e, q.meio.h.isEmpty() ? q.meio.n : q.meio.h, viva ? q.meio.c : APAGADA, viva ? 1 : .8f, 1.5f, gr > 80 * K); novelo(c, k, nov, y(nov, w, topo, bar), Math.min(13 * K, gr * .17f), q.tom()); return b;
   }
