@@ -87,7 +87,7 @@ final class Aviso {
     NotificationManager nm = c.getSystemService(NotificationManager.class); varre(nm); long t = System.currentTimeMillis(); boolean pode = p.topo && pode(c); Cena q = pode ? Cena.agora(p, t) : null; JSONObject r = pode ? p.deitado(t) : null;
     if (r != null && Cena.deita(q, t)) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
     Foto m = q.meio; String chave = m.p + "|" + m.d + "|" + (m.passou(t) ? "f" : m.conta() || m.pausada() ? "a" : q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
-    canais(c); String[] fala = q.fala(p); String nota = anotou(c, p), fogo = q.fogo(p), tx = fogo.isEmpty() ? fala[1] : fogo + ". " + fala[1];
+    canais(c); String[] fala = q.fala(p); String nota = anotou(c, p), fogo = q.fogo(p), tx = fogo.isEmpty() ? fala[1] : m.passou(t) ? fala[1] + " " + fogo : fogo + ". " + fala[1];
     Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? tx : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
     for (String[] bt : q.botoes(t)) n.addAction(new Notification.Action.Builder(null, bt[1], Varal.faz(c, m, bt[0])).build());
