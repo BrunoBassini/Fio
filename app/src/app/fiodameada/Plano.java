@@ -132,7 +132,7 @@ final class Plano {
     for (int i = 0; i < ALARMES; i++) { PendingIntent pi = pi(c, "toca", "alarme/" + i, null); if (i >= l.size()) { am.cancel(pi); continue; } long em = l.get(i).optLong("em");
       if (l.get(i).optBoolean("fogo") && certa) am.setAlarmClock(new AlarmManager.AlarmClockInfo(em, abre(c, "")), pi); // panela no fogo: o jeito mais forte que o Android tem
       else if (certa) am.setExactAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, em, pi); else am.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, em, pi); }
-    long m = proxima(agora); PendingIntent pv = pi(c, "vira", "vira", null); long z = guarda(c).getLong("anotouAte", 0); if (z > agora && z < m) m = z; boolean quente = false; for (Foto x : fotos) quente |= x.quente(agora) || x.q > agora && x.q == m; if (m > 0 && quente && certa) am.setExact(AlarmManager.RTC, m, pv); /* os minutos que faltam: na hora certa, mas sem acordar o celular */ else if (m > 0) am.set(AlarmManager.RTC, m, pv); else am.cancel(pv); // o fio do topo anda sem acordar o celular
+    long m = proxima(agora); PendingIntent pv = pi(c, "vira", "vira", null); long z = guarda(c).getLong("anotouAte", 0); if (z > agora && z < m) m = z; if (m > 0 && certa) am.setExact(AlarmManager.RTC, m, pv); /* na hora certa, mas sem acordar o celular: dormindo, ele vira quando a tela acender */ else if (m > 0) am.set(AlarmManager.RTC, m, pv); else am.cancel(pv); // o fio do topo anda sem acordar o celular
   }
   /** Quando o fio do topo muda de foto: a próxima que chega, a que passa da hora, ou o dia que vira. */
   private long proxima(long agora) {
