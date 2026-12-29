@@ -108,20 +108,23 @@ final class Agenda {
     j.schedule(new JobInfo.Builder(VIGIA, new ComponentName(c, Vigia.class)).addTriggerContentUri(new JobInfo.TriggerContentUri(android.provider.CalendarContract.CONTENT_URI, JobInfo.TriggerContentUri.FLAG_NOTIFY_FOR_DESCENDANTS)).setTriggerContentUpdateDelay(1500).setTriggerContentMaxDelay(10000).build());
   }
 
-  /** A pilha (128): reuniões que começam juntas dividem um pregador. Na frente, a última que ele escolheu; sem escolha, a que acaba antes. Acabou, ou ele disse que foi: vem a outra. A mesma regra da tela (Motor.naFrente). */
-  private static Set<String> atras(JSONArray l, JSONObject cfg, Set<String> nao, long agora) {
-    Set<String> r = new HashSet<>(); Map<Long, List<JSONObject>> g = new HashMap<>(); JSONArray f = cfg == null ? null : cfg.optJSONArray("frente"); Map<String, Integer> quis = new HashMap<>(); for (int i = 0; f != null && i < f.length(); i++) quis.put(f.optString(i), i);
+  /** A pilha (128): reuniões que começam juntas dividem um pregador. Tem a vez a última que ele escolheu; sem escolha, a que acaba antes. Acabou, ou ele disse que foi: vem a outra. A mesma regra da tela (Motor.naFrente).
+   *  Devolve desde quando cada uma tá na frente; a que tá atrás vem com -1. */
+  private static Map<String, Long> pilha(JSONArray l, JSONObject cfg, Set<String> nao, long agora) {
+    Map<String, Long> r = new HashMap<>(); Map<Long, List<JSONObject>> g = new HashMap<>(); JSONArray f = cfg == null ? null : cfg.optJSONArray("frente"); JSONObject des = cfg == null ? null : cfg.optJSONObject("des"); Map<String, Integer> quis = new HashMap<>(); for (int i = 0; f != null && i < f.length(); i++) quis.put(f.optString(i), i);
     for (int i = 0; i < l.length(); i++) { JSONObject x = l.optJSONObject(i); if (x == null) continue; List<JSONObject> y = g.get(x.optLong("em")); if (y == null) g.put(x.optLong("em"), y = new ArrayList<>()); y.add(x); }
-    for (List<JSONObject> y : g.values()) { if (y.size() < 2) continue; JSONObject a = null; int na = 0; for (JSONObject x : y) { String id = x.optString("id"); int n = x.optLong("ate") <= agora || nao.contains(id) ? 0 : quis.containsKey(id) ? 2 + quis.get(id) : 1; if (a == null || n > na || n == na && x.optLong("ate") < a.optLong("ate")) { a = x; na = n; } }
-      for (JSONObject x : y) if (x != a) r.add(x.optString("id")); }
+    for (List<JSONObject> y : g.values()) { if (y.size() < 2) continue; y.sort((a, b) -> { int k = Integer.compare(vez(quis, b), vez(quis, a)); return k != 0 ? k : Long.compare(a.optLong("ate"), b.optLong("ate")); }); JSONObject a = null; long desde = y.get(0).optLong("em");
+      for (JSONObject x : y) { boolean n = nao.contains(x.optString("id")); if (x.optLong("ate") > agora && !n) { a = x; break; } if (!n) desde = Math.max(desde, x.optLong("ate")); } if (a == null) a = y.get(0);
+      for (JSONObject x : y) r.put(x.optString("id"), x != a ? -1L : Math.max(desde, des == null ? 0 : des.optLong(x.optString("id")))); }
     return r;
   }
+  private static int vez(Map<String, Integer> quis, JSONObject x) { Integer k = quis.get(x.optString("id")); return k == null ? -1 : k; }
 
   /** Pendura as reuniões no meio das fotos que a tela mandou. A tela diz a cor, o emoji e a quais ele não vai. */
   static void pendura(Context c, List<Foto> fotos, JSONObject cfg, boolean priv) {
-    JSONArray l = guardadas(c), nao = cfg == null ? null : cfg.optJSONArray("nao"); if (l.length() == 0 || !pode(c)) return; JSONObject emo = cfg == null ? null : cfg.optJSONObject("emo"); Set<String> n = new HashSet<>(); for (int i = 0; nao != null && i < nao.length(); i++) n.add(nao.optString(i)); long agora = System.currentTimeMillis(); Set<String> atras = atras(l, cfg, n, agora);
-    for (int i = 0; i < l.length(); i++) try { JSONObject r = l.getJSONObject(i), bt = new JSONObject().put("a", "entrar").put("t", r.optString("b")); String id = r.optString("id"); if (atras.contains(id)) continue; String nome = priv || r.optString("n").isEmpty() ? "Reunião" : r.optString("n"); long em = r.optLong("em"), ate = r.optLong("ate");
-      fotos.add(new Foto(new JSONObject().put("p", id).put("d", Plano.dia(em)).put("em", em).put("ate", ate).put("q", em - 20 * Plano.MIN).put("sai", em).put("firme", true).put("reu", true).put("n", nome.length() > 40 ? nome.substring(0, 39) + "…" : nome).put("e", emo == null || priv ? "🗣️" : emo.optString(id, "🗣️")).put("h", Plano.hora(em)).put("s", n.contains(id) ? "deixado" : ate <= agora ? "ok" : "vem")
+    JSONArray l = guardadas(c), nao = cfg == null ? null : cfg.optJSONArray("nao"); if (l.length() == 0 || !pode(c)) return; JSONObject emo = cfg == null ? null : cfg.optJSONObject("emo"); Set<String> n = new HashSet<>(); for (int i = 0; nao != null && i < nao.length(); i++) n.add(nao.optString(i)); long agora = System.currentTimeMillis(); Map<String, Long> pilha = pilha(l, cfg, n, agora);
+    for (int i = 0; i < l.length(); i++) try { JSONObject r = l.getJSONObject(i), bt = new JSONObject().put("a", "entrar").put("t", r.optString("b")); String id = r.optString("id"); Long desde = pilha.get(id); if (desde != null && desde < 0) continue; String nome = priv || r.optString("n").isEmpty() ? "Reunião" : r.optString("n"); long em = r.optLong("em"), ate = r.optLong("ate");
+      fotos.add(new Foto(new JSONObject().put("p", id).put("d", Plano.dia(em)).put("em", em).put("ate", ate).put("q", em - 20 * Plano.MIN).put("sai", em).put("firme", true).put("reu", true).put("des", desde == null ? em : desde).put("n", nome.length() > 40 ? nome.substring(0, 39) + "…" : nome).put("e", emo == null || priv ? "🗣️" : emo.optString(id, "🗣️")).put("h", Plano.hora(em)).put("s", n.contains(id) ? "deixado" : ate <= agora ? "ok" : "vem")
           .put("c", cfg == null ? "#6fa3e8" : cfg.optString(r.optInt("t") == 1 ? "cT" : "cP", "#6fa3e8")).put("bt", bt).put("bq", bt))); } catch (JSONException e) { /* essa não deu: segue nas outras */ }
   }
 

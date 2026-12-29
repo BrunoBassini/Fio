@@ -10,7 +10,7 @@ final class Cena {
   /** O agora do dia, igual à tela Hoje: a última cuja hora chegou e ninguém respondeu; senão o período aberto; senão a próxima. */
   static Cena agora(Plano p, long t) {
     String d = Plano.dia(t); Cena k = new Cena();
-    for (Foto x : p.fotos) { if (!x.d.equals(d)) continue; if (x.rolando(t)) { if (k.rola == null) k.rola = x; continue; } if (x.respondida() || x.em > t || t >= x.ate || x.so) continue; if (k.meio == null || x.at || !k.meio.at) k.meio = x; }
+    for (Foto x : p.fotos) { if (!x.d.equals(d)) continue; if (x.rolando(t)) { if (k.rola == null) k.rola = x; continue; } if (x.respondida() || x.em > t || t >= x.ate || x.so) continue; if (k.meio == null || x.at || !k.meio.at && x.desde() >= k.meio.desde()) k.meio = x; }
     for (Foto x : p.fotos) if (x.d.equals(d) && x.quente(t)) { k.meio = x; k.quente = true; break; } k.agora = t;
     k.veio = k.meio != null && (!k.quente || t >= k.meio.sai); if (k.meio == null && k.rola != null) { k.meio = k.rola; k.veio = true; }
     if (k.meio == null) for (Foto x : p.fotos) if (x.d.equals(d) && !x.respondida() && x.em > t) { k.meio = x; break; }
