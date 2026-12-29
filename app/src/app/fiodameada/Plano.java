@@ -49,16 +49,25 @@ final class Plano {
       case "mais10": x.ate = Math.max(x.ate, ate + (x.ate - x.em)); x.em = ate; if (x.q > 0 && !x.per()) { x.sai = ate; x.q = ate - 20 * MIN; } break;
       case "mais30": x.ate = ate; break;
       case "maisTempo": if (x.reu) x.ate = Math.max(x.ate, ate); break;
-      case "tonela": x.at = true; x.cr = r.optLong("em") - Math.max(0, x.pau); x.pau = -1; x.em = Math.min(x.em, r.optLong("em")); parao(x, r.optLong("em")); break;
+      case "tonela": x.at = true; x.vol = x.pau >= 0; x.cr = r.optLong("em") - Math.max(0, x.pau); x.pau = -1; x.em = Math.min(x.em, r.optLong("em")); parao(x, r.optLong("em")); break;
       case "soComeco": case "sigo": x.at = true; if (x.cr == 0) x.cr = r.optLong("em"); break;
-      case "jaVolto": if (x.at) { x.at = false; x.des = r.optLong("em"); x.pau = x.cr > 0 ? Math.max(0, r.optLong("em") - x.cr) : 0; if (!x.reu) for (int i = avisos.size() - 1; i >= 0; i--) if ("fim".equals(avisos.get(i).optString("t")) && x.p.equals(avisos.get(i).optString("p"))) avisos.remove(i); } break; // parado não toca
-      case "retomar": if (x.pau >= 0) { x.at = true; x.cr = r.optLong("em") - x.pau; if (x.reu) parao(x, r.optLong("em")); if (x.fim != null) try { avisos.add(new JSONObject(x.fim.toString()).put("em", x.cr + x.fim.optLong("falta")).put("id", x.fim.optString("id") + "+" + r.optLong("n"))); } catch (JSONException e) { /* sem ele, a tela põe outro quando abrir */ } x.pau = -1; } break;
+      case "jaVolto": if (x.at) { x.at = false; x.des = r.optLong("em"); x.pau = x.cr > 0 ? Math.max(0, r.optLong("em") - x.cr) : 0; if (!x.reu) tiraFim(x.p); } break; // parado não toca
+      case "retomar": if (x.pau >= 0) { x.at = true; x.vol = true; x.cr = r.optLong("em") - x.pau; if (x.reu) parao(x, r.optLong("em")); if (x.fim != null && x.fim.optLong("falta") > x.pau) try { avisos.add(new JSONObject(x.fim.toString()).put("em", x.cr + x.fim.optLong("falta")).put("id", x.fim.optString("id") + "+" + r.optLong("n"))); } catch (JSONException e) { /* sem ele, a tela põe outro quando abrir */ } x.pau = -1; } break;
       case "paro": case "hojeNao": x.s = "deixado"; break;
       default: }
-    if (av != null && ate > 0 && !("maisTempo".equals(q) && r.optString("p").startsWith("ag-"))) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); segue(n, q); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
+    if ("soComeco".equals(q) || "sigo".equals(q) || "maisTempo".equals(q)) { Foto x = foto(r.optString("p"), r.optString("d")); if (x != null && !x.reu) segura(x, q, av, ate, r); return; }
+    if (av != null && ate > 0) try { JSONObject n = new JSONObject(av.toString()); n.put("em", ate); segue(n, q); n.put("id", av.optString("id") + "+" + r.optLong("n")); avisos.add(n); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
   }
 
   /** O próximo aviso muda conforme a resposta: depois de dois +10 vem o "só começar" (d2); depois dele, "segue?" (seg). Quem escreveu tudo isso foi a tela. */
+  /** O próximo "terminou?" da ativa, venha o toque do aviso ou do cartão do topo. Fica na foto também: é por ele que o topo sabe que passou. */
+  private void segura(Foto x, String q, JSONObject av, long ate, JSONObject r) {
+    try { JSONObject n = av != null ? new JSONObject(av.toString()) : x.fim != null ? new JSONObject(x.fim.toString()) : new JSONObject().put("id", "fim|" + x.p + "|" + x.d).put("t", "fim").put("p", x.p).put("d", x.d).put("e", x.e).put("c", String.format("#%06X", x.c & 0xFFFFFF)).put("n", x.n).put("ti", x.n).put("bts", new JSONArray().put(new JSONObject().put("a", "fiz").put("t", "Fiz")).put(new JSONObject().put("a", "maisTempo").put("t", "Mais 10")));
+      JSONObject g = n.optJSONObject("seg") == null ? null : n.optJSONObject("seg").optJSONObject(q); if (ate == 0 && g != null) ate = r.optLong("em") + Math.round(g.optDouble("min", 5) * MIN);
+      tiraFim(x.p); if (ate == 0) { x.fim = null; return; } segue(n, q); if ("maisTempo".equals(q) && x.cr > 0) { x.pl = (int) Math.round((ate - x.cr) / (double) MIN); n.put("tx", frase("deu")[1].replace("{m}", String.valueOf(x.pl))); }
+      n.remove("falta"); n.put("em", ate); n.put("id", n.optString("id") + "+" + r.optLong("n")); avisos.add(n); if (x.cr > 0) x.fim = new JSONObject(n.toString()).put("falta", ate - x.cr); } catch (JSONException e) { /* sem o aviso, toca o da próxima lista */ }
+  }
+  private void tiraFim(String p) { for (int i = avisos.size() - 1; i >= 0; i--) if ("fim".equals(avisos.get(i).optString("t")) && p.equals(avisos.get(i).optString("p"))) avisos.remove(i); }
   private static void segue(JSONObject n, String q) throws JSONException {
     JSONObject v = null; if ("mais10".equals(q)) { int k = n.optInt("ad") + 1; n.put("ad", k); if (k >= 2) v = n.optJSONObject("d2"); } else if (n.optJSONObject("seg") != null) v = n.optJSONObject("seg").optJSONObject(q); if (v == null) return;
     n.remove("d2"); n.remove("seg"); for (String k : new String[] {"t", "tx", "bts", "seg"}) if (v.has(k)) n.put(k, v.get(k));
@@ -100,7 +109,11 @@ final class Plano {
       case "firme": return new String[] { "{N}", "{m} min pra começar{dep}" };
       case "anota": return new String[] { "Anota aí", "o que não dá pra esquecer?" };
       case "guardou": return new String[] { "no cesto: {N}", "guardado no cesto" };
-      case "ativo": return new String[] { "{N}", "de {m} min{dep}" };
+      case "conta": return new String[] { "{N}", "contando desde {i}{m}{dep}" };
+      case "voltou": return new String[] { "{N}", "contando{m}{dep}" };
+      case "tem": return new String[] { ", até {ate}", ", de {m} min" };
+      case "passou": return new String[] { "{N}", "passou dos {m} min. terminou?" };
+      case "deu": return new String[] { "{N}", "deu {m} min. terminou?" };
       case "pausa": return new String[] { "{N}", "parou em {m}{dep}" };
       case "acabou": return new String[] { "{N}", "deu a hora. acabou?" };
       case "fundo": return new String[] { "", ". em {n} até {ate}" };
@@ -150,7 +163,7 @@ final class Plano {
   }
   /** Quando o fio do topo muda de foto: a próxima que chega, a que passa da hora, ou o dia que vira. */
   private long proxima(long agora) {
-    long m = 0; for (Foto x : fotos) for (long k : new long[] {x.em, x.ate, x.reu ? x.ate + Agenda.ESPERA : 0}) if (k > agora && (m == 0 || k < m)) m = k;
+    long m = 0; for (Foto x : fotos) for (long k : new long[] {x.em, x.ate, x.reu ? x.ate + Agenda.ESPERA : 0, x.limite()}) if (k > agora && (m == 0 || k < m)) m = k;
     for (Foto x : fotos) if ("rolando".equals(x.s) && x.ate - 5 * MIN > agora && (m == 0 || x.ate - 5 * MIN < m)) m = x.ate - 5 * MIN; // a hora do Fechei
     for (Foto x : fotos) { if (x.quente(agora)) { long k = x.sai > agora ? x.sai - (x.sai - agora - 1) / MIN * MIN : x.fimQuente(); if (k <= agora) k = agora + MIN; if (m == 0 || k < m) m = k; } else if (x.q > agora && !x.respondida() && (m == 0 || x.q < m)) m = x.q; } // esquenta, e conta os minutos
     if (rede != null) { JSONArray l = rede.optJSONArray("l"); for (int i = 0; l != null && i <= l.length(); i++) { long k = i == l.length() ? rede.optLong("ate") : l.optJSONObject(i) == null ? 0 : l.optJSONObject(i).optLong("em"); if (k > agora && (m == 0 || k < m)) m = k; } }

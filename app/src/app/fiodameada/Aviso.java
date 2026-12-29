@@ -39,7 +39,8 @@ final class Aviso {
     RemoteViews g = new RemoteViews(c.getPackageName(), R.layout.fio_aberto), f = new RemoteViews(c.getPackageName(), R.layout.fio_fechado); String fala = (timer ? ti + "  ·  " : "") + tx;
     g.setImageViewBitmap(R.id.desenho, Desenho.aberto(c, q)); g.setContentDescription(R.id.desenho, ti); g.setTextViewText(R.id.depois, fala); f.setImageViewBitmap(R.id.desenho, Desenho.fechado(c, q)); f.setTextViewText(R.id.nome, ti); f.setTextViewText(R.id.depois, tx);
     String canal = fogo ? FOGO : timer ? TIMER : FOTOS, tag = etiqueta(pid, dia);
-    long fica = a.has("some") ? a.optLong("some") : timer || "lembrete".equals(t) || x.ate <= agora ? 0 : Math.max(10 * Plano.MIN, x.ate - agora); // passou da hora: o aviso vai embora sozinho, sem cobrar
+    boolean noTopo = false; if ("fim".equals(t) && p.topo && x.passou(agora + 1000)) { Cena z = Cena.agora(p, agora + 1000); noTopo = z != null && z.meio == x; } // o cartão do topo já faz a mesma pergunta: este só chama e sai
+    long fica = noTopo ? Plano.MIN : a.has("some") ? a.optLong("some") : timer || "lembrete".equals(t) || x.ate <= agora ? 0 : Math.max(10 * Plano.MIN, x.ate - agora); // passou da hora: o aviso vai embora sozinho, sem cobrar
     Bundle tipo = new Bundle(); tipo.putString("fioTipo", t); tipo.putLong("fioEm", em); tipo.putLong("fioSome", fica > 0 ? agora + fica : 0);
     Notification.Builder n = new Notification.Builder(c, canal).setGroup(timer ? "timer" : "fotos").setSmallIcon(R.drawable.novelo_aviso).setColor(Desenho.LIMA).setContentTitle(ti).setContentText(tx).setCategory(fogo ? Notification.CATEGORY_ALARM : Notification.CATEGORY_REMINDER)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setWhen(em).setShowWhen(true).setContentIntent(Plano.abre(c, pid)).setAutoCancel(true).addExtras(tipo).setStyle(new Notification.DecoratedCustomViewStyle()).setCustomContentView(f).setCustomBigContentView(g);
@@ -85,13 +86,13 @@ final class Aviso {
     try { Varal.muda(c, p); } catch (RuntimeException e) { android.util.Log.e("fio", "o widget não montou", e); } // o widget é o mesmo fio: muda junto
     NotificationManager nm = c.getSystemService(NotificationManager.class); varre(nm); long t = System.currentTimeMillis(); boolean pode = p.topo && pode(c); Cena q = pode ? Cena.agora(p, t) : null; JSONObject r = pode ? p.deitado(t) : null;
     if (r != null && Cena.deita(q, t)) { rede(c, p, r, nm); return; } if (q == null) { nm.cancel(TOPO); return; }
-    Foto m = q.meio; String chave = m.p + "|" + m.d + "|" + (m.conta() || m.pausada() ? "a" : q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
+    Foto m = q.meio; String chave = m.p + "|" + m.d + "|" + (m.passou(t) ? "f" : m.conta() || m.pausada() ? "a" : q.quente ? "q" : q.veio ? 1 : 0); if (chave.equals(Plano.guarda(c).getString("topoFora", ""))) return; // empurrou pro lado: volta só na próxima foto
     canais(c); String[] fala = q.fala(p); String nota = anotou(c, p), fogo = q.fogo(p), tx = fogo.isEmpty() ? fala[1] : fogo + ". " + fala[1];
     Notification.Builder n = new Notification.Builder(c, FIO).setSmallIcon(R.drawable.novelo_aviso).setColor(q.tom() == 2 ? Desenho.TERRA : q.tom() == 1 ? Desenho.ROXO : Desenho.LIMA).setContentTitle(fala[0]).setContentText(nota.isEmpty() ? tx : nota).setLargeIcon(Icon.createWithBitmap(Desenho.canto(c, q))).setOngoing(true).setOnlyAlertOnce(true).setShowWhen(false)
         .setVisibility(p.priv ? Notification.VISIBILITY_PRIVATE : Notification.VISIBILITY_PUBLIC).setCategory(Notification.CATEGORY_STATUS).setContentIntent(Plano.abre(c, m.p)).setDeleteIntent(Plano.pi(c, "sumiu", "topo/" + chave, null));
     for (String[] bt : q.botoes(t)) n.addAction(new Notification.Action.Builder(null, bt[1], Varal.faz(c, m, bt[0])).build());
     if (!fogo.isEmpty() && nota.isEmpty()) n.setStyle(new Notification.BigTextStyle().bigText(fala[1] + "\n" + fogo)); if (m.conta()) n.setUsesChronometer(true).setWhen(m.cr).setShowWhen(true); // o relógio quem anda é o Android: não gasta nada
-    n.addAction(anota(c, p));
+    if (q.botoes(t).length < 3) n.addAction(anota(c, p)); // o Android mostra três: na hora do "terminou?" o Anota aí dá a vez
     if (Build.VERSION.SDK_INT >= 36) { Bundle b = new Bundle(); b.putBoolean("android.requestPromotedOngoing", true); n.addExtras(b); if (!m.conta()) n.setShortCriticalText(m.pausada() ? Foto.relogio(m.pau) : q.quente && q.min() > 0 ? q.min() + " min" : m.sair() ? (q.veio ? "Sair" : m.h) : m.n.length() > 7 ? m.n.split(" ")[0] : m.n); }
     nm.notify(TOPO, n.build());
   }

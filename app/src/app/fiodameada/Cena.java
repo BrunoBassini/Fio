@@ -1,5 +1,6 @@
 package app.fiodameada;
 
+import org.json.JSONArray;
 import org.json.JSONObject;
 
 
@@ -30,8 +31,11 @@ final class Cena {
   }
   /** Título e texto do topo. As frases vêm da tela: {N} nome, {n} nome em minúscula, {h} hora, {ate} até quando, {dep} o que vem depois. */
   String[] fala(Plano p) {
-    if (meio.conta() || meio.pausada()) { String[] f = p.frase(!meio.conta() ? "pausa" : !meio.reu ? "ativo" : agora >= meio.ate ? "acabou" : "reuniao"); boolean fundo = rola != null && rola != meio; // o que tá de fundo ganha do que vem depois
-      String dep = fundo ? enche(p.frase("fundo")[1], rola, "") : prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""); return new String[] { enche(f[0], meio, ""), enche(f[1].replace("{m}", meio.conta() ? String.valueOf(meio.pl) : Foto.relogio(meio.pau)), meio, dep) }; }
+    if (meio.passou(agora)) { long m = Math.round((meio.limite() - meio.cr) / (double) Plano.MIN); String[] f = p.frase(meio.reu ? "acabou" : "passou"); // deu o tempo: a pergunta mora aqui, no mesmo cartão
+      return new String[] { enche(f[0], meio, ""), cinco() ? meio.fim.optString("tx") : enche((m == 1 ? f[1].replace("dos {m}", "de {m}") : f[1]).replace("{m}", String.valueOf(m)), meio, "") }; }
+    if (meio.conta() || meio.pausada()) { String[] f = p.frase(!meio.conta() ? "pausa" : meio.vol ? "voltou" : "conta"); boolean fundo = rola != null && rola != meio; // o que tá de fundo ganha do que vem depois
+      long de = meio.pl > 0 ? meio.pl : meio.limite() > 0 ? Math.round((meio.limite() - meio.cr) / (double) Plano.MIN) : 0; String tem = !meio.conta() ? Foto.relogio(meio.pau) : meio.reu ? p.frase("tem")[0] : de > 0 ? p.frase("tem")[1].replace("{m}", String.valueOf(de)) : "";
+      String dep = fundo ? enche(p.frase("fundo")[1], rola, "") : prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""); return new String[] { enche(f[0], meio, ""), enche(f[1].replace("{m}", tem).replace("{i}", Plano.hora(meio.cr)), meio, dep) }; }
     String k = quente && min() > 0 ? (meio.firme ? "firme" : "quente") : meio == rola ? "rola" : meio.sair() ? (veio ? "bora" : "sair") : veio ? (meio.per() ? "chega" : meio.reu ? "reuniao" : "agora") : meio.h.isEmpty() ? "vemSem" : "vem"; String[] f = p.frase(k);
     String dep = prox == null ? "" : enche(p.frase(prox.h.isEmpty() ? "depSem" : "dep")[1], prox, ""), tx = prox == null && ("agora".equals(k) || k.startsWith("vem")) ? p.frase("ultima")[1] : f[1].replace("{m}", String.valueOf(min())); return new String[] { enche(f[0], meio, ""), enche(tx, meio, dep) };
   }
@@ -44,9 +48,11 @@ final class Cena {
     boolean sai = quente && !meio.botaoQ.isEmpty(); String b = sai ? meio.botaoQ : meio.botao, tx = sai ? meio.botaoQTxt : meio.botaoTxt; if (b.isEmpty()) return new String[] {"", ""};
     boolean vale = "tonela".equals(b) ? quente || veio : sai ? t >= meio.em : meio == rola ? t >= meio.ate - 5 * Plano.MIN && "fechei".equals(meio.botao) : veio; return vale ? new String[] {b, tx} : new String[] {"", ""};
   }
-  /** Os botões da ativa: Fiz e Já volto. Pausada: Retomar e Fiz. Nas outras, um só (ou nenhum). */
+  /** Os 5 minutinhos do "só começar": quando dão, a pergunta é outra. */
+  private boolean cinco() { JSONArray b = meio.fim == null ? null : meio.fim.optJSONArray("bts"); return b != null && b.optJSONObject(0) != null && "sigo".equals(b.optJSONObject(0).optString("a")); }
+  /** Os botões da ativa: Fiz e Já volto; passou do tempo, entra o Mais 10. Pausada: Retomar e Fiz. Nas outras, um só (ou nenhum). */
   String[][] botoes(long t) {
-    String fiz = meio.reu ? "Saí" : "Fiz"; if (meio.conta()) return new String[][] {{"fiz", fiz}, {"jaVolto", "Já volto"}}; if (meio.pausada()) return new String[][] {{"retomar", "Retomar"}, {"fiz", fiz}}; String[] b = botao(t); return b[0].isEmpty() ? new String[0][] : new String[][] {b};
+    String fiz = meio.reu ? "Saí" : "Fiz"; String[] mais = {"maisTempo", "Mais 10"}, volto = {"jaVolto", "Já volto"}; if (meio.passou(t)) return cinco() ? new String[][] {{"sigo", "Sigo"}, {"paro", "Paro por aqui"}} : meio.reu ? new String[][] {{"fiz", fiz}, mais} : new String[][] {{"fiz", fiz}, mais, volto}; if (meio.conta()) return new String[][] {{"fiz", fiz}, {"jaVolto", "Já volto"}}; if (meio.pausada()) return new String[][] {{"retomar", "Retomar"}, {"fiz", fiz}}; String[] b = botao(t); return b[0].isEmpty() ? new String[0][] : new String[][] {b};
   }
   /** O que tá no fogo, escrito. Só entra junto da ativa: é a hora em que dá pra esquecer. */
   String fogo(Plano p) { JSONObject x = meio.conta() || meio.pausada() ? p.fogo(agora) : null; return x == null ? "" : "🔥 " + p.frase("fogo")[1].replace("{h}", Plano.hora(x.optLong("em"))); }
