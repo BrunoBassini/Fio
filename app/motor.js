@@ -416,13 +416,13 @@
   const passoDeVerdade = (x) => !!x && !/^começa pelo mais fácil$/i.test(String(x).trim()); // o texto que o app punha sozinho não conta como primeiro passo
   // Pilha (128): reuniões que começam na mesma hora dividem um pregador só. Na frente, a que a pessoa escolheu; sem escolha, a que acaba antes.
   // Escolher uma não descarta as outras: acabou (ou ela já foi), a que ainda tá rolando vem pra frente sozinha.
-  function naFrente(l, eventos, acabou) {
-    const cedo = (xs) => xs.slice().sort((a, b) => a.reuniao.ate - b.reuniao.ate)[0], ids = new Set(l.map((p) => p.id)), quis = (eventos || []).filter((e) => e.t === 'passo.frente' && ids.has(e.pid)).map((e) => e.pid).reverse(), escolhe = (xs) => { const q = quis.find((id) => xs.some((p) => p.id === id)); return q ? xs.find((p) => p.id === q) : cedo(xs); };
-    const vivas = acabou ? [] : l.filter((p) => p.estado === 'pendente'); if (vivas.length) return escolhe(vivas); const foi = l.filter((p) => p.estado === 'feito'); if (foi.length) return escolhe(foi); const resto = l.filter((p) => p.estado !== 'deixado'); return escolhe(resto.length ? resto : l);
-  }
+  const ordemPilha = (l, eventos) => { const ids = new Set(l.map((p) => p.id)), quis = (eventos || []).filter((e) => e.t === 'passo.frente' && ids.has(e.pid)).map((e) => e.pid), v = (p) => quis.lastIndexOf(p.id); return l.slice().sort((a, b) => v(b) - v(a) || a.reuniao.ate - b.reuniao.ate); }; // quem tem a vez: a última escolhida, depois a que acaba antes
+  function naFrente(l, eventos) { const o = ordemPilha(l, eventos); return o.find((p) => p.estado === 'pendente') || o.find((p) => p.estado === 'feito') || o.find((p) => p.estado !== 'deixado') || o[0]; }
   function empilha(lista, eventos) {
     const g = new Map(); lista.forEach((p) => { if (p.reuniao) g.set(p.ms, (g.get(p.ms) || []).concat(p)); });
-    g.forEach((l) => { if (l.length < 2) return; const f = naFrente(l, eventos); f.pilha = l.slice().sort((a, b) => a.reuniao.ate - b.reuniao.ate).map((p) => p.id); l.forEach((p) => { if (p !== f) p.atras = f.id; }); });
+    g.forEach((l) => { if (l.length < 2) return; const o = ordemPilha(l, eventos), f = naFrente(l, eventos), ult = (id, re) => eventos.reduce((m, e) => (e.pid === id && re.test(e.t) ? e.em : m), 0); f.pilha = l.slice().sort((a, b) => a.reuniao.ate - b.reuniao.ate).map((p) => p.id); l.forEach((p) => { if (p !== f) p.atras = f.id; });
+      // Desde quando ela tá na frente: da escolha, ou de quando a de antes acabou. Ganha do que chegou antes disso; o que chegar depois segue passando na frente.
+      if (f.estado === 'pendente') f.desde = Math.max(f.ms, ult(f.id, /^passo\.frente$/), ...o.slice(0, o.indexOf(f)).map((p) => (p.estado === 'passou' ? p.reuniao.ate : ult(p.id, /^passo\.(feito|deixado)$/)))); });
   }
   // Reuniões da agenda do celular (126). Só passam por aqui: não entram nos eventos nem na config, então não vão pra cópia. Quem manda nelas é o celular.
   let REUN = []; const reunioes = (l) => { if (l) REUN = l; return REUN; };
@@ -661,7 +661,7 @@
   }
   function quadroDoAgora(eventos, agora) {
     const ps = passosDoDia(eventos, agora), v = agoraEProximo(eventos, agora), base = inicioDoDia(agora);
-    const comecou = ps.filter((p) => p.estado === 'pendente' && !p.atras && p.ms <= agora && !p.flex && !p.puxada && !soltouDeNoite(p, agora)).sort((a, b) => a.ms - b.ms);
+    const comecou = ps.filter((p) => p.estado === 'pendente' && !p.atras && p.ms <= agora && !p.flex && !p.puxada && !soltouDeNoite(p, agora)).sort((a, b) => (a.desde || a.ms) - (b.desde || b.ms));
     const rodando = ativas(eventos, agora, ps).filter((a) => !a.pausada)[0], ativa = rodando ? ps.find((p) => p.id === rodando.pid) : null; // iniciou: fica no cartão até Feito ou Já volto
     const atual = ativa || (comecou.length ? comecou[comecou.length - 1] : v.agora);
     const passou = ps.filter((p) => p.ms >= Math.max(base, agora - 3 * HORA) && p.ms < agora && !p.avulso && ((p.estado === 'pendente' && p !== atual && comecou.includes(p)) || p.estado === 'passou')).sort((a, b) => b.ms - a.ms);
