@@ -347,7 +347,7 @@ const dataIso = (ms) => { if (!ms) return ''; const d = new Date(ms); return d.g
 const dataBr = (ms) => { const d = new Date(ms); return d.getDate() + '/' + (d.getMonth() + 1); };
 const falar = (txt) => { try { const u = new SpeechSynthesisUtterance(semNenhumEmoji(txt) || txt); u.lang = 'pt-BR'; speechSynthesis.cancel(); speechSynthesis.speak(u); } catch (e) {} };
 // De onde cada tela vem quando não há caminho andado (abriu o app direto nela). O ‹ do topo e o gesto de voltar do Android andam juntos: ver "Voltar", depois do render.
-const PAI_TELA = { agenda: 'hoje', radar: 'hoje', registro: 'hoje', voce: 'hoje', ajudar: 'voce', kits: 'ajudar', timer: 'ajudar', areas: 'voce', semana: 'voce', metas: 'voce', planejamento: 'agenda', revisao: 'voce', stats: 'voce', carga: 'revisao', ajustes: 'voce', widget: 'voce', resumo: 'voce' };
+const PAI_TELA = { agenda: 'hoje', radar: 'hoje', registro: 'hoje', voce: 'hoje', ajudar: 'voce', kits: 'ajudar', timer: 'ajudar', areas: 'voce', semana: 'agenda', metas: 'voce', planejamento: 'agenda', revisao: 'voce', stats: 'voce', carga: 'revisao', ajustes: 'voce', widget: 'voce', resumo: 'voce' };
 const NOME_TELA = { hoje: 'Hoje', agenda: 'Agenda', radar: 'Cesto', registro: 'Registro', voce: 'Você', ajudar: 'Pra ajudar', kits: 'Kits', timer: 'Timer', areas: 'Áreas', semana: 'Rotina', metas: 'Metas', planejamento: 'O que vem', revisao: 'A semana', stats: 'A semana', carga: 'Peso dos dias', ajustes: 'Ajustes', widget: 'Widgets', resumo: 'Resumo' };
 const telaDeTras = (dentro) => dentro || ((V.trilha && V.trilha.length > 1 && V.trilha[V.trilha.length - 2].a) || PAI_TELA[S.aba] || 'hoje'); // dentro: sub-tela que volta pra própria tela
 const topo = (rotulo, titulo, volta) => `<button class="voltar" data-a="voltarTela"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M15 5l-7 7 7 7"/></svg>${NOME_TELA[telaDeTras(volta)]}</button>
@@ -2156,6 +2156,13 @@ function vAreaEd() {
       ${n ? `<div class="ar-pausa-box ar-junta"><span class="rot">Apagar esta área</span><p class="t-legenda muted u-mt-0 u-mr-0 u-mb-2 u-ml-0">${n === 1 ? 'Tem 1 coisa' : 'Tem ' + n + ' coisas'} nela. Toca pra onde ${n === 1 ? 'vai' : 'vão'}, e a área sai:</p><div class="ke-areas">${(S.cfg.areas || []).filter((x) => x.id !== a.id).map((x) => `<button type="button" class="nv-chip is-escolha is-filtro area-${esc(x.id)}" data-a="areaJunta" data-v="${esc(x.id)}"><span class="ponto"></span>${esc(x.nome)}</button>`).join('')}</div></div>` : `<button type="button" class="link link-perigo u-self-centro" data-a="areaApagar">Apagar área</button>`}`}
   </form></div>`;
 }
+// A rotina em miniatura: as primeiras fotos de cada dia, no fio. Toca e cai na Agenda, em "Toda semana".
+function vVoceRotina() {
+  const ids = new Set(), dias = [1, 2, 3, 4, 5, 6, 0].map((d) => { const l = rotItens(d).filter((x) => !x.off && !x.guarda); l.forEach((x) => ids.add(x.id.replace(/-volta$/, ''))); return { d, l }; }), n = ids.size;
+  return `<button class="bloco voce-semana voce-rotina u-col u-gap-2" data-a="aba" data-v="semana" aria-label="Tua rotina: ${n ? n + (n === 1 ? ' coisa se repete' : ' coisas se repetem') : 'nada ainda'}. Abrir"><span class="entre"><span class="nv-rotulo">Tua rotina</span><span class="voce-ver">montar ›</span></span>
+      <span class="vt-dias" aria-hidden="true"><svg viewBox="0 0 400 14" preserveAspectRatio="none">${Novelo.la('vem', 'M-6 3Q200 13 406 3')}</svg>${dias.map(({ d, l }) => `<span class="vt-dia"><span class="vt-fotos">${l.slice(0, 3).map((x) => `<i class="area-${esc(x.area || 'pessoal')}">${pegaEmoji(x.tit) || iconeArea(x.area)}</i>`).join('')}</span><small>${DIA_CURTO[d]}</small><b class="nv-num">${l.length || ''}</b></span>`).join('')}</span>
+      <span class="nv-fala t-corpo">${n ? (n === 1 ? 'uma coisa se repete.' : n + ' coisas se repetem.') + ' é daqui que sai a tua agenda.' : 'nada se repete ainda. é daqui que sai a tua agenda.'}</span></button>`;
+}
 function vVoce() {
   const t = agora(), hoje = M.inicioDoDia(t), ms = M.missoes(S.eventos, t).filter((m) => !m.completa), d = new Date(t);
   const dia = M.NOME_DIA[d.getDay()].toLowerCase() + ' · ' + String(M.NOME_MODELO[M.modeloDe(S.eventos, t)] || '').toLowerCase();
@@ -2174,12 +2181,12 @@ function vVoce() {
   return `<div class="entre voce-topo"><div class="linha u-gap-3"><button class="av-pegar av-papel ${S.cfg.foto ? 'tem-foto' : ''}" data-a="fotoEscolher" aria-label="${S.cfg.foto ? 'Trocar tua foto' : 'Pôr tua foto'}">${rostoAv()}<span class="av-cam" aria-hidden="true">📷</span></button><div><h1 class="t-display u-m-0">${esc(S.cfg.nome || 'Você')}</h1><p class="t-corpo muted u-m-0">${esc(dia)}</p></div></div><button class="nv-avatar is-pequeno engrenagem" data-a="aba" data-v="ajustes" aria-label="Ajustes: tema, avisos, voz, nome">${ENGRENAGEM}</button></div>
     <button class="bloco voce-semana u-col u-gap-2" data-a="aba" data-v="revisao" aria-label="Tua semana: abrir"><span class="entre"><span class="nv-rotulo">Tua semana</span><span class="voce-ver">ver ›</span></span>
       ${sem.length ? Novelo.semana(sem) : ''}<span class="nv-fala t-corpo">${esc(resumoCarinhoso(r, semanaAberta(t)))}</span></button>
+    ${vVoceRotina()}
     <span class="nv-rotulo">Pra frente</span><nav class="nv-lista" aria-label="Pra frente">
       ${linha2('planejamento', icoHz, 'O que vem', esc(hzTxt))}
       ${linha2('metas', novRoxo, 'Metas', ms.length ? esc(ms.slice(0, 3).map((m) => Novelo.falaBaixa(m.nome)).join(', ')) : 'nenhuma ainda')}
       ${S.discreto ? linha('radar', 'Cesto', 'esperando um lugar, sem pressa') : ''}</nav>
     <span class="nv-rotulo">Como teu dia é montado</span><nav class="nv-lista" aria-label="Como teu dia é montado">
-      ${linha('semana', 'Rotina', 'o que se repete, dia por dia')}
       ${linha('areas', 'Áreas', `<span class="voce-areas">${areas.map((a) => `<span class="area-${esc(a.id)}" title="${esc(a.nome)}"><span class="ponto"></span></span>`).join('')}</span>${pausadas.length ? ' ' + esc(pausadas.length === 1 ? pausadas[0].nome + ' de pausa' : pausadas.length + ' de pausa') : ''}`)}
       ${linha('ajudar', 'Pra ajudar', 'kits e timers')}</nav>
     <div class="voce-pe">
@@ -2378,10 +2385,11 @@ function vSemana() {
   const corpo = bs.map((bl) => { const xs = itens.filter((x) => x.bl === bl.id), ls = []; for (let i = 0; i < xs.length; i += POR) ls.push(xs.slice(i, i + POR));
     const ini = xs.length ? Math.min(23 * 60 + 30, xs[xs.length - 1].m + xs[xs.length - 1].dur) : iniDoBloco(bl.id), fim = M.hm(bl.ate === '24:00' ? '23:59' : bl.ate), h = Math.ceil((ini < fim ? ini : xs[xs.length - 1].m) / 5) * 5;
     return `<section class="rot-trecho" data-bloco="${esc(bl.id)}" data-ini="${iniDoBloco(bl.id)}"><div class="rt-topo">${vBlocoCab(bl)}${V.editBloco === bl.id ? '' : `<span class="rt-vaga" data-v="${esc(bl.id)}" data-h="${minHora(h)}" aria-hidden="true"><i class="vr-prend"></i></span>`}</div>${ls.length ? ls.map(linha).join('') : `<div class="rt-linha is-vazia"><svg aria-hidden="true">${Novelo.la('vem', `M-6 8Q${W / 2} 30 ${W + 6} 8`)}</svg></div>`}</section>`; }).join('');
-  return `${topo('O que se repete', 'Rotina')}
+  return `<div class="entre topo-tela topo-painel"><h1 class="t-display u-m-0">Agenda</h1>${avatar()}</div>
+    ${agLados(true)}
     <div class="nv-dias rt-sem" role="group" aria-label="Dia da semana">${ordemSemana().map((d) => { const n = rotItens(d).filter((x) => !x.off && !x.guarda).length; return `<button class="nv-dia ${d === dia ? 'is-on' : ''}" aria-pressed="${d === dia}" data-a="dia" data-v="${d}" aria-label="${M.NOME_DIA[d]}, ${M.NOME_MODELO[S.cfg.modeloDoDia[d]]}, ${n} ${n === 1 ? 'foto pendurada' : 'fotos penduradas'}">${DIA_CURTO[d]}<small>${n}</small></button>`; }).join('')}</div>
+    <p class="nv-fala rot-dica"><b>é a tua rotina: vale pra ${dia === 0 || dia === 6 ? 'todo' : 'toda'} ${diaMin(dia)}.</b> toca na foto, ou segura e leva pra outro dia.</p>
     <div class="rot-tipo" role="group" aria-label="${M.NOME_DIA[dia]} é dia de"><span class="t-legenda muted">${diaMin(dia)} é dia de</span><div class="nv-escolhas">${modelos.map(([k, n]) => `<button class="nv-chip is-escolha ${k === modelo ? 'is-selecionado' : 'is-filtro'}" aria-pressed="${k === modelo}" data-a="modeloDoDia" data-d="${dia}" data-v="${k}">${esc(n)}</button>`).join('')}</div></div>
-    <p class="nv-fala rot-dica">o que tu mudar aqui vale pra ${dia === 0 || dia === 6 ? 'todo' : 'toda'} ${diaMin(dia)}. toca na foto, ou segura e leva pra outro dia.</p>
     <div class="rot-fio" id="rot-fio">${corpo}</div>
     ${V.editBloco === 'novo' ? vBlocoCab({ id: 'novo', nome: '', ate: '23:00' }) : '<button class="link u-self-inicio" data-a="editBloco" data-v="novo">+ Novo bloco</button>'}`;
 }
@@ -2724,6 +2732,8 @@ function agFotos(t, base) {
 const agCurto = (n) => { if (n.length <= 13) return n; const p = n.split(/\s+/); return p[0].length > 3 ? p[0] : p.slice(0, 2).join(' '); }; // "Trabalho Presencial" vira "Trabalho": cabe numa linha, com início ou fim embaixo
 const AG_FALA = { aberta: ', rolando', ok: ', feita', agora: ', agora', pulou: ', sem resposta', deixado: ', hoje não', foi: '', vem: '' };
 const agFoto = (x, left, top, diaMs) => `<button class="rt-foto ag-foto area-${esc(x.area || 'pessoal')} ${x.pilha ? 'is-pilha' : ''} is-${x.estado} ${x.motivo ? 'm-' + x.motivo : ''} ${x.per ? 'is-per' : ''}" style="left:${left.toFixed(1)}px;top:${top.toFixed(1)}px" data-rt="${esc(x.id)}" data-ms="${x.ms}" data-m="${x.m}" ${x.pilha ? 'data-v="' + x.ms + '"' : ''} data-a="${x.pilha ? 'pilhaAbre' : 'abrirItem'}" data-k="${x.k === 'fim' ? 'ancora' : x.k}" data-id="${esc(x.k === 'fim' ? x.pai : x.id)}"${diaMs ? ` data-dia="${diaMs}"` : ''} aria-label="${x.k === 'fim' ? 'Fim: ' : ''}${esc(tiraEmoji(x.titulo))}, ${M.fmtHora(x.ms)}${x.por ? ', ' + porDe(x) : x.motivo ? ', ' + respDe(x) : AG_FALA[x.estado] || ''}. Abrir"><i class="vr-prend" aria-hidden="true"></i><span class="vr-emo">${pegaEmoji(x.titulo) || iconeArea(x.area)}</span><small class="nv-num">${hFala(x.ms)}</small>${x.estado === 'ok' ? okDe(x) : ''}<em><b>${esc(x.nome || semEmo(x.titulo))}</b>${x.sub ? `<i>${esc(x.sub)}</i>` : ''}</em></button>`;
+// A Agenda tem dois lados: a semana com data e a que se repete (a Rotina), de onde ela sai. O dia aberto vai junto na troca.
+const agLados = (toda) => `<div class="ag-lados" role="group" aria-label="Qual semana">${[['agenda', (toda ? V.ladoSem : V.semana) ? 'Semana que vem' : 'Essa semana', !toda], ['semana', 'Toda semana', toda]].map(([v, n, on]) => `<button type="button" class="${on ? 'is-on' : ''}" aria-pressed="${!!on}" data-a="agLado" data-v="${v}">${n}</button>`).join('')}</div>`;
 function vAgenda() {
   const t = agora(), hojeD = M.diaSemana(t), dia = V.dia === null ? (V.semana ? iniSemana() : hojeD) : V.dia, base = agBase(t, dia), d0 = M.inicioDoDia(base);
   const ehHoje = M.chaveDia(base) === M.chaveDia(t), foiDia = !ehHoje && base < t, diaAttr = ehHoje ? null : base, tm = Math.floor(t / MIN) * MIN, nowM = Math.round((tm - d0) / MIN); // dia que já passou: fica pra olhar, sem cobrança
@@ -2747,7 +2757,8 @@ function vAgenda() {
   const modD = M.modeloDe(S.eventos, base), trocou = !foiDia && M.NOME_MODELO[modD] !== M.NOME_MODELO[S.cfg.modeloDoDia[dia]];
   const nReorg = ehHoje ? new Set(M.validos(S.eventos).filter((e) => e.t === 'passo.hoje' && e.reorg && e.dia === M.chaveDia(t)).map((e) => e.pid)).size : 0;
   return `<div class="entre topo-tela topo-painel"><h1 class="t-display u-m-0">Agenda</h1>${vBilhete(base)}${avatar()}</div>
-    <div class="ag-semana">${V.semana ? '<button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="0">‹ esta semana</button>' : ''}<span class="t-legenda muted"${V.semana ? ' aria-label="semana que vem"' : ''}>${V.semana ? '' : 'esta semana · '}${new Date(agBase(t, iniSemana())).getDate()} a ${new Date(agBase(t, (iniSemana() + 6) % 7)).getDate()} de ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][new Date(agBase(t, (iniSemana() + 6) % 7)).getMonth()]}</span>
+    ${agLados(false)}
+    <div class="ag-semana">${V.semana ? '<button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="0">‹ essa semana</button>' : ''}<span class="t-legenda muted"${V.semana ? ' aria-label="semana que vem"' : ''}>${new Date(agBase(t, iniSemana())).getDate()} a ${new Date(agBase(t, (iniSemana() + 6) % 7)).getDate()} de ${['jan', 'fev', 'mar', 'abr', 'mai', 'jun', 'jul', 'ago', 'set', 'out', 'nov', 'dez'][new Date(agBase(t, (iniSemana() + 6) % 7)).getMonth()]}</span>
       ${V.semana ? '<button class="link-quieto ag-semana-seta" data-a="aba" data-v="planejamento">o que vem ›</button>' : '<button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="1">semana que vem ›</button>'}</div>
     <div class="nv-dias rt-sem ${foiDia ? 'de-dia-foi' : ''}" role="group" aria-label="Dia">${dias}</div>
     ${vSugReorg()}
@@ -2818,7 +2829,7 @@ function vMetas() {
 
 // Planejamento: a fábrica de atividades. Eventos (horizonte) e projetos numa tela só.
 // O que vem (117): a Agenda, mais pra frente. Esta semana, semana que vem, o que vem: o mesmo fio andando.
-const vPlanejamento = () => `<div class="entre topo-tela topo-painel"><h1 class="t-display u-m-0">O que vem</h1>${avatar()}</div><div class="ag-semana"><button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="1">‹ semana que vem</button><button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="0">esta semana</button></div>${vLembretes()}`;
+const vPlanejamento = () => `<div class="entre topo-tela topo-painel"><h1 class="t-display u-m-0">O que vem</h1>${avatar()}</div><div class="ag-semana"><button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="1">‹ semana que vem</button><button class="link-quieto ag-semana-seta" data-a="agSemana" data-v="0">essa semana</button></div>${vLembretes()}`;
 // Lembretes (fio): o que te pedem e outras coisas pra não esquecer. Sem Feito; tirar tem Desfazer.
 // No horizonte: o mesmo varal, mais pra frente. O que é pra fazer é foto, o que é só pra lembrar é bilhete. Perto é aceso, longe é apagado.
 // O horizonte: o dia certo de cada lembrete, a ordem (data e hora) e a distância falada
@@ -3103,7 +3114,7 @@ function vNav() {
     ['fab'], ['radar', 'Cesto', '<path d="M3 10h18l-2 10H5z"/><path d="M7 10c0-8 10-8 10 0M9 14v3M15 14v3M12 14v3"/>']];
   it.push(S.discreto ? ['voce', 'Você', '<circle cx="12" cy="8" r="4"/><path d="M4 20a8 8 0 0 1 16 0"/>'] : ['registro', 'Registro', '<rect x="3" y="12" width="18" height="5" rx="2.5"/><path d="M17 9c0-2 2-2 2-4M14 9c0-1.5 1.5-1.5 1.5-3"/>']);
   return it.map((x) => x[0] === 'fab' ? `<button class="fab" data-a="captura" aria-label="Captura rápida"><svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>`
-    : `<button data-a="aba" data-v="${x[0]}" ${S.aba === x[0] || x[0] === 'agenda' && S.aba === 'planejamento' ? 'aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[2]}</svg>${x[1]}</button>`).join('');
+    : `<button data-a="aba" data-v="${x[0]}" ${S.aba === x[0] || x[0] === 'agenda' && (S.aba === 'planejamento' || S.aba === 'semana') ? 'aria-current="page"' : ''}><svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${x[2]}</svg>${x[1]}</button>`).join('');
 }
 
 // ---------- Render ----------
@@ -3241,7 +3252,7 @@ function render(forcar) {
 // O navegador só sabe voltar pra onde a gente disse que passou. Cada passo pra dentro (tela, folha, etapa, verso do cartão) vira um degrau no histórico;
 // voltar desce um degrau só: primeiro o que tá por cima, depois a tela de onde se veio. No Painel, sem nada aberto, não sobra degrau: aí sim o app fecha.
 // Voltar nunca marca, registra nem apaga nada: é o mesmo que fechar.
-function trocaTela(v) { const T = V.trilha, u = T && T[T.length - 1]; if (u && u.a === S.aba) { u.dia = V.dia; u.semana = V.semana; } S.aba = v; V.captura = false; V.escolha = null; V.dia = null; V.semana = 0; V.semVer = 0; V.semReabre = false; V.semOrdem = null; V.filaToda = false; V.reorg = false; V.reorgSel = null; V.novoEvento = V.novoProjeto = false; }
+function trocaTela(v) { const T = V.trilha, u = T && T[T.length - 1]; if (u && u.a === S.aba) { u.dia = V.dia; u.semana = V.semana; } S.aba = v; V.captura = false; V.escolha = null; V.dia = null; V.semana = 0; V.ladoSem = 0; V.semVer = 0; V.semReabre = false; V.semOrdem = null; V.filaToda = false; V.reorg = false; V.reorgSel = null; V.novoEvento = V.novoProjeto = false; }
 function trilhar() { // V.trilha: as telas por onde se passou até aqui (a primeira é sempre o Painel), com a rolagem e o dia de cada uma
   const a = S.aba, nav = V.peloNav; V.peloNav = false;
   if (!V.trilha) { const c = [a]; while (c[0] !== 'hoje' && c.length < 6) c.unshift(PAI_TELA[c[0]] || 'hoje'); V.trilha = c.map((x) => ({ a: x })); return; }
@@ -3962,6 +3973,8 @@ document.addEventListener('click', (ev) => {
     rotTira: () => { const r = V.rotFolha, d = rotDiaAtual(), x = rotAcha(r.id); V.rotFolha = null; mudarCfg('Tirei ' + daDia(d) + ': ' + semEmo(x.tit) + '.', () => rotPoe(r.id, { dias: x.dias.filter((q) => q !== d) })); },
     rotFicha: () => { const r = V.rotFolha, x = rotAcha(r.id); V.rotFolha = null; if (rotMudou(r) && r.dias.length) rotSalva(r); if (x.k === 'p') { V.editar = r.id; V.prePasso = null; V.edRep = null; V.edDias = null; } else { V.editarAnc = x.raiz.id; V.preAnc = null; } render(true); },
     modeloDoDia: () => { const d = +el.dataset.d, v = el.dataset.v; if (S.cfg.modeloDoDia[d] === v) return; mudarCfg(M.NOME_DIA[d] + ' agora é dia de ' + M.NOME_MODELO[v].toLowerCase() + '.' + (v === 'livre' && rotItens(d).some((x) => { const r = x.k === 'c' || x.off ? null : rotAcha(x.id); return r && M.saiNaFolga(r.raiz || r.o); }) ? ' O que é de trabalho sai do fio nesse dia, toda semana.' : ''), () => { S.cfg.modeloDoDia[d] = v; }); },
+    agLado: () => { const v = el.dataset.v; if (v === S.aba) return; const toda = v === 'semana', dia = toda && V.dia === null && V.semana ? iniSemana() : V.dia, sem = toda ? V.semana : V.ladoSem || 0; vibrar(6); trocaTela(v); V.dia = dia; V.semana = toda ? 0 : sem; V.ladoSem = toda ? sem : 0; salvar(); render(true); window.scrollTo(0, 0);
+      const on = document.querySelector('.ag-lados .is-on'); if (on && !vrQuieto() && on.animate) on.animate([{ transform: `translateX(${toda ? -100 : 100}%)` }, { transform: 'none' }], { duration: 260, easing: 'cubic-bezier(.3,1.3,.5,1)', pseudoElement: '::before' }); rtEntra(toda ? 1 : -1); },
     agSemana: () => { if (S.aba !== 'agenda') { trocaTela('agenda'); salvar(); window.scrollTo(0, 0); } V.semana = +el.dataset.v; V.dia = V.semana ? iniSemana() : null; render(true); },
     pontaAbrir: () => { V.item = { k: 'passo', id: 'cap-' + el.dataset.c }; render(true); },
     fecharPonta: () => { V.ponta = null; render(true); },

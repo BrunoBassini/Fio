@@ -1768,3 +1768,14 @@ nav .nv-linha.linhabotao>svg{flex:none}
 .ar-junta .nv-chip::before{display:none}
 .novelo-sinal.is-roxo{--novelo-fio:var(--progresso)}.novelo-sinal.is-roxo:not(.is-parado) .ns-fio path{stroke:var(--progresso)}
 .reu-link{display:block;margin:var(--space-3) auto 0;min-height:44px;color:var(--ink-muted)}
+
+/* Agenda: os dois lados (essa semana, toda semana) e a rotina em miniatura no Você (138) */
+.ag-lados{display:grid;grid-template-columns:1fr 1fr;padding:4px;margin-top:var(--space-3);border-radius:999px;background:var(--surface)}
+.ag-lados button{position:relative;z-index:0;min-height:44px;padding:0 var(--space-1);border:0;border-radius:999px;background:none;color:var(--ink-muted);font:inherit;font-size:15px;font-weight:700;white-space:nowrap;cursor:pointer}
+.ag-lados .is-on{color:var(--selecionado-ink)}.ag-lados .is-on::before{content:"";position:absolute;inset:0;z-index:-1;border-radius:999px;background:var(--selecionado-fill)}
+.ag-lados button:focus-visible{outline:3px solid var(--focus);outline-offset:2px}
+.rot-dica b{color:var(--ink)}
+.vt-dias{position:relative;display:grid;grid-template-columns:repeat(7,minmax(0,1fr));margin:var(--space-2) 0 var(--space-1)}
+.vt-dias>svg{position:absolute;left:calc(-1*var(--space-4));top:0;width:calc(100% + 2*var(--space-4));height:14px;overflow:visible}
+.vt-dia{position:relative;display:flex;flex-direction:column;align-items:center;font-size:var(--fs-micro,11px);line-height:16px;color:var(--ink-muted)}.vt-dia small{font:inherit;font-weight:700;text-transform:uppercase;letter-spacing:.04em}.vt-dia b{min-height:16px;font-size:12px;color:var(--ink)}
+.vt-fotos{display:flex;flex-direction:column;align-items:center;height:86px;padding-top:8px}.vt-fotos i{display:grid;place-items:center;width:30px;height:28px;border-radius:5px;background:var(--papel);color:var(--papel-ink);font-style:normal;font-size:15px;line-height:1;box-shadow:0 1px 2px rgba(0,0,0,.35);transform:rotate(-3deg)}.vt-fotos i+i{margin-top:-5px;transform:rotate(3deg)}.vt-fotos i+i+i{transform:rotate(-2deg)}.vt-fotos i svg,.vt-fotos i .cb-ico{width:16px;height:16px;fill:none;stroke:currentColor}.voce-rotina{overflow:hidden}
