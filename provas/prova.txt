@@ -1,0 +1,299 @@
+android 17 webview ['145.0.7632.218']
+Success
+hora de mentira Wed Dec 30 10:22:58 +10 2026
+tela [411, 838, 2.625, True, 'ecko) Version/4.0 Chrome/145.0.7632.218 Mobile Safari/537.36']
+escolhedor: ['sdk_gphone64_x86_64', 'Download', 'Images', 'Audio', 'Videos', 'Documents', 'Files in Download', 'Download', 'fio-dados.json', '2.33 kB', '10:23']
+OK    traz a cópia pelo escolhedor do celular Bom dia, Zeca
+QUARTA · HOME
+▾
+Z
+como tu tá hoje?
+devagar
+normal
+com gás
+‹
+Trabalho
+›
+☕
+10h28
+10h23
+🥣
+Agora,
+9h43
+Mingau
+
+leva 60 min
+
+Fiz
+Mudar
+Hoje não
+Editar
+
+OK    pede pra liberar 
+OK    o Android pergunta 
+OK    liberou notificar {"notificar":true,"hora":true,"bateria":false,"versao":"1.69","google":0}
+OK    tudo liberado {"notificar":true,"hora":true,"bateria":true,"versao":"1.69","google":0}
+OK    o celular tem o que tocar 23
+OK    o fio no topo diz o agora e o que vem ['Mingau', 'o novelo tá aqui. depois, café às 10h28', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '2 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to Engli
+OK    voltar volta de tela ['hoje', 2, 'null']
+OK    o + abre com o teclado [526, True, True]
+OK    voltar fecha a folha 
+OK    e o app continua aberto 
+OK    Baixar cai em Downloads 
+OK    cópia do dia guardada no app 2026-12-30.json
+
+senha Pin set to '1357'
+OK    app fora da memória 
+Now forced in to deep idle mode
+OK    tocou bloqueado e dormindo, na hora 0 s depois
+OK    o aviso e o topo aparecem na tela bloqueada ['Café', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'Anota aí', 'Café', 'Comer cedo segura a energia.', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', 'T-
+OK    Fiz e +10 min no aviso, bloqueado ['Café', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'Anota aí', 'fio', '•', 'now', 'Comer cedo segura a energia.', 'Fiz', '+10 min', 'Clear all', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile
+OK    Fiz sem desbloquear: o aviso sai e o topo anda ['Mingau', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'Anota aí', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', '10:28']
+OK    a resposta ficou guardada pra tela [{'n': 1798590504010, 'a': 'fiz', 'p': 'cafe', 'd': '2026-12-30', 'em': 1798590504010}]
+OK    ao abrir, o Fiz entra com a hora do toque [['passo.exibido', 'antes', 1798590208677], ['passo.exibido', 'cafe', 1798590518095], ['passo.feito', 'cafe', 1798590504010]]
+OK    e a fila esvazia []
+OK    fala como fio: fio esticado até lá. depois, banho às 9h50 ['Trabalho Presencial: sai às 9h', 'fio esticado até lá. depois, banho às 9h50', 'Anota aí', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard
+OK    fala como fio: sai às 9h, o fio vai contigo. depois, banho às 9h50 ['Bora: Trabalho Presencial', 'sai às 9h, o fio vai contigo. depois, banho às 9h50', 'Saí', 'Anota aí', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured'
+OK    fala como fio: fio roxo até .*. depois, banho às 9h50 ['Trabalho Presencial', 'fio roxo até 11h29. depois, banho às 9h50', 'Anota aí', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set 
+OK    fala como fio: última foto de hoje. depois é só enrolar o fio ['Banho', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '7 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to
+OK    o aviso que passou da hora some inteiro, sem deixar um "fio" vazio ([('2', 'null'), ('3', 'null'), ('1', 'ban|2026-12-30')], [('2', 'null')], ['Banho', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '8 minutes ag
+OK    a rede no topo: pega um ventinho. ['pega um ventinho.', 'te chamo às 21h, janta', 'Anota aí', 'Silent', 'Android System', '•', '8 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap 
+OK    a rede no topo: baixa a luz. baixa o ritmo. ['baixa a luz. baixa o ritmo.', 'te chamo às 21h, janta', 'Anota aí', 'Silent', 'Android System', '•', '9 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English 
+OK    a rede no topo: o fio já tá esticando. ['o fio já tá esticando.', 'te chamo às 21h, janta', 'Anota aí', 'Silent', 'Android System', '•', '9 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US).
+OK    a rede no topo: pausa também é trabalho. ['pausa também é trabalho.', 'te chamo às 21h, janta', 'Anota aí', 'Silent', 'Android System', '•', '9 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US
+OK    chegou a hora de uma foto: ela ganha da rede ['Banho', 'o novelo tá aqui. depois, janta às 21h', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '9 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English
+OK    com o app fechado, a rede muda sozinha e no fim volta o fio de sempre ('sim', ['primeira.', 'te chamo já'], ['Janta, 21h', 'última foto de hoje. depois é só enrolar o fio'])
+OK    só respira no app: a rede aparece no topo (te chamo às 11h23, mercado) ['deixa o novelo dormir.', 'te chamo às 11h23, mercado', 'Anota aí', 'Silent', 'Android System', '•', '12 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English 
+OK    e na tela bloqueada ['deixa o novelo dormir.', 'te chamo às 11h23, mercado', 'Anota aí', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', 'T-Mobile', '10:33', 'Wed, Dec 30']
+OK    saiu da rede: o topo volta ao fio ['Mercado, 11h23', 'última foto de hoje. depois é só enrolar o fio', 'Anota aí', 'Silent', 'Android System', '•', '12 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set
+OK    com o app fechado, chega a madrugada e o topo deita sozinho (['Janta, 21h', 'última foto de hoje. depois é só enrolar o fio'], ['o novelo tá dormindo.', 'o dia começa às 5h'])
+OK    no feriado o aviso pergunta, em vez de mandar pro trabalho ['fio', '•', 'now', 'hoje é feriado. deixo de folga?', 'Folga', 'Comecei', 'Trabalho Presencial (é feriado)', 'o novelo tá aqui. o fio fica roxo até 13h15', 'Comecei', 'Anota aí', 'Silent', 'Android S
+OK    com os botões Folga e Comecei ['fio', '•', 'now', 'hoje é feriado. deixo de folga?', 'Folga', 'Comecei', 'Trabalho Presencial (é feriado)', 'o novelo tá aqui. o fio fica roxo até 13h15', 'Comecei', 'Anota aí', 'Silent', 'Android S
+OK    tocou em Folga: o aviso sai, e o trabalho sai do topo ['Mercado, 11h23', 'última foto de hoje. depois é só enrolar o fio', 'Anota aí', 'Silent', 'Android System', '•', '13 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set
+OK    sair esquenta o topo, mesmo no trabalho (94, ['Escola', '13 min pra sair. depois, janta às 21h', 'Anota aí', 'Silent', 'Android System', '•', '14 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English 
+OK    antes da hora, sem o Saí 
+OK    os minutos andam com o app fechado (['Escola', '13 min pra sair. depois, janta às 21h'], ['Escola', '10 min pra sair. depois, janta às 21h'])
+OK    esquenta sozinho, com o app fechado (['Escola: sai às 7h40', 'fio esticado até lá. depois, janta às 21h'], ['Escola', '20 min pra sair. depois, janta às 21h'])
+OK    na reta final ganha até da rede, e já dá pra dizer Saí ['Escola', '2 min pra sair. depois, janta às 21h', 'Saí', 'Anota aí', 'Silent', 'Android System', '•', '17 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English
+OK    o que não pode esperar também ['Reunião', '13 min pra começar', 'Anota aí', 'Silent', 'Android System', '•', '17 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to English (US). Tap to change.', 
+OK    o terceiro aviso diminui a coisa 
+OK    com Só começar e Hoje não ['Correr', 'só põe o tênis', 'Só começar', 'Hoje não', 'Correr', 'o novelo tá aqui. depois, janta às 21h', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '18 minutes ago', '2', 'AT Translated Set
+OK    e depois pergunta se segue, com o app fechado 
+OK    a pergunta fica no cartão do topo, com Sigo e Paro por aqui (['Correr', 'foram 5 minutinhos. segue?'], (True, 1798591182445, ['Sigo', 'Paro por aqui', 'Anota aí']))
+paro Broadcasting: Intent { act=responde dat=fio: flg=0x400000 cmp=app.fiodameada/.Toca (has extras) }
+Broadcast completed: result=0
+OK    parou: sai do topo ['Janta, 21h', 'última foto de hoje. depois é só enrolar o fio']
+OK    o Android pergunta da agenda 
+OK    liberou {"pode":true,"outlook":false,"widget":true,"l":[]}
+agenda nova 
+agenda ['1']
+OK    app fechado 
+
+na agenda: Row: 0 title=Conversa com cliente, description=Entrar na reuniao: https://teams.microsoft.com/l/meetup-join/prova?a=1 fim, availability=0, allDay=0
+Row: 1 title=Livre, description=, availability=1, allDay=0
+Row: 2 title=Canceled: Velha, description=, availability=0, allDay=0
+Row: 3 title=Dia todo, description=, availability=0, allDay=1
+OK    chegou reunião com o fio fechado: ela vai pro topo sozinha ['Conversa com cliente', '14 min pra começar. depois, mercado às 11h23']
+OK    com o Tô nela ['Conversa com cliente', '14 min pra começar. depois, mercado às 11h23', 'Tô nela', 'Anota aí', 'Silent', 'Android System', '•', '19 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyb
+OK    livre, cancelada e dia inteiro ficam de fora ['Conversa com cliente', '14 min pra começar. depois, mercado às 11h23', 'Tô nela', 'Anota aí', 'Silent', 'Android System', '•', '19 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyb
+OK    Tô nela não abre nada []
+OK    e o relógio começa sozinho (134) ['Saí', 'Já volto', 'Anota aí']
+OK    a tela soube [['passo.comecou', 'ag-1-1798592100000', 1798591271732]]
+OK    o link do verso abre a reunião ['12-30 10:41:27.598   617  2117 I ActivityTaskManager: START u0 {act=android.intent.action.VIEW dat=https://teams.microsoft.com/... flg=0x10000000 xflg=0x4 cmp=com.android.chrome/com.google.android.a
+OK    a tela recebe só ela [{'id': 'ag-1-1798592100000', 'em': 1798592100000, 'ate': 1798594800000, 'n': 'Conversa com cliente', 'l': '', 'u': 'https://teams.microsoft.com/l/meetup-join/prova?a=1', 't': 1, 'cal': '1', 'b': 'Ent
+OK    e pendura no fio, com Tô nela e Não vou 🧑🏻‍💻
+10h55
+Conversa com cliente
+
+das 10h55 às 11h40
+
+Tô nela
+Não vou
+OK    em Ajustes, a agenda ligada Calendario
+prova · 1 reunião nos próximos 7 dias
+
+Ficam de fora: dia inteiro, recusada, cancelada e a marcada como livre. O nome delas não vai pra tua cópia.
+OK    Pôr o fio do dia na tela inicial 
+OK    e o Anota aí 
+OK    o widget mostra a reunião quente, com os botões (539, ['Conversa com cliente', '13 min pra começar. depois, mercado às 11h23', 'Tô nela', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmail'])
+OK    Anota aí do widget abre o bilhete ['Anota aí', 'o que não dá pra esquecer?', 'No cesto']
+OK    e o pequeno também ['Anota aí', 'o que não dá pra esquecer?', 'No cesto']
+OK    cancelou lá, com o fio fechado: some do topo e do widget (['Mercado, 11h23', 'última foto de hoje. depois é só enrolar o fio'], ['Mercado, 11h23', 'última foto de hoje. depois é só enrolar o fio', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmai
+OK    a ativa no topo, com o de fundo e o fogo ['Pão na chapa', '🔥 no fogo: tira às 11h08. contando desde 10h42, de 8 min. em trabalho Fundo até 11h43']
+OK    o relógio conta de quando ele tocou, e quem anda é o Android ((True, 1798591356341, ['Fiz', 'Já volto', 'Anota aí']), 1798591424050)
+OK    com Fiz, Já volto e Anota aí ['Fiz', 'Já volto', 'Anota aí']
+OK    Já volto no widget, com o app fechado 
+OK    o relógio para, e fica Retomar (['05:29'], ['05:29'], (False, 1798591686306, ['Retomar', 'Fiz', 'Anota aí']), ['Pão na chapa', '&#128293; no fogo: tira às 11h08', '05:29', 'Retomar', 'Fiz', 'Anota aí', 'Phone', 'Messages', 'Chrome'
+OK    no topo: parou em ['Pão na chapa', '🔥 no fogo: tira às 11h08. parou em 5:29. em trabalho Fundo até 11h43']
+OK    parada, não toca 
+OK    retomou de onde parou ((True, 1798591600566, ['Fiz', 'Já volto', 'Anota aí']), ['05:29'], 1798591932000)
+OK    e toca quando dá o tempo, sem contar a parada 
+OK    o cartão do topo vira a pergunta, com Fiz, Mais 10 e Já volto (['Pão na chapa', 'passou dos 8 min. terminou? 🔥 no fogo: tira às 11h08'], (True, 1798591600566, ['Fiz', 'Mais 10', 'Já volto']))
+OK    e o aviso solto vai embora sozinho 
+OK    Mais 10 pelo widget: segue contando, com o tempo novo (['Pão na chapa', '🔥 no fogo: tira às 11h08. contando, de 23 min. em trabalho Fundo até 11h43'], (True, 1798591600566, ['Fiz', 'Já volto', 'Anota aí']))
+OK    Fiz: o de fundo volta, ou o que tava esperando ['Trabalho Fundo', 'fio roxo até 11h43. depois, mercado às 11h23']
+OK    e a tela sabe de tudo, na ordem [['passo.comecou', 'atv', 1798591356341], ['passo.pausado', 'atv', 1798591685420], ['passo.retomado', 'atv', 1798591929645], ['passo.estendido', 'atv', 1798592409560], ['passo.feito', 'atv', 179859266
+OK    duas na mesma hora: no topo, a que acaba antes ['Curtinha', 'rolando até 11h09. depois, mercado às 11h23']
+vai 5 MOTA, Rui (TI) 
+vai 5 Zuleide Prado 
+vai 5  
+vai 5 Tadeu 
+vai 5 Recusou 
+vai 5 Sala 3 
+vai 5 Eu Mesmo 
+OK    acabou a curta, com o fio fechado: a outra vem pra frente sozinha, na hora ('1 s depois', ['Comprida', 'rolando até 12h34. depois, mercado às 11h23'])
+OK    uma tarefa chegou no meio: ela na frente no topo ['Regar', 'o novelo tá aqui. depois, mercado às 11h23', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '48 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to En
+OK    quem vai: chamou, aceitou, o resto; sem ele, a sala e quem recusou {'id': 'ag-5-1798592580000', 'em': 1798592580000, 'ate': 1798598040000, 'n': 'Comprida', 'l': '', 'u': '', 't': 1, 'cal': '1', 'b': 'Ver na agenda', 'q': ['Zuleide', 'Rui', 'Joana'], 'qn': 4}
+OK    e quem vai não fica guardado no celular 
+OK    o leque abre com as três 3
+OK    vou nessa: ela vai pra frente no topo também ['Comprida', 'rolando até 12h34. depois, mercado às 11h23', 'Tô nela', 'Anota aí', 'Silent', 'Android System', '•', '49 minutes ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout s
+OK    no verso, quem vai e o anota aí Agora,
+11h03
+🧑🏻‍💻 Comprida
+
+rolando até 12h34
+
+QUEM VAI
+Z
+R
+J
+Zuleide, Rui, Joana e mais 1
+ANOTA AÍ
+Anotar nessa reunião
+ver na agenda
+OK    com o teclado aberto dá pra ver o que escreve True
+OK    anotou 
+OK    e some quando sai da agenda ['Regar', 'o novelo tá aqui. depois, mercado às 11h23']
+OK    sem link, o botão é Tô nela 
+OK    com o app fechado: o relógio anda, com Saí e Já volto ((True, 1798593097251, ['Saí', 'Já volto', 'Anota aí']), ['Da tarde', 'contando desde 11h11, até 12h41. depois, mercado às 11h23'])
+OK    sem repetir o emoji no nome ['Da tarde', 'contando desde 11h11, até 12h41. depois, mercado às 11h23']
+OK    começou a outra: ele avisa 
+OK    mas não toma a frente ['Da tarde', 'contando desde 11h11, até 12h41. depois, segunda às 11h19']
+OK    no app: contando, e diz da outra 🏗️
+Agora,
+11h10
+Da tarde
+7:38
+até 12h41
+Saí · 7 min
+Já volto
+Não fui
+já começou: Segunda ›
+OK    entrou na outra: é ela no topo ((True, 1798593557881, ['Saí', 'Já volto', 'Anota aí']), ['Segunda', 'contando desde 11h19, até 12h15. depois, mercado às 11h23'])
+OK    saiu: a primeira volta, parada, com Retomar ((False, 1798593561596, ['Retomar', 'Saí', 'Anota aí']), ['Da tarde', 'parou em 7:40. depois, mercado às 11h23'])
+OK    deu a hora da reunião: o cartão pergunta, com Saí e Mais 10 (['Rapidinha', 'deu a hora. acabou?'], (True, 1798593587131, ['Saí', 'Mais 10', 'Anota aí']))
+OK    Mais 10 na reunião: segue contando, até a hora nova (['Rapidinha', 'contando desde 11h19, até 11h35. depois, mercado às 11h23'], (True, 1798593587131, ['Saí', 'Já volto', 'Anota aí']), {'n': 1798593587131, 'a': 'tonela', 'p': 'ag-10-1798593480000', 'd'
+OK    widget: Café ['Café', 'o novelo tá aqui. depois, plantas às 11h', 'Fiz', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmail']
+OK    widget: Trabalho Presencial ['Trabalho Presencial', 'fio roxo até 14h06. depois, plantas às 11h', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmail']
+OK    widget: Plantas, 11h ['Plantas, 11h', 'próxima foto no fio. depois, janta às 21h', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmail']
+OK    widget: pega um ventinho. ['pega um ventinho.', 'te chamo às 21h, janta', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmail']
+OK    widget: fio enrolado por hoje. ['fio enrolado por hoje.', 'agora descansa.', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'Gmail']
+OK    Fiz no widget: anota e o fio anda, sem abrir o app ([{'n': 1798594087609, 'a': 'fiz', 'p': 'caf', 'd': '2026-12-30', 'em': 1798594087609}], ['Plantas, 11h', 'próxima foto no fio. depois, janta às 21h', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chr
+OK    a panela chama com o app fechado ['Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Mercado', 'Casa abastecida.', 'Wi-Fi', 'AndroidWifi', 'Bluetooth', 'Mobile data', 'T-Mobile, 5G', 'Quick Share', 'T-Mo
+OK    e a foto adiada também 
+OK    Tirei cala a panela ['Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Mercado', 'Casa abastecida.', 'Silent', 'Android System', '•', '1 hour ago', '2', 'AT Translated Set 2 keyboard config
+OK    +10 min marca de novo [{'n': 1798594214123, 'a': 'tirei', 'p': 'timer-arroz', 'd': '2026-12-30', 'em': 1798594214123, 'tid': 'arroz'}, {'n': 1798594229855, 'a': 'mais10', 'p': 'merc', 'd': '2026-12-30', 'em': 1798594229855
+OK    o app segue fechado 
+OK    o topo tem o Anota aí ['Mercado, 11h29', 'última foto de hoje. depois é só enrolar o fio', 'Anota aí', 'Silent', 'Android System', '•', '1 hour ago', '2', 'AT Translated Set 2 keyboard configured', 'Keyboard layout set to 
+OK    abre o bilhete, sem abrir o app ['Anota aí', 'o que não dá pra esquecer?', 'No cesto']
+OK    saiu no meio: o que tava escrito espera ['Anota aí', 'comprar pilha', 'No cesto']
+OK    foi pra fila, com o texto [{'n': 1798594214123, 'a': 'tirei', 'p': 'timer-arroz', 'd': '2026-12-30', 'em': 1798594214123, 'tid': 'arroz'}, {'n': 1798594229855, 'a': 'mais10', 'p': 'merc', 'd': '2026-12-30', 'em': 1798594229855
+OK    e o topo diz que guardou ['Mercado, 11h29', 'no cesto: comprar pilha']
+OK    o bilhete some e o app não abriu 
+OK    bloqueado: pede a senha e cai direto no bilhete (['T-Mobile, 5G', 'Quick Share', 'Enter PIN', '1', '2', '3', '4', '5', '6', '7', '8', '9', '0', 'Emergency'], ['Anota aí', 'o que não dá pra esquecer?', 'No cesto'], ['edByPiSender: BSP.ALLOW_BAL; res
+OK    um minuto depois o fio volta ao normal ['Mercado, 11h29', 'última foto de hoje. depois é só enrolar o fio']
+OK    segundo +10 com o app fechado: o aviso já volta menor 596 s
+OK    com os botões trocados ['fio', '•', 'now', 'só abre a lista', 'Só começar', 'Hoje não', 'Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Silent', 'Android System', '•', '1 hour ago', '2', 'AT
+OK    o que foi escrito na notificação tá no cesto, uma vez 
+OK    abre sem internet nenhuma Bom dia, Zeca
+QUARTA · HOME
+▾
+Z
+como tu tá hoje?
+devagar
+normal
+com gás
+‹
+Trabalho
+›
+🪴
+11h10
+✓
+11h40
+última do dia
+🛒
+Agora,
+11h40
+Mercado
+
+leva 40 min
+
+PRIMEIRO PASSO
+
+só abre a lista
+
+já foi pra ma
+OK    e o que foi respondido tá lá [['passo.feito', 'regar', 1798593076079], ['passo.exibido', 'merc', 1798593951002], ['passo.adiado', 'merc', 1798594110758], ['passo.adiado', 'merc', 1798594229855]]
+OK    depois de fechar à força, volta a marcar 37
+OK    religou: os avisos voltam sozinhos (37, 28)
+hora depois de religar Wed Dec 30 11:41:43 +10 2026
+OK    e o fio volta pro topo ['Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Silent', 'Serial console enabled', '•', 'now', 'Performance is impacted. To disable, check bootloader.', 'Wi-Fi']
+OK    e o widget também ['Mercado', 'última foto de hoje. depois é só enrolar o fio', 'Fiz', 'Anota aí', 'Anota aí', 'Phone', 'Messages', 'Chrome', 'fio']
+OK    sem erro no app 
+console: []
+cofres: ['com.android.localtransport/.LocalTransport', 'com.google.android.gms/.backup.migrate.service.D2dTransport', '*', 'com.google.android.gms/.backup.BackupTransportService', 'com.google.android.apps.restore/.transport.BackupTransportService']
+Selected transport com.android.localtransport/.LocalTransport (formerly com.google.android.gms/.backup.BackupTransportService)
+OK    antes de ir, ele não diz que foi {'notificar': True, 'hora': True, 'bateria': True, 'versao': '1.69', 'google': 0}
+sem senha: Running incremental backup for 1 requested packages.
+Package @pm@ with result: Success
+Package app.fiodameada with result: Transport rejected package because it wasn't able to process it at the time
+Backup finished with result: Success
+
+OK    sem senha na tela a cópia não sai, e a tela sabe ({'notificar': True, 'hora': True, 'bateria': True, 'versao': '1.69', 'google': -2}, "Running incremental backup for 1 requested packages.\nPackage @pm@ with result: Success\nPackage app.fiodameada wi
+Running incremental backup for 1 requested packages.
+Package @pm@ with result: Success
+Package app.fiodameada with progress: 512/11776
+Package app.fiodameada with progress: 14848/11776
+Package app.fiodameada with result: Success
+Backup finished with result: Success
+
+OK    o celular levou a cópia Running incremental backup for 1 requested packages.
+Package @pm@ with result: Success
+Package app.fiodameada with progress: 512/11776
+Package app.fiodameada with progress: 14848/11776
+Package app.fio
+OK    e a tela sabe a hora que ele veio {'notificar': True, 'hora': True, 'bateria': True, 'versao': '1.69', 'google': 1798594967371}
+Performing Streamed Install
+Success
+OK    instalou de novo e a cópia veio junto 2026-12-30.json
+
+veio: files:
+copias
+
+files/copias:
+2026-12-30.json
+
+OK    os avisos velhos não vêm junto 
+OK    aparelho novo: ele acha o fio guardado Bom dia
+QUARTA · HOME
+▾
+·
+
+teu fio ainda tá enrolado.
+
+começa com uma coisa só, que tu faz quase todo dia. o resto vem depois.
+
++ a primeira coisa
+como tu tá hoje?
+devagar
+normal
+com gás
+‹
+Trabalho
+›
+
+OK    e volta tudo ([True, 'Zeca', 41], 42)
+OK    instala o app de verdade 
+OK    traz as telas do ar 
+OK    e abre sem internet depois 
+TUDO CERTO []
